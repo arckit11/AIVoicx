@@ -1,0 +1,3 @@
+com\vnova\security\ContextHolder.class
+com\vnova\security\TenantContext.class
+com\vnova\security\SessionContext.class

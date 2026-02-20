@@ -1,0 +1,53 @@
+# =============================================================================
+# vNova Core Platform — Shared Configuration
+# =============================================================================
+# This file contains common properties shared across ALL environments.
+# Profile-specific overrides live in application-{profile}.yml files.
+# Activate a profile via: SPRING_PROFILES_ACTIVE=local|dev|staging|prod
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Root Namespace: vnova.platform
+# -----------------------------------------------------------------------------
+# All vNova platform-level properties live under this namespace.
+# Profile files override vnova.platform.environment explicitly.
+# -----------------------------------------------------------------------------
+vnova:
+  platform:
+    environment: ${SPRING_PROFILES_ACTIVE:local}
+
+# -----------------------------------------------------------------------------
+# Spring Boot Core
+# -----------------------------------------------------------------------------
+spring:
+  application:
+    name: core-platform
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+# -----------------------------------------------------------------------------
+# Server
+# -----------------------------------------------------------------------------
+server:
+  port: 8081
+
+# -----------------------------------------------------------------------------
+# Logging Defaults
+# -----------------------------------------------------------------------------
+logging:
+  level:
+    root: INFO
+    com.vnova: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+
+# -----------------------------------------------------------------------------
+# Actuator
+# -----------------------------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

@@ -1,0 +1,188 @@
+﻿[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] vNova Parent                                                       [pom]
+[INFO] Shared Contracts                                                   [jar]
+[INFO] Shared Security                                                    [jar]
+[INFO] Shared Observability                                               [jar]
+[INFO] Core Platform                                                      [jar]
+[INFO] 
+[INFO] -----------------------< com.vnova:vnova-parent >-----------------------
+[INFO] Building vNova Parent 1.0.0-SNAPSHOT                               [1/5]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ---------------------< com.vnova:shared-contracts >---------------------
+[INFO] Building Shared Contracts 1.0.0-SNAPSHOT                           [2/5]
+[INFO]   from shared-contracts\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-contracts ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-contracts\src\main\resources
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-contracts\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ shared-contracts ---
+[INFO] Nothing to compile - all classes are up to date
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-contracts ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-contracts\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ shared-contracts ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.1.2:test (default-test) @ shared-contracts ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ---------------------< com.vnova:shared-security >----------------------
+[INFO] Building Shared Security 1.0.0-SNAPSHOT                            [3/5]
+[INFO]   from shared-security\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-security ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-security\src\main\resources
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-security\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ shared-security ---
+[INFO] Nothing to compile - all classes are up to date
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-security ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-security\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ shared-security ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.1.2:test (default-test) @ shared-security ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -------------------< com.vnova:shared-observability >-------------------
+[INFO] Building Shared Observability 1.0.0-SNAPSHOT                       [4/5]
+[INFO]   from shared-observability\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-observability ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-observability\src\main\resources
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-observability\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ shared-observability ---
+[INFO] Nothing to compile - all classes are up to date
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-observability ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\shared-observability\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ shared-observability ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.1.2:test (default-test) @ shared-observability ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------------< com.vnova:core-platform >-----------------------
+[INFO] Building Core Platform 1.0.0-SNAPSHOT                              [5/5]
+[INFO]   from core-platform\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ core-platform ---
+[INFO] Copying 5 resources from src\main\resources to target\classes
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ core-platform ---
+[INFO] Nothing to compile - all classes are up to date
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ core-platform ---
+[INFO] skip non existing resourceDirectory C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\core-platform\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.11.0:testCompile (default-testCompile) @ core-platform ---
+[INFO] Nothing to compile - all classes are up to date
+[INFO] 
+[INFO] --- surefire:3.1.2:test (default-test) @ core-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.vnova.core.bootstrap.ProfileIsolationDevTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.3)
+
+2026-02-20 16:34:03.589 [main] INFO  c.v.c.b.ProfileIsolationDevTest [] [] - Starting ProfileIsolationDevTest using Java 23.0.1 with PID 18548 (started by ayush in C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\core-platform)
+2026-02-20 16:34:03.591 [main] DEBUG c.v.c.b.ProfileIsolationDevTest [] [] - Running with Spring Boot v3.2.3, Spring v6.1.4
+2026-02-20 16:34:03.591 [main] INFO  c.v.c.b.ProfileIsolationDevTest [] [] - The following 1 profile is active: "dev"
+2026-02-20 16:34:07.087 [main] INFO  o.s.b.a.e.web.EndpointLinksResolver [] [] - Exposing 3 endpoint(s) beneath base path '/actuator'
+2026-02-20 16:34:07.169 [main] INFO  c.v.c.b.ProfileIsolationDevTest [] [] - Started ProfileIsolationDevTest in 3.936 seconds (process running for 5.211)
+2026-02-20 16:34:07.293 [main] INFO  c.v.core.bootstrap.StartupListener [] [] - ==========================================================
+2026-02-20 16:34:07.293 [main] INFO  c.v.core.bootstrap.StartupListener [] [] -  vNova Core Platform ù Started Successfully
+2026-02-20 16:34:07.293 [main] INFO  c.v.core.bootstrap.StartupListener [] [] - ==========================================================
+2026-02-20 16:34:07.293 [main] INFO  c.v.core.bootstrap.StartupListener [] [] -  Active Profiles   : dev
+2026-02-20 16:34:07.296 [main] INFO  c.v.core.bootstrap.StartupListener [] [] -  Resolved Env      : dev
+2026-02-20 16:34:07.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] - ==========================================================
+mvn : WARNING: A Java agent has been loaded 
+dynamically (C:\Users\ayush\.m2\repository\net\byt
+ebuddy\byte-buddy-agent\1.14.12\byte-buddy-agent-1
+.14.12.jar)
+At line:1 char:78
++ ... .9.12\bin"; mvn test "-pl" "core-platform" 
+"-am" "-Dtest=ProfileIsola ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARN 
+   ING: A Java...nt-1.14.12.jar):String) [], Rem  
+  oteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING: If a serviceability tool is in use, 
+please run with -XX:+EnableDynamicAgentLoading to 
+hide this warning
+WARNING: If a serviceability tool is not in use, 
+please run with -Djdk.instrument.traceUsage for 
+more information
+WARNING: Dynamic loading of agents will be 
+disallowed by default in a future release
+Java HotSpot(TM) 64-Bit Server VM warning: 
+Sharing is only supported for boot loader classes 
+because bootstrap classpath has been appended
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.716 s -- in com.vnova.core.bootstrap.ProfileIsolationDevTest
+[INFO] Running com.vnova.core.bootstrap.ProfileIsolationStagingTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.3)
+
+2026-02-20 16:34:08.363 [main] INFO  c.v.c.b.ProfileIsolationStagingTest [] [] - Starting ProfileIsolationStagingTest using Java 23.0.1 with PID 18548 (started by ayush in C:\Users\ayush\OneDrive\Documents\voixNova\VNova-CoreAI-1\core-platform)
+2026-02-20 16:34:08.363 [main] INFO  c.v.c.b.ProfileIsolationStagingTest [] [] - The following 1 profile is active: "staging"
+2026-02-20 16:34:09.232 [main] INFO  c.v.c.b.ProfileIsolationStagingTest [] [] - Started ProfileIsolationStagingTest in 0.936 seconds (process running for 7.275)
+2026-02-20 16:34:09.232 [main] INFO  c.v.core.bootstrap.StartupListener [] [] - ==========================================================
+2026-02-20 16:34:09.232 [main] INFO  c.v.core.bootstrap.StartupListener [] [] -  vNova Core Platform ù Started Successfully
+2026-02-20 16:34:09.232 [main] INFO  c.v.core.bootstrap.StartupListener [] [] - ==========================================================
+2026-02-20 16:34:09.232 [main] INFO  c.v.core.bootstrap.StartupListener [] [] -  Active Profiles   : staging
+2026-02-20 16:34:09.235 [main] INFO  c.v.core.bootstrap.StartupListener [] [] -  Resolved Env      : staging
+2026-02-20 16:34:09.235 [main] INFO  c.v.core.bootstrap.StartupListener [] [] - ==========================================================
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.960 s -- in com.vnova.core.bootstrap.ProfileIsolationStagingTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for vNova Parent 1.0.0-SNAPSHOT:
+[INFO] 
+[INFO] vNova Parent ....................................... SUCCESS [  0.002 s]
+[INFO] Shared Contracts ................................... SUCCESS [  0.796 s]
+[INFO] Shared Security .................................... SUCCESS [  0.035 s]
+[INFO] Shared Observability ............................... SUCCESS [  0.041 s]
+[INFO] Core Platform ...................................... SUCCESS [  8.194 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.468 s
+[INFO] Finished at: 2026-02-20T16:34:09+05:30
+[INFO] ------------------------------------------------------------------------

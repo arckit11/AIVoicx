@@ -1,0 +1,20 @@
+# =============================================================================
+# vNova Core Platform — DEV Profile
+# =============================================================================
+# Shared development environment overrides.
+# Activate with: SPRING_PROFILES_ACTIVE=dev
+# =============================================================================
+
+vnova:
+  platform:
+    environment: dev
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+logging:
+  level:
+    com.vnova: DEBUG
+    org.springframework: INFO
