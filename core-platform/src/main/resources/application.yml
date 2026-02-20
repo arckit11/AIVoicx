@@ -4,21 +4,8 @@ server:
 spring:
   application:
     name: core-platform
-
-  datasource:
-    url: jdbc:postgresql://localhost:5432/vnova
-    username: vnova_user
-    password: vnova_pass
-    driver-class-name: org.postgresql.Driver
-
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+  main:
+    web-application-type: reactive
 
   jackson:
     serialization:

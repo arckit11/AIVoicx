@@ -1,0 +1,9 @@
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\action\ActionType.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\action\AddToCartPayload.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\action\SearchProductPayload.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\conversation\AiResponse.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\conversation\ConversationRequest.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\conversation\ConversationResponse.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\execution\ExecutionRequest.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\execution\ExecutionResponse.java
+D:\Projects\VNova-CoreAI\shared-contracts\src\main\java\com\vnova\contracts\memory\MemorySnapshot.java

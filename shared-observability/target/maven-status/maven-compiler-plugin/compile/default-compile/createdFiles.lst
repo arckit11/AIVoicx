@@ -1,0 +1,4 @@
+com\vnova\observability\logging\LogConstants.class
+com\vnova\observability\event\ConversationStartedEvent.class
+com\vnova\observability\event\BaseEvent.class
+com\vnova\observability\event\ActionExecutedEvent.class
