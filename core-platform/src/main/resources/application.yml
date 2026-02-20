@@ -22,6 +22,8 @@ vnova:
 spring:
   application:
     name: core-platform
+  main:
+    web-application-type: reactive
 
   jackson:
     serialization:
