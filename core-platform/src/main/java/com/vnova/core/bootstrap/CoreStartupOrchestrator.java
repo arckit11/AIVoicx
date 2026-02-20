@@ -32,16 +32,22 @@ public class CoreStartupOrchestrator implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         log.info("[BOOT] Starting Core Platform Initialization...");
-        try {
-            coreConfigurationModule.initialize();
-            identityModule.initialize();
-            memoryModule.initialize();
-        } catch (Exception ex) {
-            log.error("[BOOT] Core Platform initialization failed — aborting startup.", ex);
-            throw new IllegalStateException("Core Platform initialization failed", ex);
-        }
+
+        initializeModule("CoreConfigurationModule", coreConfigurationModule::initialize);
+        initializeModule("IdentityModule", identityModule::initialize);
+        initializeModule("MemoryModule", memoryModule::initialize);
+
         systemReady = true;
         log.info("[BOOT] Core Platform initialized successfully.");
+    }
+
+    private void initializeModule(String moduleName, Runnable initializer) {
+        try {
+            initializer.run();
+        } catch (Exception ex) {
+            log.error("[BOOT][ERROR] {} failed to initialize — aborting startup.", moduleName, ex);
+            throw new IllegalStateException(moduleName + " initialization failed", ex);
+        }
     }
 
     public boolean isSystemReady() {

@@ -8,6 +8,7 @@ D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\application\
 D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\authorization\ActionAuthorizationService.java
 D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\bootstrap\CoreConfigurationModule.java
 D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\bootstrap\CoreStartupOrchestrator.java
+D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\bootstrap\GracefulShutdownListener.java
 D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\bootstrap\IdentityModule.java
 D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\bootstrap\MemoryModule.java
 D:\Projects\VNova-CoreAI\core-platform\src\main\java\com\vnova\core\config\RestClientConfig.java
