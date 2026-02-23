@@ -10,11 +10,10 @@
 # Root Namespace: vnova.platform
 # -----------------------------------------------------------------------------
 # All vNova platform-level properties live under this namespace.
-# Profile files override vnova.platform.environment explicitly.
+# vnova.platform.environment is set ONLY in profile-specific YAML files
+# (application-local.yml, application-dev.yml, etc.) to enforce fail-fast
+# behavior when no profile is activated.
 # -----------------------------------------------------------------------------
-vnova:
-  platform:
-    environment: ${SPRING_PROFILES_ACTIVE:local}
 
 # -----------------------------------------------------------------------------
 # Spring Boot Core

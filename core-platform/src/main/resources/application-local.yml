@@ -2,7 +2,7 @@
 # vNova Core Platform — LOCAL Profile
 # =============================================================================
 # Local development overrides.
-# Activate with: SPRING_PROFILES_ACTIVE=local (or omit — it's the default)
+# Activate with: SPRING_PROFILES_ACTIVE=local
 # =============================================================================
 
 vnova:
