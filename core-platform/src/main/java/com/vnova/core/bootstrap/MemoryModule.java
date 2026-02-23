@@ -12,10 +12,16 @@ import org.springframework.stereotype.Component;
 public class MemoryModule {
 
     private static final Logger log = LoggerFactory.getLogger(MemoryModule.class);
+    private boolean initialized = false;
 
     public void initialize() {
         log.info("[BOOT] Initializing MemoryModule...");
         // Future: initialize memory stores, caching strategies, snapshot policies, etc.
+        initialized = true;
         log.info("[BOOT] MemoryModule initialized successfully.");
+    }
+
+    public boolean isInitialized() {
+        return initialized;
     }
 }

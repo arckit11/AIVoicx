@@ -10,7 +10,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Verifies the application context loads successfully with valid configuration.
  */
-@SpringBootTest(classes = CorePlatformApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = CorePlatformApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "service.name=test-platform",
+        "service.version=0.0.1-test"
+})
 class CorePlatformApplicationTest {
 
     @Autowired

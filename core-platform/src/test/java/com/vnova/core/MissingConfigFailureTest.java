@@ -1,31 +1,29 @@
 package com.vnova.core;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.SpringApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies the application fails to start when required beans are missing.
+ * Verifies the application fails to start when required configuration is
+ * missing.
  */
 class MissingConfigFailureTest {
 
     @Test
-    void failsWhenRequiredBeanIsMissing() {
-        // Boot with a scan pointing at a non-existent package.
-        // This means no controllers, no orchestrator — Spring context should fail.
+    void failsWhenServiceConfigIsMissing() {
+        // Point spring.config.location at a non-existent (optional) directory so
+        // application.yml is NOT loaded. Without service.name / service.version the
+        // @Validated @ConfigurationProperties must cause immediate startup failure.
         Exception ex = assertThrows(Exception.class, () -> {
-            SpringApplication app = new SpringApplication(MissingBeanApp.class);
-            app.setDefaultProperties(java.util.Map.of(
-                    "server.port", "0",
-                    "spring.main.web-application-type", "reactive"));
-            app.run();
+            new SpringApplicationBuilder(CorePlatformApplication.class)
+                    .properties(
+                            "server.port=0",
+                            "spring.main.web-application-type=reactive",
+                            "spring.config.location=optional:classpath:/no-such-dir/")
+                    .run();
         });
-        // The root cause chain must contain a meaningful Spring failure
-        assertNotNull(ex, "Application should fail when required beans are missing");
-    }
-
-    @org.springframework.boot.autoconfigure.SpringBootApplication(scanBasePackages = "com.vnova.core.nonexistent")
-    static class MissingBeanApp {
+        assertNotNull(ex, "Application should fail when service.name and service.version are missing");
     }
 }
