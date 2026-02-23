@@ -4,6 +4,7 @@ import com.vnova.core.bootstrap.CoreStartupOrchestrator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -12,8 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest(classes = CorePlatformApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "service.name=test-platform",
-        "service.version=0.0.1-test"
+        "service.version=0.0.1-test",
+        "vnova.platform.environment=test"
 })
+@ActiveProfiles("local")
 class CorePlatformApplicationTest {
 
     @Autowired

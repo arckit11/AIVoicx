@@ -1,6 +1,7 @@
 package com.vnova.core.bootstrap;
 
 import com.vnova.core.bootstrap.properties.PlatformProperties;
+import com.vnova.core.config.CorePlatformProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -25,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * avoiding database and business service dependencies.
  * </p>
  */
-@SpringBootTest(classes = ProfileIsolationDevTest.TestConfig.class)
+@SpringBootTest(classes = ProfileIsolationDevTest.TestConfig.class, properties = {
+        "service.name=test-platform",
+        "service.version=0.0.1-test"
+})
 @ActiveProfiles("dev")
 class ProfileIsolationDevTest {
 
@@ -36,7 +40,7 @@ class ProfileIsolationDevTest {
             DataSourceTransactionManagerAutoConfiguration.class
     })
     @ComponentScan(basePackages = "com.vnova.core.bootstrap")
-    @EnableConfigurationProperties(PlatformProperties.class)
+    @EnableConfigurationProperties({ PlatformProperties.class, CorePlatformProperties.class })
     static class TestConfig {
     }
 
