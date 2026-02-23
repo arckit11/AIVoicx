@@ -12,15 +12,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class StartupHealthIndicator implements HealthIndicator {
 
-    private final CoreStartupOrchestrator startupOrchestrator;
+    private final ReadinessService readinessService;
 
-    public StartupHealthIndicator(CoreStartupOrchestrator startupOrchestrator) {
-        this.startupOrchestrator = startupOrchestrator;
+    public StartupHealthIndicator(ReadinessService readinessService) {
+        this.readinessService = readinessService;
     }
 
     @Override
     public Health health() {
-        if (startupOrchestrator.isSystemReady()) {
+        if (readinessService.isReady()) {
             return Health.up().withDetail("startup", "complete").build();
         }
         return Health.down().withDetail("startup", "modules still initializing").build();

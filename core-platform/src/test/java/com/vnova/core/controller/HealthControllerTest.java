@@ -1,6 +1,6 @@
 package com.vnova.core.controller;
 
-import com.vnova.core.bootstrap.CoreStartupOrchestrator;
+import com.vnova.core.bootstrap.ReadinessService;
 import com.vnova.core.config.CorePlatformProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,14 +17,14 @@ class HealthControllerTest {
     private WebTestClient webTestClient;
 
     @MockitoBean
-    private CoreStartupOrchestrator startupOrchestrator;
+    private ReadinessService readinessService;
 
     @MockitoBean
     private CorePlatformProperties properties;
 
     @Test
     void healthReturnsStartingBeforeInitialization() {
-        when(startupOrchestrator.isSystemReady()).thenReturn(false);
+        when(readinessService.isReady()).thenReturn(false);
         when(properties.getName()).thenReturn("test-platform");
         when(properties.getVersion()).thenReturn("0.0.1-test");
 
@@ -38,7 +38,7 @@ class HealthControllerTest {
 
     @Test
     void healthReturnsUpAfterInitialization() {
-        when(startupOrchestrator.isSystemReady()).thenReturn(true);
+        when(readinessService.isReady()).thenReturn(true);
         when(properties.getName()).thenReturn("test-platform");
         when(properties.getVersion()).thenReturn("0.0.1-test");
 
@@ -48,5 +48,29 @@ class HealthControllerTest {
                 .expectBody()
                 .jsonPath("$.status").isEqualTo("UP")
                 .jsonPath("$.serviceName").isEqualTo("test-platform");
+    }
+
+    @Test
+    void readyReturnsNotReadyBeforeInitialization() {
+        when(readinessService.isReady()).thenReturn(false);
+
+        webTestClient.get().uri("/api/v1/ready")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("NOT_READY")
+                .jsonPath("$.timestamp").doesNotExist();
+    }
+
+    @Test
+    void readyReturnsUpAfterInitialization() {
+        when(readinessService.isReady()).thenReturn(true);
+
+        webTestClient.get().uri("/api/v1/ready")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("UP")
+                .jsonPath("$.timestamp").doesNotExist();
     }
 }

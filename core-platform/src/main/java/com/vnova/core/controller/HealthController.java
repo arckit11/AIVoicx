@@ -1,6 +1,6 @@
 package com.vnova.core.controller;
 
-import com.vnova.core.bootstrap.CoreStartupOrchestrator;
+import com.vnova.core.bootstrap.ReadinessService;
 import com.vnova.core.config.CorePlatformProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -16,20 +16,20 @@ import java.util.Map;
 public class HealthController {
 
     private final CorePlatformProperties properties;
-    private final CoreStartupOrchestrator startupOrchestrator;
+    private final ReadinessService readinessService;
 
     @Value("${spring.profiles.active:default}")
     private String environment;
 
     public HealthController(CorePlatformProperties properties,
-            CoreStartupOrchestrator startupOrchestrator) {
+            ReadinessService readinessService) {
         this.properties = properties;
-        this.startupOrchestrator = startupOrchestrator;
+        this.readinessService = readinessService;
     }
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> health() {
-        String status = startupOrchestrator.isSystemReady() ? "UP" : "STARTING";
+        String status = readinessService.isReady() ? "UP" : "STARTING";
         return ResponseEntity.ok(Map.of(
                 "status", status,
                 "serviceName", properties.getName(),
@@ -47,9 +47,7 @@ public class HealthController {
 
     @GetMapping("/ready")
     public ResponseEntity<Map<String, Object>> ready() {
-        String status = startupOrchestrator.isSystemReady() ? "UP" : "NOT_READY";
-        return ResponseEntity.ok(Map.of(
-                "status", status,
-                "timestamp", Instant.now().toString()));
+        String status = readinessService.isReady() ? "UP" : "NOT_READY";
+        return ResponseEntity.ok(Map.of("status", status));
     }
 }
