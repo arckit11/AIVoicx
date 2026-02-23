@@ -20,8 +20,8 @@ public class AiController {
     private final ActionPlanner actionPlanner;
 
     public AiController(PromptBuilder promptBuilder,
-            LlmAdapter llmAdapter,
-            ActionPlanner actionPlanner) {
+                         LlmAdapter llmAdapter,
+                         ActionPlanner actionPlanner) {
         this.promptBuilder = promptBuilder;
         this.llmAdapter = llmAdapter;
         this.actionPlanner = actionPlanner;

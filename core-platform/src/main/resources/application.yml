@@ -1,63 +1,31 @@
-# =============================================================================
-# vNova Core Platform — Shared Configuration
-# =============================================================================
-# This file contains common properties shared across ALL environments.
-# Profile-specific overrides live in application-{profile}.yml files.
-# Activate a profile via: SPRING_PROFILES_ACTIVE=local|dev|staging|prod
-# =============================================================================
+server:
+  port: 8081
 
-# -----------------------------------------------------------------------------
-# Root Namespace: vnova.platform
-# -----------------------------------------------------------------------------
-# All vNova platform-level properties live under this namespace.
-# Profile files override vnova.platform.environment explicitly.
-# -----------------------------------------------------------------------------
-vnova:
-  platform:
-    environment: ${SPRING_PROFILES_ACTIVE:local}
-
-# -----------------------------------------------------------------------------
-# Spring Boot Core
-# -----------------------------------------------------------------------------
 spring:
   application:
     name: core-platform
-  main:
-    web-application-type: reactive
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/vnova
+    username: vnova_user
+    password: vnova_pass
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
 
   jackson:
     serialization:
       write-dates-as-timestamps: false
 
-# -----------------------------------------------------------------------------
-# Server
-# -----------------------------------------------------------------------------
-server:
-  port: 8081
-
-# -----------------------------------------------------------------------------
-# Logging Defaults
-# -----------------------------------------------------------------------------
-logging:
-  level:
-    root: INFO
-    com.vnova: INFO
-    org.springframework: WARN
-    org.hibernate: WARN
-
-# -----------------------------------------------------------------------------
-# Actuator
-# -----------------------------------------------------------------------------
 management:
   endpoints:
     web:
-      base-path: /actuator
       exposure:
         include: health,info,metrics
-  endpoint:
-    health:
-      show-details: never
-
-service:
-  name: core-platform
-  version: 1.0.0-SNAPSHOT
