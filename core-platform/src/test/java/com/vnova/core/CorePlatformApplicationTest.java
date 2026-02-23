@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest(classes = CorePlatformApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "service.name=test-platform",
         "service.version=0.0.1-test",
-        "vnova.platform.environment=test"
+        "vnova.platform.environment=local"
 })
 @ActiveProfiles("local")
 class CorePlatformApplicationTest {
