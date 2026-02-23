@@ -1,6 +1,7 @@
 package com.vnova.core.bootstrap.properties;
 
-import jakarta.validation.constraints.NotBlank;
+import com.vnova.core.bootstrap.EnvironmentType;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -10,11 +11,17 @@ import org.springframework.validation.annotation.Validated;
  *
  * <p>
  * Bound properties are validated at application startup — the application
- * will fail fast if required values are missing or blank.
+ * will fail fast if required values are missing or invalid.
  * </p>
  *
  * <p>
- * Profile files override {@code vnova.platform.environment} to match the
+ * The {@code environment} field is typed as {@link EnvironmentType}, ensuring
+ * only {@code local}, {@code dev}, {@code staging}, or {@code prod} are
+ * accepted. Any other value causes a binding failure at startup.
+ * </p>
+ *
+ * <p>
+ * Profile files set {@code vnova.platform.environment} to match the
  * active Spring profile (local, dev, staging, prod).
  * </p>
  */
@@ -23,17 +30,23 @@ import org.springframework.validation.annotation.Validated;
 public class PlatformProperties {
 
     /**
-     * The runtime environment identifier (e.g. local, dev, staging, prod).
-     * Defaults to {@code ${SPRING_PROFILES_ACTIVE:local}} in application.yml.
+     * The runtime environment identifier.
+     * Must be one of: {@code local}, {@code dev}, {@code staging}, {@code prod}.
+     *
+     * <p>
+     * Bound from YAML via case-insensitive enum conversion.
+     * A {@code null} value (missing property) or an invalid value
+     * (e.g. {@code "prodd"}) will cause a startup failure.
+     * </p>
      */
-    @NotBlank(message = "vnova.platform.environment must not be blank")
-    private String environment;
+    @NotNull(message = "vnova.platform.environment must be set to one of: local, dev, staging, prod")
+    private EnvironmentType environment;
 
-    public String getEnvironment() {
+    public EnvironmentType getEnvironment() {
         return environment;
     }
 
-    public void setEnvironment(String environment) {
+    public void setEnvironment(EnvironmentType environment) {
         this.environment = environment;
     }
 }

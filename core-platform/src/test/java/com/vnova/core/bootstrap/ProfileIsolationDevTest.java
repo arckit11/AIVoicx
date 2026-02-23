@@ -1,5 +1,6 @@
 package com.vnova.core.bootstrap;
 
+import com.vnova.core.bootstrap.EnvironmentType;
 import com.vnova.core.bootstrap.properties.PlatformProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +51,7 @@ class ProfileIsolationDevTest {
 
     @Test
     void devProfileBindsCorrectEnvironment() {
-        assertEquals("dev", platformProperties.getEnvironment(),
+        assertEquals(EnvironmentType.DEV, platformProperties.getEnvironment(),
                 "vnova.platform.environment must equal 'dev' when dev profile is active");
     }
 }

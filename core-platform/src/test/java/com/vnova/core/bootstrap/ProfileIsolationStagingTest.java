@@ -1,5 +1,6 @@
 package com.vnova.core.bootstrap;
 
+import com.vnova.core.bootstrap.EnvironmentType;
 import com.vnova.core.bootstrap.properties.PlatformProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +51,7 @@ class ProfileIsolationStagingTest {
 
     @Test
     void stagingProfileBindsCorrectEnvironment() {
-        assertEquals("staging", platformProperties.getEnvironment(),
+        assertEquals(EnvironmentType.STAGING, platformProperties.getEnvironment(),
                 "vnova.platform.environment must equal 'staging' when staging profile is active");
     }
 }
