@@ -6,26 +6,29 @@ import org.springframework.boot.SpringApplication;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies the application fails to start when required beans are missing.
+ * Verifies the application fails to start when required configuration
+ * properties are missing or blank.
+ * </p>
+ *
+ * <p>
+ * When {@code vnova.platform.environment} is blank, the {@code @Validated}
+ * {@code PlatformProperties} bean should cause a startup failure.
+ * </p>
  */
 class MissingConfigFailureTest {
 
     @Test
-    void failsWhenRequiredBeanIsMissing() {
-        // Boot with a scan pointing at a non-existent package.
-        // This means no controllers, no orchestrator — Spring context should fail.
+    void failsWhenRequiredPropertyIsBlank() {
+        // Launch the real app but override vnova.platform.environment to blank.
+        // The @NotBlank validation on PlatformProperties should reject this.
         Exception ex = assertThrows(Exception.class, () -> {
-            SpringApplication app = new SpringApplication(MissingBeanApp.class);
+            SpringApplication app = new SpringApplication(CorePlatformApplication.class);
             app.setDefaultProperties(java.util.Map.of(
                     "server.port", "0",
-                    "spring.main.web-application-type", "reactive"));
-            app.run();
+                    "spring.main.web-application-type", "reactive",
+                    "vnova.platform.environment", ""));
+            app.run("--vnova.platform.environment=");
         });
-        // The root cause chain must contain a meaningful Spring failure
-        assertNotNull(ex, "Application should fail when required beans are missing");
-    }
-
-    @org.springframework.boot.autoconfigure.SpringBootApplication(scanBasePackages = "com.vnova.core.nonexistent")
-    static class MissingBeanApp {
+        assertNotNull(ex, "Application should fail when vnova.platform.environment is blank");
     }
 }
