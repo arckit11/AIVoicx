@@ -12,10 +12,16 @@ import org.springframework.stereotype.Component;
 public class CoreConfigurationModule {
 
     private static final Logger log = LoggerFactory.getLogger(CoreConfigurationModule.class);
+    private boolean initialized = false;
 
     public void initialize() {
         log.info("[BOOT] Initializing CoreConfigurationModule...");
         // Future: load configuration sources, feature flags, tenant defaults, etc.
+        initialized = true;
         log.info("[BOOT] CoreConfigurationModule initialized successfully.");
+    }
+
+    public boolean isInitialized() {
+        return initialized;
     }
 }

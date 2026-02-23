@@ -12,11 +12,17 @@ import org.springframework.stereotype.Component;
 public class IdentityModule {
 
     private static final Logger log = LoggerFactory.getLogger(IdentityModule.class);
+    private boolean initialized = false;
 
     public void initialize() {
         log.info("[BOOT] Initializing IdentityModule...");
         // Future: configure identity providers, token validation, tenant resolution,
         // etc.
+        initialized = true;
         log.info("[BOOT] IdentityModule initialized successfully.");
+    }
+
+    public boolean isInitialized() {
+        return initialized;
     }
 }
