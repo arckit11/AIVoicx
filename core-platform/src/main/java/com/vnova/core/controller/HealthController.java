@@ -1,8 +1,8 @@
 package com.vnova.core.controller;
 
 import com.vnova.core.bootstrap.ReadinessService;
+import com.vnova.core.bootstrap.properties.PlatformProperties;
 import com.vnova.core.config.CorePlatformProperties;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,14 +16,14 @@ import java.util.Map;
 public class HealthController {
 
     private final CorePlatformProperties properties;
+    private final PlatformProperties platformProperties;
     private final ReadinessService readinessService;
 
-    @Value("${spring.profiles.active:default}")
-    private String environment;
-
     public HealthController(CorePlatformProperties properties,
+            PlatformProperties platformProperties,
             ReadinessService readinessService) {
         this.properties = properties;
+        this.platformProperties = platformProperties;
         this.readinessService = readinessService;
     }
 
@@ -34,7 +34,7 @@ public class HealthController {
                 "status", status,
                 "serviceName", properties.getName(),
                 "version", properties.getVersion(),
-                "environment", environment,
+                "environment", platformProperties.getEnvironment(),
                 "timestamp", Instant.now().toString()));
     }
 

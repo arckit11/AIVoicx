@@ -26,8 +26,11 @@ class LoggingFallbackTest {
                         .properties(
                                 "service.name=test",
                                 "service.version=1.0.0",
-                                "server.port=0")
-                        .run());
+                                "server.port=0",
+                                "spring.profiles.active=local",
+                                "spring.jpa.hibernate.ddl-auto=none")
+                        // Override environment to blank to force validation failure
+                        .run("--vnova.platform.environment="));
 
         // Should fail due to missing vnova.platform.environment, not a logging error
         assertNotNull(thrown);
@@ -41,7 +44,8 @@ class LoggingFallbackTest {
                         "service.name=fallback-test",
                         "service.version=0.0.1",
                         "vnova.platform.environment=LOCAL",
-                        "server.port=0")
+                        "server.port=0",
+                        "spring.jpa.hibernate.ddl-auto=none")
                 .profiles("local")
                 .run();
 

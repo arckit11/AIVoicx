@@ -1,10 +1,10 @@
 package com.vnova.core.bootstrap;
 
 import com.vnova.core.bootstrap.logging.LifecycleEvent;
+import com.vnova.core.bootstrap.properties.PlatformProperties;
 import com.vnova.core.config.CorePlatformProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -28,14 +28,14 @@ public class GracefulShutdownListener {
     private static final Logger log = LoggerFactory.getLogger(GracefulShutdownListener.class);
 
     private final CorePlatformProperties properties;
+    private final PlatformProperties platformProperties;
     private final CoreStartupOrchestrator startupOrchestrator;
 
-    @Value("${spring.profiles.active:default}")
-    private String environment;
-
     public GracefulShutdownListener(CorePlatformProperties properties,
+            PlatformProperties platformProperties,
             CoreStartupOrchestrator startupOrchestrator) {
         this.properties = properties;
+        this.platformProperties = platformProperties;
         this.startupOrchestrator = startupOrchestrator;
     }
 
@@ -60,7 +60,7 @@ public class GracefulShutdownListener {
                   UptimeMs={}""",
                 tag, startupOrchestrator.getBootInstanceId(),
                 properties.getName(), properties.getVersion(),
-                environment, shutdownStart, uptimeMs);
+                platformProperties.getEnvironment(), shutdownStart, uptimeMs);
 
         // Structured SYSTEM_STOP lifecycle event — tagged for easy filtering
         long shutdownDurationMs = Duration.between(shutdownStart, Instant.now()).toMillis();
@@ -68,7 +68,7 @@ public class GracefulShutdownListener {
                 "[LIFECYCLE] event={} | service={} | version={} | environment={} | bootInstanceId={} | shutdownDurationMs={} | uptimeMs={} | status={} | timestamp={}",
                 LifecycleEvent.SYSTEM_STOP,
                 properties.getName(), properties.getVersion(),
-                environment, startupOrchestrator.getBootInstanceId(),
+                platformProperties.getEnvironment(), startupOrchestrator.getBootInstanceId(),
                 shutdownDurationMs, uptimeMs, tag, Instant.now());
 
         log.info("[BOOT] Shutdown log completed.");

@@ -17,12 +17,15 @@ public class TenantInterceptor implements WebFilter {
     private static final String TENANT_HEADER = "X-Tenant-Id";
 
     @Override
-    public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
+    @org.springframework.lang.NonNull
+    public Mono<Void> filter(@org.springframework.lang.NonNull ServerWebExchange exchange,
+            @org.springframework.lang.NonNull WebFilterChain chain) {
         String tenantId = exchange.getRequest().getHeaders().getFirst(TENANT_HEADER);
         if (tenantId != null && !tenantId.isBlank()) {
             ContextHolder.setTenantContext(new TenantContext(tenantId, null, null));
         }
-        return chain.filter(exchange)
+        return Mono.<Void>from(chain.filter(exchange))
+                .switchIfEmpty(Mono.empty())
                 .doFinally(signal -> ContextHolder.clear());
     }
 }

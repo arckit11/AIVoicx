@@ -1,0 +1,13 @@
+platform:
+  environment: production
+  tenantMode: true
+  jwtSecret: "vnova-core-ai-platform-highly-secure-secret-key-12345"
+  maxSessionTimeout: 120
+
+service:
+  name: core-platform
+  version: 1.0.0-SNAPSHOT
+
+vnova:
+  platform:
+    environment: prod
