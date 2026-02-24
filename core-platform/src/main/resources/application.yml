@@ -47,12 +47,6 @@ server:
   # Enable graceful shutdown to handle in-flight requests during termination
   shutdown: graceful
 
-# -----------------------------------------------------------------------------
-# Spring Profiles
-# -----------------------------------------------------------------------------
-spring:
-  profiles:
-    active: dev
 
 # -----------------------------------------------------------------------------
 # Logging Defaults

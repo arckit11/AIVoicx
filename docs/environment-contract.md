@@ -108,11 +108,23 @@ to com.vnova.core.bootstrap.EnvironmentType | No enum constant ...
 
 ---
 
-## 6. Security & Best Practices
+## 6. Secret Management Policy
 
-*   **Secrets Management:** Sensitive values (API keys, passwords) must **NEVER** be committed to YAML files or version control. Use environment variables or a secure secret store.
-*   **Audit Trail:** The `StartupListener` logs the resolved environment and active profiles at the `ApplicationReady` stage for auditing.
-*   **Integrity:** The override system cannot bypass the requirement for an explicit Spring profile (enforced by `ProfileGuard`).
+vNova enforces a zero-trust policy for sensitive configuration. All platform secrets must be managed according to the following rules:
+
+1.  **No Hardcoding:** Secrets (API keys, JWT secrets, DB passwords) must **NEVER** be committed to Java source code or YAML configuration files.
+2.  **Strict Runtime Injection:** Secrets must be injected exclusively via environment variables or a secure secret store.
+3.  **No Fallback Defaults:** Secret properties must not have default values in the code or `${VAR:default}` patterns in YAML.
+4.  **Fail-Fast Enforcement:** Missing secrets will cause the application to fail during the configuration binding phase, preventing service exposure.
+5.  **Log Masking:** All sensitive properties classes must override `toString()` to mask values (e.g., `******`), preventing accidental leakage in log streams.
+
+### Example: Production Secret Injection (Docker)
+```yaml
+services:
+  ai-platform:
+    environment:
+      - VNOVA_LLM_API_KEY=${LLM_API_KEY}
+```
 
 ---
 
