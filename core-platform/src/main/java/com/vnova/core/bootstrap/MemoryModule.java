@@ -1,8 +1,8 @@
 package com.vnova.core.bootstrap;
 
+import com.vnova.core.bootstrap.properties.MemoryProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,15 +14,17 @@ public class MemoryModule {
 
     private static final Logger log = LoggerFactory.getLogger(MemoryModule.class);
 
-    @Value("${memory.failOnStartup:false}")
-    private boolean failOnStartup;
-
+    private final MemoryProperties memoryProperties;
     private boolean initialized = false;
+
+    public MemoryModule(MemoryProperties memoryProperties) {
+        this.memoryProperties = memoryProperties;
+    }
 
     public void initialize() {
         log.info("[BOOT] Initializing MemoryModule...");
 
-        if (failOnStartup) {
+        if (memoryProperties.getFailOnStartup()) {
             log.error("[BOOT][FATAL] MemoryModule simulation: failing on startup as requested.");
             throw new RuntimeException("MemoryModule failed to initialize (Simulated)");
         }

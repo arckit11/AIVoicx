@@ -1,5 +1,6 @@
 package com.vnova.core.config;
 
+import com.vnova.core.bootstrap.properties.RestClientProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -11,17 +12,23 @@ import org.springframework.web.reactive.function.client.WebClient;
 @Configuration
 public class RestClientConfig {
 
+    private final RestClientProperties properties;
+
+    public RestClientConfig(RestClientProperties properties) {
+        this.properties = properties;
+    }
+
     @Bean
     public WebClient aiPlatformClient() {
         return WebClient.builder()
-                .baseUrl("http://localhost:8082/api/v1")
+                .baseUrl(properties.getBaseUrl())
                 .build();
     }
 
     @Bean
     public WebClient executionLayerClient() {
         return WebClient.builder()
-                .baseUrl("http://localhost:8083/api/v1")
+                .baseUrl(properties.getExecutionLayerUrl())
                 .build();
     }
 }

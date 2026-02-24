@@ -1,9 +1,9 @@
 package com.vnova.core.bootstrap;
 
+import com.vnova.core.bootstrap.properties.PlatformProperties;
 import com.vnova.core.config.CorePlatformProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -20,14 +20,14 @@ public class GracefulShutdownListener {
     private static final Logger log = LoggerFactory.getLogger(GracefulShutdownListener.class);
 
     private final CorePlatformProperties properties;
+    private final PlatformProperties platformProperties;
     private final CoreStartupOrchestrator startupOrchestrator;
 
-    @Value("${spring.profiles.active:default}")
-    private String environment;
-
     public GracefulShutdownListener(CorePlatformProperties properties,
+            PlatformProperties platformProperties,
             CoreStartupOrchestrator startupOrchestrator) {
         this.properties = properties;
+        this.platformProperties = platformProperties;
         this.startupOrchestrator = startupOrchestrator;
     }
 
@@ -42,7 +42,8 @@ public class GracefulShutdownListener {
                   Environment={}
                   Timestamp={}""",
                 tag, startupOrchestrator.getBootInstanceId(),
-                properties.getName(), properties.getVersion(), environment, Instant.now());
+                properties.getName(), properties.getVersion(),
+                platformProperties.getEnvironment(), Instant.now());
         log.info("[BOOT] Shutdown log completed.");
 
         // Flush log buffers to ensure nothing is lost before JVM exits
