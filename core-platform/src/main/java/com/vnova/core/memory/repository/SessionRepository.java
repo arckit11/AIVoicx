@@ -1,16 +1,13 @@
 package com.vnova.core.memory.repository;
 
 import com.vnova.core.memory.entity.SessionEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-/**
- * Repository interface for sessions.
- * Will be backed by R2DBC when reactive DB support is introduced.
- */
-public interface SessionRepository {
-
-    SessionEntity save(SessionEntity entity);
+@Repository
+public interface SessionRepository extends JpaRepository<SessionEntity, String> {
 
     Optional<SessionEntity> findBySessionId(String sessionId);
 
