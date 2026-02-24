@@ -11,7 +11,5 @@ public interface ConversationRepository extends JpaRepository<ConversationTurnEn
 
     List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId);
 
-    List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId);
-
     void deleteBySessionId(String sessionId);
 }
