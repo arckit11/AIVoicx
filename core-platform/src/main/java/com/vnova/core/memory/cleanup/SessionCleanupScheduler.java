@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -36,6 +37,7 @@ public class SessionCleanupScheduler {
      * Rate is configurable via vnova.session.cleanup-rate (default 5m).
      */
     @Scheduled(fixedRateString = "${vnova.session.cleanup-rate:PT5M}")
+    @Transactional
     public void cleanup() {
         log.debug("Starting background session cleanup...");
 

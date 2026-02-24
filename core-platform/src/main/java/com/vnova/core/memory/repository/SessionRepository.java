@@ -11,7 +11,9 @@ public interface SessionRepository extends JpaRepository<SessionEntity, String> 
 
     Optional<SessionEntity> findBySessionId(String sessionId);
 
-    java.util.Collection<String> findExpiredSessionIds(java.time.Instant threshold);
+    @org.springframework.data.jpa.repository.Query("SELECT s.sessionId FROM SessionEntity s WHERE s.lastActiveAt < :threshold")
+    java.util.Collection<String> findExpiredSessionIds(
+            @org.springframework.data.repository.query.Param("threshold") java.time.Instant threshold);
 
     void deleteBySessionId(String sessionId);
 }

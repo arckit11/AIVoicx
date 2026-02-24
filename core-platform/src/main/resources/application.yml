@@ -42,5 +42,5 @@ service:
 # -----------------------------------------------------------------------------
 vnova:
   session:
-    ttl: 30m
-    cleanup-rate: 5m
+    ttl: PT30M
+    cleanup-rate: PT5M

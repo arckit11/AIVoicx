@@ -13,6 +13,7 @@ import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.memory.strategy.ContextTruncationStrategy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -137,6 +138,7 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     @Override
+    @Transactional
     public void purgeSession(String sessionId) {
         log.info("Purging session data for sessionId: {}", sessionId);
         sessionRepository.deleteBySessionId(sessionId);
