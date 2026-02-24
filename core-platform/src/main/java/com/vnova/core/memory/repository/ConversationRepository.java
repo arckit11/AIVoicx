@@ -13,4 +13,6 @@ public interface ConversationRepository {
     List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId);
 
     ConversationTurnEntity save(ConversationTurnEntity entity);
+
+    void deleteBySessionId(String sessionId);
 }

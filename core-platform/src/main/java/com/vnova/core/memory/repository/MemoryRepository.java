@@ -11,4 +11,8 @@ import java.util.Optional;
 public interface MemoryRepository {
 
     Optional<MemorySnapshotEntity> findTopBySessionIdOrderByCreatedAtDesc(String sessionId);
+
+    MemorySnapshotEntity save(MemorySnapshotEntity entity);
+
+    void deleteBySessionId(String sessionId);
 }

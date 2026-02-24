@@ -23,6 +23,7 @@ public class StubAiClient implements AiClient {
                 "AI platform not yet connected",
                 ActionType.UNKNOWN,
                 Map.of(),
+                Map.of(),
                 List.of(),
                 0.0);
     }

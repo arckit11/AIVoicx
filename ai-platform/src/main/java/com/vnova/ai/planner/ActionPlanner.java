@@ -20,8 +20,8 @@ public class ActionPlanner {
                 rawLlmOutput,
                 ActionType.UNKNOWN,
                 Map.of(),
+                Map.of(),
                 List.of(),
-                0.5
-        );
+                0.5);
     }
 }

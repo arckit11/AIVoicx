@@ -7,9 +7,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+import com.vnova.core.config.SessionProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties({ CorePlatformProperties.class, PlatformProperties.class })
+@EnableScheduling
+@EnableConfigurationProperties({ CorePlatformProperties.class, PlatformProperties.class, SessionProperties.class })
 public class CorePlatformApplication {
 
     private static final Logger log = LoggerFactory.getLogger(CorePlatformApplication.class);
