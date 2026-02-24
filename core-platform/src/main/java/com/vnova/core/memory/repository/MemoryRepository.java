@@ -1,14 +1,13 @@
 package com.vnova.core.memory.repository;
 
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-/**
- * Repository interface for memory snapshots.
- * Will be backed by R2DBC when reactive DB support is introduced.
- */
-public interface MemoryRepository {
+@Repository
+public interface MemoryRepository extends JpaRepository<MemorySnapshotEntity, String> {
 
     Optional<MemorySnapshotEntity> findTopBySessionIdOrderByCreatedAtDesc(String sessionId);
 
