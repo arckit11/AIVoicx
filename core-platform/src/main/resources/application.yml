@@ -1,10 +1,17 @@
 server:
-  port: 8081
+  port: 8080
+  shutdown: graceful
 
 spring:
   application:
     name: core-platform
-
+  main:
+    web-application-type: reactive
+    allow-bean-definition-overriding: false
+    allow-circular-references: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  
   datasource:
     url: jdbc:postgresql://localhost:5432/vnova
     username: vnova_user
@@ -15,6 +22,7 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+    open-in-view: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -24,23 +32,46 @@ spring:
     serialization:
       write-dates-as-timestamps: false
 
+logging:
+  level:
+    root: INFO
+    com.vnova: INFO
+    org.springframework: INFO
+    org.hibernate: WARN
+
 management:
+  info:
+    git:
+      mode: full
+    build:
+      enabled: true
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,loggers
   endpoint:
     health:
       show-details: never
+    loggers:
+      enabled: true
 
 service:
-  name: core-platform
-  version: 1.0.0-SNAPSHOT
+  name: ${SERVICE_NAME:core-platform}
+  version: ${SERVICE_VERSION:1.0.0-SNAPSHOT}
 
 # -----------------------------------------------------------------------------
 # Session Management
 # -----------------------------------------------------------------------------
 vnova:
+  platform:
+    environment: local
+    tenant-mode: true
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
   session:
     ttl: PT30M
     cleanup-rate: PT5M
+  rest:
+    base-url: ${AI_PLATFORM_URL:http://localhost:8082}
+    execution-layer-url: ${EXECUTION_LAYER_URL:http://localhost:8083}

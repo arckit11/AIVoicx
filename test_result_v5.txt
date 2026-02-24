@@ -1,0 +1,971 @@
+﻿[INFO] Scanning for projects...
+[WARNING] 
+[WARNING] Some problems were encountered while building the effective model for com.vnova:core-platform:jar:1.0.0-SNAPSHOT
+[WARNING] 'dependencies.dependency.(groupId:artifactId:type:classifier)' must be unique: com.h2database:h2:jar -> duplicate declaration of version (?) @ line 77, column 21
+[WARNING] 
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING] 
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] vNova Parent                                                       [pom]
+[INFO] Shared Contracts                                                   [jar]
+[INFO] Shared Security                                                    [jar]
+[INFO] Shared Observability                                               [jar]
+[INFO] Core Platform                                                      [jar]
+[INFO] 
+[INFO] -----------------------< com.vnova:vnova-parent >-----------------------
+[INFO] Building vNova Parent 1.0.0-SNAPSHOT                               [1/5]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ---------------------< com.vnova:shared-contracts >---------------------
+[INFO] Building Shared Contracts 1.0.0-SNAPSHOT                           [2/5]
+[INFO]   from shared-contracts\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-contracts ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-contracts\src\main\resources
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-contracts\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ shared-contracts ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-contracts ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-contracts\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ shared-contracts ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ shared-contracts ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ---------------------< com.vnova:shared-security >----------------------
+[INFO] Building Shared Security 1.0.0-SNAPSHOT                            [3/5]
+[INFO]   from shared-security\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-security ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-security\src\main\resources
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-security\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ shared-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-security ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-security\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ shared-security ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ shared-security ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -------------------< com.vnova:shared-observability >-------------------
+[INFO] Building Shared Observability 1.0.0-SNAPSHOT                       [4/5]
+[INFO]   from shared-observability\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-observability ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-observability\src\main\resources
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-observability\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ shared-observability ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-observability ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-observability\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ shared-observability ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ shared-observability ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------------< com.vnova:core-platform >-----------------------
+[INFO] Building Core Platform 1.0.0-SNAPSHOT                              [5/5]
+[INFO]   from core-platform\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- git-commit-id:9.0.2:revision (default) @ core-platform ---
+Downloading from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/git-commit-id-plugin-core/6.0.0/git-commit-id-plugin-core-6.0.0.pom
+Progress (1): 1.3 kB
+Progress (1): 2.8 kB
+Progress (1): 7.8 kB
+Progress (1): 12 kB 
+Progress (1): 14 kB
+Progress (1): 18 kB
+Progress (1): 20 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/git-commit-id-plugin-core/6.0.0/git-commit-id-plugin-core-6.0.0.pom (20 kB at 46 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/6.10.0.202406032230-r/org.eclipse.jgit-6.10.0.202406032230-r.pom
+Progress (1): 837 B
+Progress (1): 2.2 kB
+Progress (1): 4.8 kB
+Progress (1): 7.7 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/6.10.0.202406032230-r/org.eclipse.jgit-6.10.0.202406032230-r.pom (7.7 kB at 163 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit-parent/6.10.0.202406032230-r/org.eclipse.jgit-parent-6.10.0.202406032230-r.pom
+Progress (1): 778 B
+Progress (1): 2.2 kB
+Progress (1): 3.8 kB
+Progress (1): 5.6 kB
+Progress (1): 7.2 kB
+Progress (1): 10 kB 
+Progress (1): 15 kB
+Progress (1): 17 kB
+Progress (1): 19 kB
+Progress (1): 22 kB
+Progress (1): 24 kB
+Progress (1): 26 kB
+Progress (1): 32 kB
+Progress (1): 35 kB
+Progress (1): 38 kB
+Progress (1): 42 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit-parent/6.10.0.202406032230-r/org.eclipse.jgit-parent-6.10.0.202406032230-r.pom (42 kB at 974 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.pom
+Progress (1): 1.1 kB
+Progress (1): 2.4 kB
+Progress (1): 5.4 kB
+Progress (1): 6.2 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.pom (6.2 kB at 134 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit.ssh.jsch/6.10.0.202406032230-r/org.eclipse.jgit.ssh.jsch-6.10.0.202406032230-r.pom
+Progress (1): 847 B
+Progress (1): 2.4 kB
+Progress (1): 5.2 kB
+Progress (1): 7.2 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit.ssh.jsch/6.10.0.202406032230-r/org.eclipse.jgit.ssh.jsch-6.10.0.202406032230-r.pom (7.2 kB at 172 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/joda-time/joda-time/2.14.0/joda-time-2.14.0.pom
+Progress (1): 910 B
+Progress (1): 2.7 kB
+Progress (1): 6.0 kB
+Progress (1): 9.6 kB
+Progress (1): 12 kB 
+Progress (1): 14 kB
+Progress (1): 17 kB
+Progress (1): 19 kB
+Progress (1): 25 kB
+Progress (1): 29 kB
+Progress (1): 30 kB
+Progress (1): 33 kB
+Progress (1): 37 kB
+Progress (1): 39 kB
+Progress (1): 40 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/joda-time/joda-time/2.14.0/joda-time-2.14.0.pom (40 kB at 806 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/jakarta/json/jakarta.json-api/2.1.3/jakarta.json-api-2.1.3.pom
+Progress (1): 834 B
+Progress (1): 2.0 kB
+Progress (1): 4.6 kB
+Progress (1): 9.1 kB
+Progress (1): 12 kB 
+Progress (1): 15 kB
+Progress (1): 18 kB
+Progress (1): 19 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/jakarta/json/jakarta.json-api/2.1.3/jakarta.json-api-2.1.3.pom (19 kB at 444 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/parsson/parsson/1.1.7/parsson-1.1.7.pom
+Progress (1): 855 B
+Progress (1): 2.3 kB
+Progress (1): 4.6 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/parsson/parsson/1.1.7/parsson-1.1.7.pom (4.6 kB at 95 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/parsson/project/1.1.7/project-1.1.7.pom
+Progress (1): 823 B
+Progress (1): 2.0 kB
+Progress (1): 4.4 kB
+Progress (1): 7.8 kB
+Progress (1): 9.8 kB
+Progress (1): 15 kB 
+Progress (1): 20 kB
+Progress (1): 22 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/parsson/project/1.1.7/project-1.1.7.pom (22 kB at 506 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-build-api/1.2.0/plexus-build-api-1.2.0.pom
+Progress (1): 828 B
+Progress (1): 2.3 kB
+Progress (1): 4.7 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-build-api/1.2.0/plexus-build-api-1.2.0.pom (4.7 kB at 118 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/sisu/org.eclipse.sisu.plexus/0.9.0.M2/org.eclipse.sisu.plexus-0.9.0.M2.pom
+Progress (1): 827 B
+Progress (1): 2.9 kB
+Progress (1): 7.9 kB
+Progress (1): 14 kB 
+Progress (1): 15 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/sisu/org.eclipse.sisu.plexus/0.9.0.M2/org.eclipse.sisu.plexus-0.9.0.M2.pom (15 kB at 272 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/sisu/sisu-plexus/0.9.0.M2/sisu-plexus-0.9.0.M2.pom
+Progress (1): 811 B
+Progress (1): 2.4 kB
+Progress (1): 4.5 kB
+Progress (1): 7.9 kB
+Progress (1): 10 kB 
+Progress (1): 14 kB
+Progress (1): 15 kB
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/sisu/sisu-plexus/0.9.0.M2/sisu-plexus-0.9.0.M2.pom (15 kB at 372 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/git-commit-id-plugin-core/6.0.0/git-commit-id-plugin-core-6.0.0.jar
+Progress (1): 3.8/110 kB
+Progress (1): 8.0/110 kB
+Progress (1): 12/110 kB 
+Progress (1): 16/110 kB
+Progress (1): 21/110 kB
+Progress (1): 25/110 kB
+Progress (1): 29/110 kB
+Progress (1): 33/110 kB
+Progress (1): 37/110 kB
+Progress (1): 41/110 kB
+Progress (1): 46/110 kB
+Progress (1): 50/110 kB
+Progress (1): 54/110 kB
+Progress (1): 58/110 kB
+Progress (1): 63/110 kB
+Progress (1): 67/110 kB
+Progress (1): 71/110 kB
+Progress (1): 75/110 kB
+Progress (1): 80/110 kB
+Progress (1): 84/110 kB
+Progress (1): 88/110 kB
+Progress (1): 92/110 kB
+Progress (1): 96/110 kB
+Progress (1): 101/110 kB
+Progress (1): 105/110 kB
+Progress (1): 109/110 kB
+Progress (1): 110 kB    
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/git-commit-id-plugin-core/6.0.0/git-commit-id-plugin-core-6.0.0.jar (110 kB at 1.6 MB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/6.10.0.202406032230-r/org.eclipse.jgit-6.10.0.202406032230-r.jar
+Downloading from central: https://repo.maven.apache.org/maven2/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.jar
+Downloading from central: https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.17.0/commons-codec-1.17.0.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit.ssh.jsch/6.10.0.202406032230-r/org.eclipse.jgit.ssh.jsch-6.10.0.202406032230-r.jar
+Downloading from central: https://repo.maven.apache.org/maven2/joda-time/joda-time/2.14.0/joda-time-2.14.0.jar
+Progress (1): 3.8/373 kB
+Progress (1): 7.5/373 kB
+Progress (1): 12/373 kB 
+Progress (1): 16/373 kB
+Progress (1): 20/373 kB
+Progress (1): 24/373 kB
+Progress (1): 29/373 kB
+Progress (1): 33/373 kB
+Progress (1): 37/373 kB
+Progress (1): 41/373 kB
+Progress (1): 46/373 kB
+Progress (1): 62/373 kB
+Progress (1): 78/373 kB
+Progress (1): 95/373 kB
+Progress (1): 111/373 kB
+Progress (1): 127/373 kB
+Progress (1): 130/373 kB
+Progress (1): 147/373 kB
+Progress (1): 163/373 kB
+Progress (1): 180/373 kB
+Progress (1): 196/373 kB
+Progress (1): 212/373 kB
+Progress (1): 229/373 kB
+Progress (2): 229/373 kB | 0/3.2 MB
+Progress (3): 229/373 kB | 0/3.2 MB | 0.9/44 kB
+Progress (4): 229/373 kB | 0/3.2 MB | 0.9/44 kB | 0.9/171 kB
+Progress (5): 229/373 kB | 0/3.2 MB | 0.9/44 kB | 0.9/171 kB | 0.9/640 kB
+Progress (5): 245/373 kB | 0/3.2 MB | 0.9/44 kB | 0.9/171 kB | 0.9/640 kB
+Progress (5): 245/373 kB | 0/3.2 MB | 0.9/44 kB | 0.9/171 kB | 0.9/640 kB
+Progress (5): 245/373 kB | 0/3.2 MB | 2.3/44 kB | 0.9/171 kB | 0.9/640 kB
+Progress (5): 245/373 kB | 0/3.2 MB | 2.3/44 kB | 2.3/171 kB | 0.9/640 kB
+Progress (5): 245/373 kB | 0/3.2 MB | 2.3/44 kB | 2.3/171 kB | 2.3/640 kB
+Progress (5): 245/373 kB | 0/3.2 MB | 2.3/44 kB | 2.3/171 kB | 2.3/640 kB
+Progress (5): 261/373 kB | 0/3.2 MB | 2.3/44 kB | 2.3/171 kB | 2.3/640 kB
+Progress (5): 261/373 kB | 0/3.2 MB | 3.7/44 kB | 2.3/171 kB | 2.3/640 kB
+Progress (5): 261/373 kB | 0/3.2 MB | 3.7/44 kB | 3.7/171 kB | 2.3/640 kB
+Progress (5): 261/373 kB | 0/3.2 MB | 3.7/44 kB | 3.7/171 kB | 3.7/640 kB
+Progress (5): 261/373 kB | 0/3.2 MB | 3.7/44 kB | 3.7/171 kB | 3.7/640 kB
+Progress (5): 278/373 kB | 0/3.2 MB | 3.7/44 kB | 3.7/171 kB | 3.7/640 kB
+Progress (5): 278/373 kB | 0/3.2 MB | 5.0/44 kB | 3.7/171 kB | 3.7/640 kB
+Progress (5): 278/373 kB | 0/3.2 MB | 5.0/44 kB | 5.0/171 kB | 3.7/640 kB
+Progress (5): 278/373 kB | 0/3.2 MB | 5.0/44 kB | 5.0/171 kB | 5.0/640 kB
+Progress (5): 278/373 kB | 0/3.2 MB | 5.0/44 kB | 5.0/171 kB | 5.0/640 kB
+Progress (5): 278/373 kB | 0/3.2 MB | 6.4/44 kB | 5.0/171 kB | 5.0/640 kB
+Progress (5): 294/373 kB | 0/3.2 MB | 6.4/44 kB | 5.0/171 kB | 5.0/640 kB
+Progress (5): 294/373 kB | 0/3.2 MB | 6.4/44 kB | 6.4/171 kB | 5.0/640 kB
+Progress (5): 294/373 kB | 0/3.2 MB | 6.4/44 kB | 6.4/171 kB | 6.4/640 kB
+Progress (5): 294/373 kB | 0/3.2 MB | 6.4/44 kB | 6.4/171 kB | 6.4/640 kB
+Progress (5): 294/373 kB | 0/3.2 MB | 7.8/44 kB | 6.4/171 kB | 6.4/640 kB
+Progress (5): 294/373 kB | 0/3.2 MB | 7.8/44 kB | 7.8/171 kB | 6.4/640 kB
+Progress (5): 311/373 kB | 0/3.2 MB | 7.8/44 kB | 7.8/171 kB | 6.4/640 kB
+Progress (5): 311/373 kB | 0/3.2 MB | 7.8/44 kB | 7.8/171 kB | 7.8/640 kB
+Progress (5): 311/373 kB | 0/3.2 MB | 7.8/44 kB | 7.8/171 kB | 7.8/640 kB
+Progress (5): 311/373 kB | 0/3.2 MB | 9.1/44 kB | 7.8/171 kB | 7.8/640 kB
+Progress (5): 311/373 kB | 0/3.2 MB | 9.1/44 kB | 9.1/171 kB | 7.8/640 kB
+Progress (5): 327/373 kB | 0/3.2 MB | 9.1/44 kB | 9.1/171 kB | 7.8/640 kB
+Progress (5): 327/373 kB | 0/3.2 MB | 9.1/44 kB | 9.1/171 kB | 9.1/640 kB
+Progress (5): 327/373 kB | 0/3.2 MB | 9.1/44 kB | 9.1/171 kB | 9.1/640 kB
+Progress (5): 327/373 kB | 0/3.2 MB | 11/44 kB | 9.1/171 kB | 9.1/640 kB 
+Progress (5): 327/373 kB | 0/3.2 MB | 11/44 kB | 11/171 kB | 9.1/640 kB 
+Progress (5): 343/373 kB | 0/3.2 MB | 11/44 kB | 11/171 kB | 9.1/640 kB
+Progress (5): 343/373 kB | 0/3.2 MB | 11/44 kB | 11/171 kB | 11/640 kB 
+Progress (5): 343/373 kB | 0/3.2 MB | 11/44 kB | 11/171 kB | 11/640 kB
+Progress (5): 343/373 kB | 0/3.2 MB | 12/44 kB | 11/171 kB | 11/640 kB
+Progress (5): 343/373 kB | 0/3.2 MB | 12/44 kB | 12/171 kB | 11/640 kB
+Progress (5): 360/373 kB | 0/3.2 MB | 12/44 kB | 12/171 kB | 11/640 kB
+Progress (5): 360/373 kB | 0/3.2 MB | 12/44 kB | 12/171 kB | 12/640 kB
+Progress (5): 360/373 kB | 0/3.2 MB | 12/44 kB | 12/171 kB | 12/640 kB
+Progress (5): 360/373 kB | 0/3.2 MB | 12/44 kB | 12/171 kB | 12/640 kB
+Progress (5): 360/373 kB | 0/3.2 MB | 12/44 kB | 13/171 kB | 12/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 12/44 kB | 13/171 kB | 12/640 kB    
+Progress (5): 373 kB | 0/3.2 MB | 12/44 kB | 13/171 kB | 13/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 12/44 kB | 13/171 kB | 13/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 14/44 kB | 13/171 kB | 13/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 14/44 kB | 15/171 kB | 13/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 14/44 kB | 15/171 kB | 15/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 14/44 kB | 15/171 kB | 15/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 15/44 kB | 15/171 kB | 15/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 15/44 kB | 16/171 kB | 15/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 15/44 kB | 16/171 kB | 16/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 15/44 kB | 16/171 kB | 16/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 16/44 kB | 16/171 kB | 16/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 16/44 kB | 17/171 kB | 16/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 16/44 kB | 17/171 kB | 17/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 16/44 kB | 19/171 kB | 17/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 16/44 kB | 19/171 kB | 17/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 18/44 kB | 19/171 kB | 17/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 18/44 kB | 19/171 kB | 19/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 18/44 kB | 20/171 kB | 19/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 18/44 kB | 20/171 kB | 19/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 19/44 kB | 20/171 kB | 19/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 19/44 kB | 20/171 kB | 20/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 19/44 kB | 21/171 kB | 20/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 19/44 kB | 21/171 kB | 21/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 19/44 kB | 21/171 kB | 21/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 21/44 kB | 21/171 kB | 21/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 21/44 kB | 21/171 kB | 21/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 21/44 kB | 23/171 kB | 21/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 21/44 kB | 23/171 kB | 23/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 22/44 kB | 23/171 kB | 23/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 22/44 kB | 23/171 kB | 23/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 22/44 kB | 24/171 kB | 23/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 22/44 kB | 24/171 kB | 24/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 23/44 kB | 24/171 kB | 24/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 23/44 kB | 24/171 kB | 25/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 23/44 kB | 24/171 kB | 25/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 23/44 kB | 26/171 kB | 25/640 kB
+Progress (5): 373 kB | 0/3.2 MB | 25/44 kB | 26/171 kB | 25/640 kB
+                                                                  
+Downloaded from central: https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.17.0/commons-codec-1.17.0.jar (373 kB at 3.4 MB/s)
+Progress (4): 0/3.2 MB | 25/44 kB | 26/171 kB | 26/640 kB
+Progress (4): 0/3.2 MB | 25/44 kB | 26/171 kB | 26/640 kB
+Progress (4): 0/3.2 MB | 25/44 kB | 27/171 kB | 26/640 kB
+Progress (4): 0/3.2 MB | 26/44 kB | 27/171 kB | 26/640 kB
+                                                         
+Downloading from central: https://repo.maven.apache.org/maven2/jakarta/json/jakarta.json-api/2.1.3/jakarta.json-api-2.1.3.jar
+Progress (4): 0/3.2 MB | 26/44 kB | 27/171 kB | 27/640 kB
+Progress (4): 0/3.2 MB | 26/44 kB | 27/171 kB | 27/640 kB
+Progress (4): 0/3.2 MB | 26/44 kB | 28/171 kB | 27/640 kB
+Progress (4): 0/3.2 MB | 27/44 kB | 28/171 kB | 27/640 kB
+Progress (4): 0/3.2 MB | 27/44 kB | 30/171 kB | 27/640 kB
+Progress (4): 0/3.2 MB | 27/44 kB | 30/171 kB | 29/640 kB
+Progress (4): 0/3.2 MB | 27/44 kB | 30/171 kB | 29/640 kB
+Progress (4): 0/3.2 MB | 29/44 kB | 30/171 kB | 29/640 kB
+Progress (4): 0/3.2 MB | 29/44 kB | 31/171 kB | 29/640 kB
+Progress (4): 0/3.2 MB | 29/44 kB | 31/171 kB | 30/640 kB
+Progress (4): 0/3.2 MB | 29/44 kB | 31/171 kB | 30/640 kB
+Progress (4): 0/3.2 MB | 30/44 kB | 31/171 kB | 30/640 kB
+Progress (4): 0/3.2 MB | 30/44 kB | 31/171 kB | 30/640 kB
+Progress (4): 0/3.2 MB | 30/44 kB | 32/171 kB | 30/640 kB
+Progress (4): 0/3.2 MB | 30/44 kB | 32/171 kB | 31/640 kB
+Progress (4): 0/3.2 MB | 31/44 kB | 32/171 kB | 31/640 kB
+Progress (4): 0/3.2 MB | 31/44 kB | 32/171 kB | 31/640 kB
+Progress (4): 0/3.2 MB | 31/44 kB | 34/171 kB | 31/640 kB
+Progress (4): 0/3.2 MB | 31/44 kB | 34/171 kB | 33/640 kB
+Progress (4): 0/3.2 MB | 33/44 kB | 34/171 kB | 33/640 kB
+Progress (4): 0/3.2 MB | 33/44 kB | 34/171 kB | 33/640 kB
+Progress (4): 0/3.2 MB | 33/44 kB | 35/171 kB | 33/640 kB
+Progress (4): 0/3.2 MB | 33/44 kB | 35/171 kB | 34/640 kB
+Progress (4): 0/3.2 MB | 34/44 kB | 35/171 kB | 34/640 kB
+Progress (4): 0/3.2 MB | 34/44 kB | 35/171 kB | 36/640 kB
+Progress (4): 0/3.2 MB | 34/44 kB | 35/171 kB | 36/640 kB
+Progress (4): 0/3.2 MB | 34/44 kB | 37/171 kB | 36/640 kB
+Progress (4): 0/3.2 MB | 36/44 kB | 37/171 kB | 36/640 kB
+Progress (4): 0/3.2 MB | 36/44 kB | 37/171 kB | 37/640 kB
+Progress (4): 0/3.2 MB | 36/44 kB | 37/171 kB | 37/640 kB
+Progress (4): 0/3.2 MB | 36/44 kB | 38/171 kB | 37/640 kB
+Progress (4): 0/3.2 MB | 37/44 kB | 38/171 kB | 37/640 kB
+Progress (4): 0/3.2 MB | 37/44 kB | 38/171 kB | 38/640 kB
+Progress (4): 0/3.2 MB | 37/44 kB | 38/171 kB | 38/640 kB
+Progress (4): 0/3.2 MB | 37/44 kB | 39/171 kB | 38/640 kB
+Progress (4): 0/3.2 MB | 38/44 kB | 39/171 kB | 38/640 kB
+Progress (4): 0/3.2 MB | 38/44 kB | 39/171 kB | 40/640 kB
+Progress (4): 0/3.2 MB | 38/44 kB | 39/171 kB | 40/640 kB
+Progress (4): 0/3.2 MB | 38/44 kB | 41/171 kB | 40/640 kB
+Progress (4): 0/3.2 MB | 40/44 kB | 41/171 kB | 40/640 kB
+Progress (4): 0/3.2 MB | 40/44 kB | 41/171 kB | 41/640 kB
+Progress (4): 0/3.2 MB | 40/44 kB | 41/171 kB | 41/640 kB
+Progress (4): 0/3.2 MB | 40/44 kB | 42/171 kB | 41/640 kB
+Progress (4): 0/3.2 MB | 41/44 kB | 42/171 kB | 41/640 kB
+Progress (4): 0/3.2 MB | 41/44 kB | 42/171 kB | 42/640 kB
+Progress (4): 0/3.2 MB | 41/44 kB | 42/171 kB | 42/640 kB
+Progress (4): 0/3.2 MB | 41/44 kB | 42/171 kB | 44/640 kB
+Progress (4): 0/3.2 MB | 41/44 kB | 43/171 kB | 44/640 kB
+Progress (4): 0/3.2 MB | 42/44 kB | 43/171 kB | 44/640 kB
+Progress (4): 0/3.2 MB | 42/44 kB | 43/171 kB | 44/640 kB
+Progress (4): 0/3.2 MB | 42/44 kB | 43/171 kB | 45/640 kB
+Progress (4): 0/3.2 MB | 42/44 kB | 45/171 kB | 45/640 kB
+Progress (4): 0/3.2 MB | 44/44 kB | 45/171 kB | 45/640 kB
+Progress (4): 0/3.2 MB | 44/44 kB | 45/171 kB | 45/640 kB
+Progress (4): 0/3.2 MB | 44/44 kB | 45/171 kB | 46/640 kB
+Progress (4): 0/3.2 MB | 44/44 kB | 46/171 kB | 46/640 kB
+Progress (4): 0/3.2 MB | 44 kB | 46/171 kB | 46/640 kB   
+Progress (4): 0/3.2 MB | 44 kB | 46/171 kB | 46/640 kB
+Progress (4): 0/3.2 MB | 44 kB | 46/171 kB | 48/640 kB
+Progress (4): 0/3.2 MB | 44 kB | 47/171 kB | 48/640 kB
+Progress (4): 0/3.2 MB | 44 kB | 47/171 kB | 48/640 kB
+Progress (4): 0/3.2 MB | 44 kB | 47/171 kB | 49/640 kB
+Progress (4): 0/3.2 MB | 44 kB | 49/171 kB | 49/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 49/171 kB | 49/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 49/171 kB | 51/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 50/171 kB | 51/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 50/171 kB | 51/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 50/171 kB | 52/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 52/171 kB | 52/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 52/171 kB | 52/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 52/171 kB | 53/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 53/171 kB | 53/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 53/171 kB | 53/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 53/171 kB | 55/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 54/171 kB | 55/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 54/171 kB | 55/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 54/171 kB | 59/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 56/171 kB | 59/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 56/171 kB | 59/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 56/171 kB | 63/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 60/171 kB | 63/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 60/171 kB | 63/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 60/171 kB | 67/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 64/171 kB | 67/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 64/171 kB | 67/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 64/171 kB | 72/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 68/171 kB | 72/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 68/171 kB | 72/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 68/171 kB | 76/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 73/171 kB | 76/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 73/171 kB | 76/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 73/171 kB | 80/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 73/171 kB | 80/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 77/171 kB | 80/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 77/171 kB | 84/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 77/171 kB | 84/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 81/171 kB | 84/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 81/171 kB | 89/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 81/171 kB | 89/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 85/171 kB | 89/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 85/171 kB | 93/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 85/171 kB | 93/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 90/171 kB | 93/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 90/171 kB | 93/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 90/171 kB | 97/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 94/171 kB | 97/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 94/171 kB | 97/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 94/171 kB | 101/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 98/171 kB | 101/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 98/171 kB | 101/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 98/171 kB | 105/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 102/171 kB | 105/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 102/171 kB | 105/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 102/171 kB | 110/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 106/171 kB | 110/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 106/171 kB | 110/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 106/171 kB | 114/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 111/171 kB | 114/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 111/171 kB | 114/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 111/171 kB | 118/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 115/171 kB | 118/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 115/171 kB | 118/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 115/171 kB | 122/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 119/171 kB | 122/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 119/171 kB | 122/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 119/171 kB | 127/640 kB
+Progress (4): 0.1/3.2 MB | 44 kB | 123/171 kB | 127/640 kB
+                                                          
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit.ssh.jsch/6.10.0.202406032230-r/org.eclipse.jgit.ssh.jsch-6.10.0.202406032230-r.jar (44 kB at 357 kB/s)
+Progress (3): 0.1/3.2 MB | 128/171 kB | 127/640 kB
+                                                  
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/parsson/parsson/1.1.7/parsson-1.1.7.jar
+Progress (3): 0.1/3.2 MB | 132/171 kB | 127/640 kB
+Progress (3): 0.1/3.2 MB | 132/171 kB | 131/640 kB
+Progress (3): 0.1/3.2 MB | 132/171 kB | 131/640 kB
+Progress (3): 0.1/3.2 MB | 136/171 kB | 131/640 kB
+Progress (3): 0.1/3.2 MB | 136/171 kB | 135/640 kB
+Progress (3): 0.1/3.2 MB | 136/171 kB | 135/640 kB
+Progress (3): 0.1/3.2 MB | 140/171 kB | 135/640 kB
+Progress (3): 0.1/3.2 MB | 140/171 kB | 139/640 kB
+Progress (3): 0.1/3.2 MB | 140/171 kB | 139/640 kB
+Progress (3): 0.1/3.2 MB | 144/171 kB | 139/640 kB
+Progress (3): 0.1/3.2 MB | 144/171 kB | 144/640 kB
+Progress (3): 0.1/3.2 MB | 144/171 kB | 144/640 kB
+Progress (3): 0.1/3.2 MB | 144/171 kB | 148/640 kB
+Progress (3): 0.1/3.2 MB | 144/171 kB | 152/640 kB
+Progress (3): 0.1/3.2 MB | 149/171 kB | 152/640 kB
+Progress (3): 0.1/3.2 MB | 149/171 kB | 152/640 kB
+Progress (3): 0.1/3.2 MB | 149/171 kB | 156/640 kB
+Progress (3): 0.1/3.2 MB | 153/171 kB | 156/640 kB
+Progress (3): 0.2/3.2 MB | 153/171 kB | 156/640 kB
+Progress (3): 0.2/3.2 MB | 157/171 kB | 156/640 kB
+Progress (3): 0.2/3.2 MB | 157/171 kB | 160/640 kB
+Progress (3): 0.2/3.2 MB | 161/171 kB | 160/640 kB
+Progress (3): 0.2/3.2 MB | 161/171 kB | 160/640 kB
+Progress (3): 0.2/3.2 MB | 161/171 kB | 164/640 kB
+Progress (3): 0.2/3.2 MB | 166/171 kB | 164/640 kB
+Progress (3): 0.2/3.2 MB | 166/171 kB | 164/640 kB
+Progress (3): 0.2/3.2 MB | 166/171 kB | 168/640 kB
+Progress (3): 0.2/3.2 MB | 170/171 kB | 168/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 168/640 kB    
+Progress (3): 0.2/3.2 MB | 171 kB | 168/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 173/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 177/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 177/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 181/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 181/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 185/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 185/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 189/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 189/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 194/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 194/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 198/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 198/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 202/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 202/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 206/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 206/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 211/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 211/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 215/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 215/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 219/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 219/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 223/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 223/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 223/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 223/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 240/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 240/640 kB
+Progress (3): 0.2/3.2 MB | 171 kB | 256/640 kB
+Progress (3): 0.3/3.2 MB | 171 kB | 256/640 kB
+Progress (3): 0.3/3.2 MB | 171 kB | 256/640 kB
+Progress (3): 0.3/3.2 MB | 171 kB | 272/640 kB
+Progress (4): 0.3/3.2 MB | 171 kB | 272/640 kB | 7.5/49 kB
+                                                          
+Downloaded from central: https://repo.maven.apache.org/maven2/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.jar (171 kB at 1.2 MB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-build-api/1.2.0/plexus-build-api-1.2.0.jar
+Progress (3): 0.3/3.2 MB | 272/640 kB | 24/49 kB
+Progress (3): 0.3/3.2 MB | 272/640 kB | 40/49 kB
+Progress (3): 0.3/3.2 MB | 272/640 kB | 49 kB   
+                                             
+Downloaded from central: https://repo.maven.apache.org/maven2/jakarta/json/jakarta.json-api/2.1.3/jakarta.json-api-2.1.3.jar (49 kB at 322 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/eclipse/sisu/org.eclipse.sisu.plexus/0.9.0.M2/org.eclipse.sisu.plexus-0.9.0.M2.jar
+Progress (2): 0.3/3.2 MB | 287/640 kB
+Progress (2): 0.3/3.2 MB | 289/640 kB
+Progress (2): 0.3/3.2 MB | 289/640 kB
+Progress (2): 0.3/3.2 MB | 305/640 kB
+Progress (2): 0.3/3.2 MB | 305/640 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 0.9/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 2.3/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 3.7/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 5.0/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 6.4/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 7.8/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 9.1/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 13/126 kB 
+Progress (3): 0.3/3.2 MB | 305/640 kB | 18/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 22/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 26/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 30/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 35/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 39/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 43/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 47/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 51/126 kB
+Progress (3): 0.3/3.2 MB | 305/640 kB | 56/126 kB
+Progress (3): 0.3/3.2 MB | 322/640 kB | 56/126 kB
+Progress (3): 0.3/3.2 MB | 322/640 kB | 60/126 kB
+Progress (3): 0.3/3.2 MB | 322/640 kB | 64/126 kB
+Progress (3): 0.3/3.2 MB | 338/640 kB | 64/126 kB
+Progress (3): 0.3/3.2 MB | 338/640 kB | 64/126 kB
+Progress (3): 0.3/3.2 MB | 354/640 kB | 64/126 kB
+Progress (3): 0.3/3.2 MB | 354/640 kB | 64/126 kB
+Progress (3): 0.3/3.2 MB | 371/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 371/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 387/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 387/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 404/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 404/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 418/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 418/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 434/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 434/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 451/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 451/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 467/640 kB | 64/126 kB
+Progress (3): 0.4/3.2 MB | 467/640 kB | 68/126 kB
+Progress (3): 0.4/3.2 MB | 467/640 kB | 73/126 kB
+Progress (3): 0.5/3.2 MB | 467/640 kB | 73/126 kB
+Progress (3): 0.5/3.2 MB | 483/640 kB | 73/126 kB
+Progress (3): 0.5/3.2 MB | 483/640 kB | 77/126 kB
+Progress (3): 0.5/3.2 MB | 483/640 kB | 81/126 kB
+Progress (3): 0.5/3.2 MB | 483/640 kB | 81/126 kB
+Progress (3): 0.5/3.2 MB | 500/640 kB | 81/126 kB
+Progress (3): 0.5/3.2 MB | 500/640 kB | 85/126 kB
+Progress (3): 0.5/3.2 MB | 500/640 kB | 89/126 kB
+Progress (3): 0.5/3.2 MB | 500/640 kB | 94/126 kB
+Progress (3): 0.5/3.2 MB | 500/640 kB | 94/126 kB
+Progress (3): 0.5/3.2 MB | 516/640 kB | 94/126 kB
+Progress (3): 0.5/3.2 MB | 516/640 kB | 98/126 kB
+Progress (3): 0.5/3.2 MB | 516/640 kB | 102/126 kB
+Progress (3): 0.5/3.2 MB | 516/640 kB | 102/126 kB
+Progress (3): 0.5/3.2 MB | 532/640 kB | 102/126 kB
+Progress (3): 0.5/3.2 MB | 532/640 kB | 106/126 kB
+Progress (3): 0.5/3.2 MB | 532/640 kB | 111/126 kB
+Progress (3): 0.5/3.2 MB | 532/640 kB | 111/126 kB
+Progress (4): 0.5/3.2 MB | 532/640 kB | 111/126 kB | 3.8/6.6 kB
+Progress (4): 0.5/3.2 MB | 532/640 kB | 115/126 kB | 3.8/6.6 kB
+Progress (4): 0.5/3.2 MB | 549/640 kB | 115/126 kB | 3.8/6.6 kB
+Progress (4): 0.5/3.2 MB | 549/640 kB | 115/126 kB | 6.6 kB    
+Progress (4): 0.5/3.2 MB | 549/640 kB | 115/126 kB | 6.6 kB
+Progress (4): 0.5/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 7.7/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 16/210 kB 
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 16/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 25/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 41/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 57/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 74/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 90/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 94/210 kB
+Progress (5): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 6.6 kB | 110/210 kB
+                                                                        
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-build-api/1.2.0/plexus-build-api-1.2.0.jar (6.6 kB at 34 kB/s)
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 127/210 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 143/210 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 159/210 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 176/210 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 192/210 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 209/210 kB
+Progress (4): 0.6/3.2 MB | 565/640 kB | 115/126 kB | 210 kB    
+                                                           
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/sisu/org.eclipse.sisu.plexus/0.9.0.M2/org.eclipse.sisu.plexus-0.9.0.M2.jar (210 kB at 1.0 MB/s)
+Progress (3): 0.6/3.2 MB | 565/640 kB | 119/126 kB
+Progress (3): 0.6/3.2 MB | 582/640 kB | 119/126 kB
+Progress (3): 0.6/3.2 MB | 582/640 kB | 119/126 kB
+Progress (3): 0.6/3.2 MB | 582/640 kB | 123/126 kB
+Progress (3): 0.6/3.2 MB | 582/640 kB | 126 kB    
+Progress (3): 0.6/3.2 MB | 598/640 kB | 126 kB
+Progress (3): 0.6/3.2 MB | 598/640 kB | 126 kB
+Progress (3): 0.6/3.2 MB | 614/640 kB | 126 kB
+Progress (3): 0.6/3.2 MB | 614/640 kB | 126 kB
+Progress (3): 0.6/3.2 MB | 631/640 kB | 126 kB
+Progress (3): 0.6/3.2 MB | 640 kB | 126 kB    
+Progress (3): 0.6/3.2 MB | 640 kB | 126 kB
+Progress (3): 0.7/3.2 MB | 640 kB | 126 kB
+Progress (3): 0.7/3.2 MB | 640 kB | 126 kB
+Progress (3): 0.7/3.2 MB | 640 kB | 126 kB
+                                          
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/parsson/parsson/1.1.7/parsson-1.1.7.jar (126 kB at 603 kB/s)
+Progress (2): 0.7/3.2 MB | 640 kB
+Progress (2): 0.7/3.2 MB | 640 kB
+Progress (2): 0.7/3.2 MB | 640 kB
+Progress (2): 0.7/3.2 MB | 640 kB
+Progress (2): 0.8/3.2 MB | 640 kB
+                                 
+Downloaded from central: https://repo.maven.apache.org/maven2/joda-time/joda-time/2.14.0/joda-time-2.14.0.jar (640 kB at 3.0 MB/s)
+Progress (1): 0.8/3.2 MB
+Progress (1): 0.8/3.2 MB
+Progress (1): 0.8/3.2 MB
+Progress (1): 0.8/3.2 MB
+Progress (1): 0.8/3.2 MB
+Progress (1): 0.9/3.2 MB
+Progress (1): 0.9/3.2 MB
+Progress (1): 0.9/3.2 MB
+Progress (1): 0.9/3.2 MB
+Progress (1): 0.9/3.2 MB
+Progress (1): 0.9/3.2 MB
+Progress (1): 1.0/3.2 MB
+Progress (1): 1.0/3.2 MB
+Progress (1): 1.0/3.2 MB
+Progress (1): 1.0/3.2 MB
+Progress (1): 1.0/3.2 MB
+Progress (1): 1.0/3.2 MB
+Progress (1): 1.1/3.2 MB
+Progress (1): 1.1/3.2 MB
+Progress (1): 1.1/3.2 MB
+Progress (1): 1.1/3.2 MB
+Progress (1): 1.1/3.2 MB
+Progress (1): 1.1/3.2 MB
+Progress (1): 1.2/3.2 MB
+Progress (1): 1.2/3.2 MB
+Progress (1): 1.2/3.2 MB
+Progress (1): 1.2/3.2 MB
+Progress (1): 1.2/3.2 MB
+Progress (1): 1.2/3.2 MB
+Progress (1): 1.3/3.2 MB
+Progress (1): 1.3/3.2 MB
+Progress (1): 1.3/3.2 MB
+Progress (1): 1.3/3.2 MB
+Progress (1): 1.3/3.2 MB
+Progress (1): 1.3/3.2 MB
+Progress (1): 1.4/3.2 MB
+Progress (1): 1.4/3.2 MB
+Progress (1): 1.4/3.2 MB
+Progress (1): 1.4/3.2 MB
+Progress (1): 1.4/3.2 MB
+Progress (1): 1.4/3.2 MB
+Progress (1): 1.5/3.2 MB
+Progress (1): 1.5/3.2 MB
+Progress (1): 1.5/3.2 MB
+Progress (1): 1.5/3.2 MB
+Progress (1): 1.5/3.2 MB
+Progress (1): 1.5/3.2 MB
+Progress (1): 1.6/3.2 MB
+Progress (1): 1.6/3.2 MB
+Progress (1): 1.6/3.2 MB
+Progress (1): 1.6/3.2 MB
+Progress (1): 1.6/3.2 MB
+Progress (1): 1.6/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.7/3.2 MB
+Progress (1): 1.8/3.2 MB
+Progress (1): 1.8/3.2 MB
+Progress (1): 1.8/3.2 MB
+Progress (1): 1.8/3.2 MB
+Progress (1): 1.8/3.2 MB
+Progress (1): 1.8/3.2 MB
+Progress (1): 1.9/3.2 MB
+Progress (1): 1.9/3.2 MB
+Progress (1): 1.9/3.2 MB
+Progress (1): 1.9/3.2 MB
+Progress (1): 1.9/3.2 MB
+Progress (1): 1.9/3.2 MB
+Progress (1): 2.0/3.2 MB
+Progress (1): 2.0/3.2 MB
+Progress (1): 2.0/3.2 MB
+Progress (1): 2.0/3.2 MB
+Progress (1): 2.0/3.2 MB
+Progress (1): 2.0/3.2 MB
+Progress (1): 2.1/3.2 MB
+Progress (1): 2.1/3.2 MB
+Progress (1): 2.1/3.2 MB
+Progress (1): 2.1/3.2 MB
+Progress (1): 2.1/3.2 MB
+Progress (1): 2.1/3.2 MB
+Progress (1): 2.2/3.2 MB
+Progress (1): 2.2/3.2 MB
+Progress (1): 2.2/3.2 MB
+Progress (1): 2.2/3.2 MB
+Progress (1): 2.2/3.2 MB
+Progress (1): 2.2/3.2 MB
+Progress (1): 2.3/3.2 MB
+Progress (1): 2.3/3.2 MB
+Progress (1): 2.3/3.2 MB
+Progress (1): 2.3/3.2 MB
+Progress (1): 2.3/3.2 MB
+Progress (1): 2.3/3.2 MB
+Progress (1): 2.4/3.2 MB
+Progress (1): 2.4/3.2 MB
+Progress (1): 2.4/3.2 MB
+Progress (1): 2.4/3.2 MB
+Progress (1): 2.4/3.2 MB
+Progress (1): 2.4/3.2 MB
+Progress (1): 2.5/3.2 MB
+Progress (1): 2.5/3.2 MB
+Progress (1): 2.5/3.2 MB
+Progress (1): 2.5/3.2 MB
+Progress (1): 2.5/3.2 MB
+Progress (1): 2.5/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.6/3.2 MB
+Progress (1): 2.7/3.2 MB
+Progress (1): 2.7/3.2 MB
+Progress (1): 2.7/3.2 MB
+Progress (1): 2.7/3.2 MB
+Progress (1): 2.7/3.2 MB
+Progress (1): 2.7/3.2 MB
+Progress (1): 2.8/3.2 MB
+Progress (1): 2.8/3.2 MB
+Progress (1): 2.8/3.2 MB
+Progress (1): 2.8/3.2 MB
+Progress (1): 2.8/3.2 MB
+Progress (1): 2.8/3.2 MB
+Progress (1): 2.9/3.2 MB
+Progress (1): 2.9/3.2 MB
+Progress (1): 2.9/3.2 MB
+Progress (1): 2.9/3.2 MB
+Progress (1): 2.9/3.2 MB
+Progress (1): 2.9/3.2 MB
+Progress (1): 3.0/3.2 MB
+Progress (1): 3.0/3.2 MB
+Progress (1): 3.0/3.2 MB
+Progress (1): 3.0/3.2 MB
+Progress (1): 3.0/3.2 MB
+Progress (1): 3.0/3.2 MB
+Progress (1): 3.1/3.2 MB
+Progress (1): 3.1/3.2 MB
+Progress (1): 3.1/3.2 MB
+Progress (1): 3.1/3.2 MB
+Progress (1): 3.1/3.2 MB
+Progress (1): 3.1/3.2 MB
+Progress (1): 3.2/3.2 MB
+Progress (1): 3.2/3.2 MB
+Progress (1): 3.2/3.2 MB
+Progress (1): 3.2 MB    
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/eclipse/jgit/org.eclipse.jgit/6.10.0.202406032230-r/org.eclipse.jgit-6.10.0.202406032230-r.jar (3.2 MB at 8.8 MB/s)
+[INFO] dotGitDirectory 'C:\voix nova\VNova-CoreAI\.git'
+[INFO] Collected git.commit.id.full with value 468c0aa9a3e1499d6df19f8405905c45446a092c
+[INFO] Collected git.commit.id.abbrev with value 468c0aa
+[INFO] Collected git.build.time with value 2026-02-24T17:52:03+05:30
+[INFO] Collected git.build.version with value 1.0.0-SNAPSHOT
+[INFO] including property 'git.build.version' in results
+[INFO] including property 'git.commit.id.full' in results
+[INFO] including property 'git.commit.id.abbrev' in results
+[INFO] including property 'git.build.time' in results
+[INFO] Reading existing properties file [C:\voix nova\VNova-CoreAI\core-platform\target\classes\git.properties] (for project Core Platform)...
+[INFO] Properties file [C:\voix nova\VNova-CoreAI\core-platform\target\classes\git.properties] is up-to-date (for module Core Platform)...
+[INFO] 
+[INFO] --- spring-boot:3.5.5:build-info (default) @ core-platform ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ core-platform ---
+[INFO] Copying 5 resources from src\main\resources to target\classes
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ core-platform ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ core-platform ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ core-platform ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ core-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.vnova.core.application.SessionAutoCleanupIntegrationTest
+17:52:04.348 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.vnova.core.application.SessionAutoCleanupIntegrationTest]: SessionAutoCleanupIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+17:52:04.486 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.vnova.core.CorePlatformApplication for test class com.vnova.core.application.SessionAutoCleanupIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 1.224 s <<< FAILURE! -- in com.vnova.core.application.SessionAutoCleanupIntegrationTest
+[ERROR] com.vnova.core.application.SessionAutoCleanupIntegrationTest.testAutomaticCleanupLifecycle -- Time elapsed: 0.006 s <<< ERROR!
+java.lang.IllegalStateException: Failed to load ApplicationContext for [ReactiveWebMergedContextConfiguration@10bd9df0 testClass = com.vnova.core.application.SessionAutoCleanupIntegrationTest, locations = [], classes = [com.vnova.core.CorePlatformApplication], contextInitializerClasses = [], activeProfiles = ["test"], propertySourceDescriptors = [], propertySourceProperties = ["org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true"], contextCustomizers = [org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@3cce5371, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@338fc1d8, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@f0873c42, org.springframework.boot.test.web.client.TestRestTemplateContextCustomizer@782859e, org.springframework.boot.test.web.reactive.server.WebTestClientContextCustomizer@210ab13f, org.springframework.boot.test.web.reactor.netty.DisableReactorResourceFactoryGlobalResourcesContextCustomizerFactory$DisableReactorResourceFactoryGlobalResourcesContextCustomizerCustomizer@57db2b13, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionReportContextCustomizer@5c7bfdc1, org.springframework.boot.test.autoconfigure.actuate.observability.ObservabilityContextCustomizerFactory$DisableObservabilityContextCustomizer@1f, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@0, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizer@5d908d47, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, org.springframework.boot.test.context.SpringBootTestAnnotation@34b338f8], contextLoader = org.springframework.boot.test.context.SpringBootContextLoader, parent = null]
+	at org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate.loadContext(DefaultCacheAwareContextLoaderDelegate.java:180)
+	at org.springframework.test.context.support.DefaultTestContext.getApplicationContext(DefaultTestContext.java:130)
+	at org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener.postProcessFields(MockitoTestExecutionListener.java:128)
+	at org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener.injectFields(MockitoTestExecutionListener.java:112)
+	at org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener.prepareTestInstance(MockitoTestExecutionListener.java:69)
+	at org.springframework.test.context.TestContextManager.prepareTestInstance(TestContextManager.java:260)
+	at org.springframework.test.context.junit.jupiter.SpringExtension.postProcessTestInstance(SpringExtension.java:159)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+Caused by: org.springframework.beans.factory.BeanDefinitionStoreException: Failed to parse configuration class [com.vnova.core.CorePlatformApplication]
+	at org.springframework.context.annotation.ConfigurationClassParser.parse(ConfigurationClassParser.java:194)
+	at org.springframework.context.annotation.ConfigurationClassPostProcessor.processConfigBeanDefinitions(ConfigurationClassPostProcessor.java:418)
+	at org.springframework.context.annotation.ConfigurationClassPostProcessor.postProcessBeanDefinitionRegistry(ConfigurationClassPostProcessor.java:290)
+	at org.springframework.context.support.PostProcessorRegistrationDelegate.invokeBeanDefinitionRegistryPostProcessors(PostProcessorRegistrationDelegate.java:349)
+	at org.springframework.context.support.PostProcessorRegistrationDelegate.invokeBeanFactoryPostProcessors(PostProcessorRegistrationDelegate.java:118)
+	at org.springframework.context.support.AbstractApplicationContext.invokeBeanFactoryPostProcessors(AbstractApplicationContext.java:791)
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:609)
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:752)
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:439)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:318)
+	at org.springframework.boot.test.context.SpringBootContextLoader.lambda$loadContext$3(SpringBootContextLoader.java:144)
+	at org.springframework.util.function.ThrowingSupplier.get(ThrowingSupplier.java:58)
+	at org.springframework.util.function.ThrowingSupplier.get(ThrowingSupplier.java:46)
+	at org.springframework.boot.SpringApplication.withHook(SpringApplication.java:1461)
+	at org.springframework.boot.test.context.SpringBootContextLoader$ContextLoaderHook.run(SpringBootContextLoader.java:563)
+	at org.springframework.boot.test.context.SpringBootContextLoader.loadContext(SpringBootContextLoader.java:144)
+	at org.springframework.boot.test.context.SpringBootContextLoader.loadContext(SpringBootContextLoader.java:110)
+	at org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate.loadContextInternal(DefaultCacheAwareContextLoaderDelegate.java:225)
+	at org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate.loadContext(DefaultCacheAwareContextLoaderDelegate.java:152)
+	... 20 more
+Caused by: org.springframework.context.annotation.ConflictingBeanDefinitionException: Annotation-specified bean name 'healthController' for bean class [com.vnova.core.controller.HealthController] conflicts with existing, non-compatible bean definition of same name and class [com.vnova.core.api.HealthController]
+	at org.springframework.context.annotation.ClassPathBeanDefinitionScanner.checkCandidate(ClassPathBeanDefinitionScanner.java:361)
+	at org.springframework.context.annotation.ClassPathBeanDefinitionScanner.doScan(ClassPathBeanDefinitionScanner.java:288)
+	at org.springframework.context.annotation.ComponentScanAnnotationParser.parse(ComponentScanAnnotationParser.java:128)
+	at org.springframework.context.annotation.ConfigurationClassParser.doProcessConfigurationClass(ConfigurationClassParser.java:346)
+	at org.springframework.context.annotation.ConfigurationClassParser.processConfigurationClass(ConfigurationClassParser.java:281)
+	at org.springframework.context.annotation.ConfigurationClassParser.parse(ConfigurationClassParser.java:204)
+	at org.springframework.context.annotation.ConfigurationClassParser.parse(ConfigurationClassParser.java:172)
+	... 38 more
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Errors: 
+[ERROR]   SessionAutoCleanupIntegrationTest.testAutomaticCleanupLifecycle ┬╗ IllegalState Failed to load ApplicationContext for [ReactiveWebMergedContextConfiguration@10bd9df0 testClass = com.vnova.core.application.SessionAutoCleanupIntegrationTest, locations = [], classes = [com.vnova.core.CorePlatformApplication], contextInitializerClasses = [], activeProfiles = ["test"], propertySourceDescriptors = [], propertySourceProperties = ["org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true"], contextCustomizers = [org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@3cce5371, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@338fc1d8, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@f0873c42, org.springframework.boot.test.web.client.TestRestTemplateContextCustomizer@782859e, org.springframework.boot.test.web.reactive.server.WebTestClientContextCustomizer@210ab13f, org.springframework.boot.test.web.reactor.netty.DisableReactorResourceFactoryGlobalResourcesContextCustomizerFactory$DisableReactorResourceFactoryGlobalResourcesContextCustomizerCustomizer@57db2b13, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionReportContextCustomizer@5c7bfdc1, org.springframework.boot.test.autoconfigure.actuate.observability.ObservabilityContextCustomizerFactory$DisableObservabilityContextCustomizer@1f, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@0, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizer@5d908d47, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, org.springframework.boot.test.context.SpringBootTestAnnotation@34b338f8], contextLoader = org.springframework.boot.test.context.SpringBootContextLoader, parent = null]
+[INFO] 
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for vNova Parent 1.0.0-SNAPSHOT:
+[INFO] 
+[INFO] vNova Parent ....................................... SUCCESS [  0.002 s]
+[INFO] Shared Contracts ................................... SUCCESS [  0.584 s]
+[INFO] Shared Security .................................... SUCCESS [  0.032 s]
+[INFO] Shared Observability ............................... SUCCESS [  0.032 s]
+[INFO] Core Platform ...................................... FAILURE [  4.991 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.990 s
+[INFO] Finished at: 2026-02-24T17:52:05+05:30
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.3:test (default-test) on project core-platform: 
+[ERROR] 
+[ERROR] See C:\voix nova\VNova-CoreAI\core-platform\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :core-platform

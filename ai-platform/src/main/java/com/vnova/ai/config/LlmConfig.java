@@ -1,28 +1,33 @@
 package com.vnova.ai.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * Configuration for LLM provider settings.
+ * Routed through validated LlmProperties to eliminate @Value bypass.
  */
 @Configuration
 public class LlmConfig {
 
-    @Value("${vnova.llm.api-key:}")
-    private String apiKey;
+    private final LlmProperties llmProperties;
 
-    @Value("${vnova.llm.model:gemini-pro}")
-    private String model;
+    public LlmConfig(LlmProperties llmProperties) {
+        this.llmProperties = llmProperties;
+    }
 
-    @Value("${vnova.llm.max-tokens:2048}")
-    private int maxTokens;
+    public String getApiKey() {
+        return llmProperties.getApiKey();
+    }
 
-    @Value("${vnova.llm.temperature:0.7}")
-    private double temperature;
+    public String getModel() {
+        return llmProperties.getModel();
+    }
 
-    public String getApiKey() { return apiKey; }
-    public String getModel() { return model; }
-    public int getMaxTokens() { return maxTokens; }
-    public double getTemperature() { return temperature; }
+    public int getMaxTokens() {
+        return llmProperties.getMaxTokens();
+    }
+
+    public double getTemperature() {
+        return llmProperties.getTemperature();
+    }
 }
