@@ -1,13 +1,19 @@
-platform:
-  environment: production
-  tenantMode: true
-  jwtSecret: "vnova-core-ai-platform-highly-secure-secret-key-12345"
-  maxSessionTimeout: 120
-
-service:
-  name: core-platform
-  version: 1.0.0-SNAPSHOT
+# =============================================================================
+# vNova Core Platform — PRODUCTION EXAMPLE OVERRIDES
+# =============================================================================
+# This file serves as a template for production deployments.
+# Values should be injected via environment variables or a secret store.
+# =============================================================================
 
 vnova:
   platform:
     environment: prod
+    tenant-mode: true
+    max-session-timeout: 120
+  security:
+    # MUST be injected via environment variable: JWT_SECRET
+    jwt-secret: ${JWT_SECRET}
+
+service:
+  name: core-platform
+  version: 1.0.0-SNAPSHOT

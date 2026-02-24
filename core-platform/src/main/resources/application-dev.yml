@@ -8,13 +8,21 @@
 vnova:
   platform:
     environment: dev
+    tenant-mode: false
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+  security:
+    # MUST be injected via environment variable: DEV_JWT_SECRET
+    jwt-secret: ${DEV_JWT_SECRET}
 
 spring:
   datasource:
     url: jdbc:h2:mem:vnova-db;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
-    password: password
+    # MUST be injected via environment variable: DEV_DB_PASSWORD
+    password: ${DEV_DB_PASSWORD}
   h2:
     console:
       enabled: true
