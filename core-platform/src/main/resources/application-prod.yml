@@ -8,6 +8,14 @@
 vnova:
   platform:
     environment: prod
+    # PRODUCTION: MUST BE ENABLED
+    tenant-mode: true
+    max-session-timeout: 300
+  memory:
+    fail-on-startup: false
+  security:
+    # MUST be injected via environment variable: JWT_SECRET
+    jwt-secret: ${JWT_SECRET}
 
 spring:
   jpa:
@@ -16,7 +24,8 @@ spring:
 
 logging:
   level:
-    com.vnova: WARN
+    root: WARN
+    com.vnova: INFO
     org.springframework: WARN
     org.hibernate: ERROR
     io.netty: ERROR

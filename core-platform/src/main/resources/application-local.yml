@@ -8,6 +8,14 @@
 vnova:
   platform:
     environment: local
+    tenant-mode: false
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+  security:
+    fail-on-startup: false
+    # MUST be injected via environment variable: LOCAL_JWT_SECRET
+    jwt-secret: ${LOCAL_JWT_SECRET}
 
 spring:
   jpa:

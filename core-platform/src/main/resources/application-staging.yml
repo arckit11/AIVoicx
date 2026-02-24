@@ -8,6 +8,13 @@
 vnova:
   platform:
     environment: staging
+    tenant-mode: true
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+  security:
+    # MUST be injected via environment variable: STAGING_JWT_SECRET
+    jwt-secret: ${STAGING_JWT_SECRET}
 
 spring:
   jpa:
