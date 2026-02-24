@@ -9,7 +9,7 @@ import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
 /**
- * Reactive WebFilter that extracts tenant context from request headers.
+ * Intercepts requests to extract and set tenant context from headers.
  */
 @Component
 public class TenantInterceptor implements WebFilter {
@@ -24,8 +24,7 @@ public class TenantInterceptor implements WebFilter {
         if (tenantId != null && !tenantId.isBlank()) {
             ContextHolder.setTenantContext(new TenantContext(tenantId, null, null));
         }
-        return Mono.<Void>from(chain.filter(exchange))
-                .switchIfEmpty(Mono.empty())
+        return chain.filter(exchange)
                 .doFinally(signal -> ContextHolder.clear());
     }
 }

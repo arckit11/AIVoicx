@@ -1,5 +1,5 @@
-# =============================================================================
-# vNova Core Platform — STAGING Profile
+﻿# =============================================================================
+# vNova Core Platform ΓÇö STAGING Profile
 # =============================================================================
 # Pre-production environment overrides.
 # Activate with: SPRING_PROFILES_ACTIVE=staging

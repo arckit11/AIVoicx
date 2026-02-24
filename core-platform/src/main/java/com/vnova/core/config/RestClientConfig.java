@@ -6,8 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.client.WebClient;
 
 /**
- * Configuration for outbound reactive WebClients (AI platform, execution
- * layer).
+ * Configuration for outbound REST clients (AI platform, execution layer).
  */
 @Configuration
 public class RestClientConfig {

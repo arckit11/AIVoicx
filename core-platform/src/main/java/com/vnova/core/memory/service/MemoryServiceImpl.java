@@ -1,35 +1,95 @@
 package com.vnova.core.memory.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.contracts.memory.MemorySnapshot;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
+import com.vnova.core.memory.entity.MemorySnapshotEntity;
+import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.ConversationRepository;
+import com.vnova.core.memory.repository.MemoryRepository;
+import com.vnova.core.memory.repository.SessionRepository;
+import com.vnova.core.memory.strategy.ContextTruncationStrategy;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Default implementation of MemoryService backed by PostgreSQL.
+ * Default implementation of MemoryService backed by the conversation,
+ * session, and snapshot repositories.
+ * Applies a context truncation strategy to keep memory within LLM token limits.
  */
 @Service
 public class MemoryServiceImpl implements MemoryService {
 
+    private static final Logger log = LoggerFactory.getLogger(MemoryServiceImpl.class);
+
     private final ConversationRepository conversationRepository;
+    private final SessionRepository sessionRepository;
+    private final MemoryRepository memoryRepository;
     private final MemoryAssembler memoryAssembler;
+    private final ContextTruncationStrategy truncationStrategy;
+    private final int maxTurns;
+    private final ObjectMapper objectMapper;
 
     public MemoryServiceImpl(ConversationRepository conversationRepository,
-                              MemoryAssembler memoryAssembler) {
+            SessionRepository sessionRepository,
+            MemoryRepository memoryRepository,
+            MemoryAssembler memoryAssembler,
+            ContextTruncationStrategy truncationStrategy,
+            @Value("${memory.maxTurns:20}") int maxTurns) {
         this.conversationRepository = conversationRepository;
+        this.sessionRepository = sessionRepository;
+        this.memoryRepository = memoryRepository;
         this.memoryAssembler = memoryAssembler;
+        this.truncationStrategy = truncationStrategy;
+        this.maxTurns = maxTurns;
+        this.objectMapper = new ObjectMapper();
     }
 
     @Override
     public MemorySnapshot loadSnapshot(String sessionId) {
         List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId);
-        return memoryAssembler.assemble(sessionId, turns);
+
+        // Enrich with session data if available
+        SessionEntity session = sessionRepository.findBySessionId(sessionId).orElse(null);
+
+        // Load persisted context from the latest snapshot
+        Map<String, Object> persistedContext = loadPersistedContext(sessionId);
+
+        MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, turns, session, persistedContext);
+
+        return truncationStrategy.truncate(snapshot, maxTurns);
     }
 
     @Override
     public void saveTurn(String sessionId, String userMessage, String assistantMessage) {
+        saveTurn(sessionId, userMessage, assistantMessage, null);
+    }
+
+    @Override
+    public void saveTurn(String sessionId, String userMessage, String assistantMessage, String tenantId) {
+        // 1. Upsert session — find or create, set tenant, then touch lastActiveAt
+        SessionEntity session = sessionRepository.findBySessionId(sessionId)
+                .orElseGet(() -> {
+                    SessionEntity newSession = new SessionEntity();
+                    newSession.setSessionId(sessionId);
+                    return newSession;
+                });
+        if (tenantId != null) {
+            session.setTenantId(tenantId);
+        }
+        session.setLastActiveAt(java.time.Instant.now());
+        sessionRepository.save(session);
+
+        // 2. Save conversation turns
         ConversationTurnEntity userTurn = new ConversationTurnEntity();
         userTurn.setSessionId(sessionId);
         userTurn.setRole("user");
@@ -41,5 +101,83 @@ public class MemoryServiceImpl implements MemoryService {
         assistantTurn.setRole("assistant");
         assistantTurn.setContent(assistantMessage);
         conversationRepository.save(assistantTurn);
+
+        // 3. Persist a snapshot — carry forward existing context
+        Map<String, Object> existingContext = loadPersistedContext(sessionId);
+        MemorySnapshotEntity snapshotEntity = new MemorySnapshotEntity();
+        snapshotEntity.setSessionId(sessionId);
+        snapshotEntity.setContextJson(serializeContext(existingContext));
+        memoryRepository.save(snapshotEntity);
+    }
+
+    @Override
+    public void updateContext(String sessionId, Map<String, Object> contextUpdates) {
+        if (contextUpdates == null || contextUpdates.isEmpty()) {
+            return;
+        }
+
+        // Load existing context and merge updates
+        Map<String, Object> merged = new HashMap<>(loadPersistedContext(sessionId));
+
+        contextUpdates.forEach((key, value) -> {
+            if (value == null) {
+                merged.remove(key);
+            } else {
+                merged.put(key, value);
+            }
+        });
+
+        // Persist as a new snapshot
+        persistSnapshot(sessionId, merged);
+    }
+
+    @Override
+    public void clearContext(String sessionId) {
+        // Purge all metadata context by persisting an empty map
+        persistSnapshot(sessionId, Map.of());
+    }
+
+    @Override
+    @Transactional
+    public void purgeSession(String sessionId) {
+        log.info("Purging session data for sessionId: {}", sessionId);
+        sessionRepository.deleteBySessionId(sessionId);
+        memoryRepository.deleteBySessionId(sessionId);
+        conversationRepository.deleteBySessionId(sessionId);
+    }
+
+    private void persistSnapshot(String sessionId, Map<String, Object> context) {
+        MemorySnapshotEntity snapshot = new MemorySnapshotEntity();
+        snapshot.setSessionId(sessionId);
+        snapshot.setContextJson(serializeContext(context));
+        memoryRepository.save(snapshot);
+    }
+
+    // ── Helpers ──
+
+    private Map<String, Object> loadPersistedContext(String sessionId) {
+        return memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(sessionId)
+                .map(entity -> deserializeContext(entity.getContextJson()))
+                .orElse(Map.of());
+    }
+
+    private String serializeContext(Map<String, Object> context) {
+        try {
+            return objectMapper.writeValueAsString(context);
+        } catch (JsonProcessingException e) {
+            return "{}";
+        }
+    }
+
+    private Map<String, Object> deserializeContext(String json) {
+        if (json == null || json.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {
+            });
+        } catch (JsonProcessingException e) {
+            return Map.of();
+        }
     }
 }

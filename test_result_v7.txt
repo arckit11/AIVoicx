@@ -1,0 +1,287 @@
+﻿[INFO] Scanning for projects...
+[WARNING] 
+[WARNING] Some problems were encountered while building the effective model for com.vnova:core-platform:jar:1.0.0-SNAPSHOT
+[WARNING] 'dependencies.dependency.(groupId:artifactId:type:classifier)' must be unique: com.h2database:h2:jar -> duplicate declaration of version (?) @ line 77, column 21
+[WARNING] 
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING] 
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] vNova Parent                                                       [pom]
+[INFO] Shared Contracts                                                   [jar]
+[INFO] Shared Security                                                    [jar]
+[INFO] Shared Observability                                               [jar]
+[INFO] Core Platform                                                      [jar]
+[INFO] 
+[INFO] -----------------------< com.vnova:vnova-parent >-----------------------
+[INFO] Building vNova Parent 1.0.0-SNAPSHOT                               [1/5]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ---------------------< com.vnova:shared-contracts >---------------------
+[INFO] Building Shared Contracts 1.0.0-SNAPSHOT                           [2/5]
+[INFO]   from shared-contracts\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-contracts ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-contracts\src\main\resources
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-contracts\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ shared-contracts ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-contracts ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-contracts\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ shared-contracts ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ shared-contracts ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ---------------------< com.vnova:shared-security >----------------------
+[INFO] Building Shared Security 1.0.0-SNAPSHOT                            [3/5]
+[INFO]   from shared-security\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-security ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-security\src\main\resources
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-security\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ shared-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-security ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-security\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ shared-security ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ shared-security ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -------------------< com.vnova:shared-observability >-------------------
+[INFO] Building Shared Observability 1.0.0-SNAPSHOT                       [4/5]
+[INFO]   from shared-observability\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ shared-observability ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-observability\src\main\resources
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-observability\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ shared-observability ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ shared-observability ---
+[INFO] skip non existing resourceDirectory C:\voix nova\VNova-CoreAI\shared-observability\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ shared-observability ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ shared-observability ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------------< com.vnova:core-platform >-----------------------
+[INFO] Building Core Platform 1.0.0-SNAPSHOT                              [5/5]
+[INFO]   from core-platform\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- git-commit-id:9.0.2:revision (default) @ core-platform ---
+[INFO] dotGitDirectory 'C:\voix nova\VNova-CoreAI\.git'
+[INFO] Collected git.commit.id.full with value 468c0aa9a3e1499d6df19f8405905c45446a092c
+[INFO] Collected git.commit.id.abbrev with value 468c0aa
+[INFO] Collected git.build.time with value 2026-02-24T17:57:26+05:30
+[INFO] Collected git.build.version with value 1.0.0-SNAPSHOT
+[INFO] including property 'git.build.version' in results
+[INFO] including property 'git.commit.id.full' in results
+[INFO] including property 'git.commit.id.abbrev' in results
+[INFO] including property 'git.build.time' in results
+[INFO] Reading existing properties file [C:\voix nova\VNova-CoreAI\core-platform\target\classes\git.properties] (for project Core Platform)...
+[INFO] Properties file [C:\voix nova\VNova-CoreAI\core-platform\target\classes\git.properties] is up-to-date (for module Core Platform)...
+[INFO] 
+[INFO] --- spring-boot:3.5.5:build-info (default) @ core-platform ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ core-platform ---
+[INFO] Copying 5 resources from src\main\resources to target\classes
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ core-platform ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ core-platform ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ core-platform ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ core-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.vnova.core.application.SessionAutoCleanupIntegrationTest
+17:57:27.631 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.vnova.core.application.SessionAutoCleanupIntegrationTest]: SessionAutoCleanupIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+17:57:27.765 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.vnova.core.CorePlatformApplication for test class com.vnova.core.application.SessionAutoCleanupIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+Hibernate: 
+    set client_min_messages = WARNING
+Hibernate: 
+    drop table if exists conversation_turns cascade
+Hibernate: 
+    drop table if exists memory_snapshots cascade
+Hibernate: 
+    drop table if exists sessions cascade
+Hibernate: 
+    create table conversation_turns (
+        created_at timestamp(6) with time zone not null,
+        content TEXT,
+        role varchar(255) not null,
+        session_id varchar(255) not null,
+        turn_id varchar(255) not null,
+        primary key (turn_id)
+    )
+Hibernate: 
+    create table memory_snapshots (
+        created_at timestamp(6) with time zone not null,
+        context_json TEXT,
+        session_id varchar(255) not null,
+        snapshot_id varchar(255) not null,
+        primary key (snapshot_id)
+    )
+Hibernate: 
+    create table sessions (
+        last_active_at timestamp(6) with time zone,
+        started_at timestamp(6) with time zone not null,
+        session_id varchar(255) not null,
+        tenant_id varchar(255) not null,
+        user_id varchar(255),
+        primary key (session_id)
+    )
+Hibernate: 
+    set client_min_messages = WARNING
+Hibernate: 
+    drop table if exists conversation_turns cascade
+Hibernate: 
+    drop table if exists memory_snapshots cascade
+Hibernate: 
+    drop table if exists sessions cascade
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 5.257 s <<< FAILURE! -- in com.vnova.core.application.SessionAutoCleanupIntegrationTest
+[ERROR] com.vnova.core.application.SessionAutoCleanupIntegrationTest.testAutomaticCleanupLifecycle -- Time elapsed: 0.005 s <<< ERROR!
+java.lang.IllegalStateException: Failed to load ApplicationContext for [ReactiveWebMergedContextConfiguration@57e0bfd6 testClass = com.vnova.core.application.SessionAutoCleanupIntegrationTest, locations = [], classes = [com.vnova.core.CorePlatformApplication], contextInitializerClasses = [], activeProfiles = ["test"], propertySourceDescriptors = [], propertySourceProperties = ["org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true"], contextCustomizers = [org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@3cce5371, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@338fc1d8, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@f0873c42, org.springframework.boot.test.web.client.TestRestTemplateContextCustomizer@782859e, org.springframework.boot.test.web.reactive.server.WebTestClientContextCustomizer@210ab13f, org.springframework.boot.test.web.reactor.netty.DisableReactorResourceFactoryGlobalResourcesContextCustomizerFactory$DisableReactorResourceFactoryGlobalResourcesContextCustomizerCustomizer@57db2b13, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionReportContextCustomizer@5c7bfdc1, org.springframework.boot.test.autoconfigure.actuate.observability.ObservabilityContextCustomizerFactory$DisableObservabilityContextCustomizer@1f, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@0, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizer@5d908d47, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, org.springframework.boot.test.context.SpringBootTestAnnotation@34b338f8], contextLoader = org.springframework.boot.test.context.SpringBootContextLoader, parent = null]
+	at org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate.loadContext(DefaultCacheAwareContextLoaderDelegate.java:180)
+	at org.springframework.test.context.support.DefaultTestContext.getApplicationContext(DefaultTestContext.java:130)
+	at org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener.postProcessFields(MockitoTestExecutionListener.java:128)
+	at org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener.injectFields(MockitoTestExecutionListener.java:112)
+	at org.springframework.boot.test.mock.mockito.MockitoTestExecutionListener.prepareTestInstance(MockitoTestExecutionListener.java:69)
+	at org.springframework.test.context.TestContextManager.prepareTestInstance(TestContextManager.java:260)
+	at org.springframework.test.context.junit.jupiter.SpringExtension.postProcessTestInstance(SpringExtension.java:159)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.Optional.orElseGet(Optional.java:364)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+Caused by: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'spring.datasource-com.vnova.core.bootstrap.properties.DatabaseProperties': Could not bind properties to 'DatabaseProperties' : prefix=spring.datasource, ignoreInvalidFields=false, ignoreUnknownFields=true
+	at org.springframework.boot.context.properties.ConfigurationPropertiesBindingPostProcessor.bind(ConfigurationPropertiesBindingPostProcessor.java:99)
+	at org.springframework.boot.context.properties.ConfigurationPropertiesBindingPostProcessor.postProcessBeforeInitialization(ConfigurationPropertiesBindingPostProcessor.java:79)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.applyBeanPostProcessorsBeforeInitialization(AbstractAutowireCapableBeanFactory.java:429)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1818)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:607)
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:529)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:339)
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:373)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:337)
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:202)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.instantiateSingleton(DefaultListableBeanFactory.java:1222)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.preInstantiateSingleton(DefaultListableBeanFactory.java:1188)
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.preInstantiateSingletons(DefaultListableBeanFactory.java:1123)
+	at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:987)
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:627)
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:752)
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:439)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:318)
+	at org.springframework.boot.test.context.SpringBootContextLoader.lambda$loadContext$3(SpringBootContextLoader.java:144)
+	at org.springframework.util.function.ThrowingSupplier.get(ThrowingSupplier.java:58)
+	at org.springframework.util.function.ThrowingSupplier.get(ThrowingSupplier.java:46)
+	at org.springframework.boot.SpringApplication.withHook(SpringApplication.java:1461)
+	at org.springframework.boot.test.context.SpringBootContextLoader$ContextLoaderHook.run(SpringBootContextLoader.java:563)
+	at org.springframework.boot.test.context.SpringBootContextLoader.loadContext(SpringBootContextLoader.java:144)
+	at org.springframework.boot.test.context.SpringBootContextLoader.loadContext(SpringBootContextLoader.java:110)
+	at org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate.loadContextInternal(DefaultCacheAwareContextLoaderDelegate.java:225)
+	at org.springframework.test.context.cache.DefaultCacheAwareContextLoaderDelegate.loadContext(DefaultCacheAwareContextLoaderDelegate.java:152)
+	... 20 more
+Caused by: org.springframework.boot.context.properties.bind.BindException: Failed to bind properties under 'spring.datasource' to com.vnova.core.bootstrap.properties.DatabaseProperties
+	at org.springframework.boot.context.properties.bind.Binder.handleBindError(Binder.java:399)
+	at org.springframework.boot.context.properties.bind.Binder.bind(Binder.java:361)
+	at org.springframework.boot.context.properties.bind.Binder.bind(Binder.java:345)
+	at org.springframework.boot.context.properties.bind.Binder.bind(Binder.java:275)
+	at org.springframework.boot.context.properties.bind.Binder.bind(Binder.java:262)
+	at org.springframework.boot.context.properties.ConfigurationPropertiesBinder.bind(ConfigurationPropertiesBinder.java:94)
+	at org.springframework.boot.context.properties.ConfigurationPropertiesBindingPostProcessor.bind(ConfigurationPropertiesBindingPostProcessor.java:96)
+	... 46 more
+Caused by: org.springframework.boot.context.properties.bind.validation.BindValidationException: Binding validation errors on spring.datasource
+   - Field error in object 'spring.datasource' on field 'password': rejected value []; codes [NotBlank.spring.datasource.password,NotBlank.password,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [spring.datasource.password,password]; arguments []; default message [password]]; default message [spring.datasource.password must not be blank]; origin class path resource [application-test.yml] - 6:14
+	at org.springframework.boot.context.properties.bind.validation.ValidationBindHandler.validateAndPush(ValidationBindHandler.java:141)
+	at org.springframework.boot.context.properties.bind.validation.ValidationBindHandler.validate(ValidationBindHandler.java:114)
+	at org.springframework.boot.context.properties.bind.validation.ValidationBindHandler.onFinish(ValidationBindHandler.java:105)
+	at org.springframework.boot.context.properties.bind.Binder.handleBindResult(Binder.java:385)
+	at org.springframework.boot.context.properties.bind.Binder.bind(Binder.java:358)
+	... 51 more
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Errors: 
+[ERROR]   SessionAutoCleanupIntegrationTest.testAutomaticCleanupLifecycle ┬╗ IllegalState Failed to load ApplicationContext for [ReactiveWebMergedContextConfiguration@57e0bfd6 testClass = com.vnova.core.application.SessionAutoCleanupIntegrationTest, locations = [], classes = [com.vnova.core.CorePlatformApplication], contextInitializerClasses = [], activeProfiles = ["test"], propertySourceDescriptors = [], propertySourceProperties = ["org.springframework.boot.test.context.SpringBootTestContextBootstrapper=true"], contextCustomizers = [org.springframework.boot.test.context.filter.ExcludeFilterContextCustomizer@3cce5371, org.springframework.boot.test.json.DuplicateJsonObjectContextCustomizerFactory$DuplicateJsonObjectContextCustomizer@338fc1d8, org.springframework.boot.test.mock.mockito.MockitoContextCustomizer@f0873c42, org.springframework.boot.test.web.client.TestRestTemplateContextCustomizer@782859e, org.springframework.boot.test.web.reactive.server.WebTestClientContextCustomizer@210ab13f, org.springframework.boot.test.web.reactor.netty.DisableReactorResourceFactoryGlobalResourcesContextCustomizerFactory$DisableReactorResourceFactoryGlobalResourcesContextCustomizerCustomizer@57db2b13, org.springframework.boot.test.autoconfigure.OnFailureConditionReportContextCustomizerFactory$OnFailureConditionReportContextCustomizer@5c7bfdc1, org.springframework.boot.test.autoconfigure.actuate.observability.ObservabilityContextCustomizerFactory$DisableObservabilityContextCustomizer@1f, org.springframework.boot.test.autoconfigure.properties.PropertyMappingContextCustomizer@0, org.springframework.boot.test.autoconfigure.web.servlet.WebDriverContextCustomizer@5d908d47, org.springframework.test.context.support.DynamicPropertiesContextCustomizer@0, org.springframework.boot.test.context.SpringBootTestAnnotation@34b338f8], contextLoader = org.springframework.boot.test.context.SpringBootContextLoader, parent = null]
+[INFO] 
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for vNova Parent 1.0.0-SNAPSHOT:
+[INFO] 
+[INFO] vNova Parent ....................................... SUCCESS [  0.003 s]
+[INFO] Shared Contracts ................................... SUCCESS [  0.493 s]
+[INFO] Shared Security .................................... SUCCESS [  0.032 s]
+[INFO] Shared Observability ............................... SUCCESS [  0.032 s]
+[INFO] Core Platform ...................................... FAILURE [  7.311 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  8.185 s
+[INFO] Finished at: 2026-02-24T17:57:32+05:30
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.3:test (default-test) on project core-platform: 
+[ERROR] 
+[ERROR] See C:\voix nova\VNova-CoreAI\core-platform\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :core-platform

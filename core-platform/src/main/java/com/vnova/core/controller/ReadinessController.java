@@ -1,13 +1,16 @@
 package com.vnova.core.controller;
 
 import com.vnova.core.api.dto.ReadinessResponse;
-import com.vnova.core.application.ReadinessService;
+import com.vnova.core.bootstrap.BootContext;
+import com.vnova.core.bootstrap.ReadinessService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
+
+import java.time.Instant;
 
 /**
  * Internal controller for monitoring platform readiness.
@@ -29,11 +32,16 @@ public class ReadinessController {
      */
     @GetMapping("/readiness")
     public Mono<ResponseEntity<ReadinessResponse>> getReadiness() {
-        ReadinessResponse response = readinessService.checkReadiness();
+        boolean ready = readinessService.isReady();
 
-        HttpStatus status = ReadinessResponse.READY.equals(response.status())
-                ? HttpStatus.OK
-                : HttpStatus.SERVICE_UNAVAILABLE;
+        ReadinessResponse response = new ReadinessResponse(
+                ready ? ReadinessResponse.READY : ReadinessResponse.NOT_READY,
+                "1.0.0-SNAPSHOT", // version could be parameterized if needed
+                Instant.now(),
+                BootContext.getBootId(),
+                ready ? null : "Platform modules not fully initialized");
+
+        HttpStatus status = ready ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
 
         return Mono.just(ResponseEntity.status(status).body(response));
     }

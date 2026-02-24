@@ -1,5 +1,5 @@
-# =============================================================================
-# vNova Core Platform — PROD Profile
+﻿# =============================================================================
+# vNova Core Platform ΓÇö PROD Profile
 # =============================================================================
 # Production environment overrides.
 # Activate with: SPRING_PROFILES_ACTIVE=prod
