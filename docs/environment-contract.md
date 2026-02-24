@@ -1,219 +1,124 @@
 # vNova Core Platform — Environment Configuration Contract
 
 > **Module:** `core-platform`
-> **Last Updated:** 2026-02-20
+> **Last Updated:** 2026-02-24
 > **Audience:** Operators, DevOps Engineers, Platform Developers
 
 ---
 
 ## 1. Overview
 
-The vNova Core Platform uses **Spring Boot profiles** to manage environment-specific configuration. A profile **must** be explicitly activated before the application will start. There is no implicit default — the platform enforces fail-fast behavior if no profile is set.
+The vNova Core Platform utilizes a strict, fail-fast configuration model. Configuration is managed through a combination of **Spring Boot Profiles** for baseline environment settings and **Environment Variable Overrides** for runtime injection and secrets management.
 
 This document defines:
-
-- The available profiles and their intended use
-- How to activate a profile
-- Required environment variables
-- Expected startup behavior and failure modes
-
----
-
-## 2. Available Profiles
-
-| Profile     | Purpose                                                                 |
-|-------------|-------------------------------------------------------------------------|
-| `local`     | Local developer workstation. Verbose logging, SQL output, schema auto-update. |
-| `dev`       | Shared development environment. Debug-level logging, schema auto-update.     |
-| `staging`   | Pre-production validation. INFO-level logging, schema validation only.       |
-| `prod`      | Production. WARN-level logging, no schema changes, minimal output.           |
-
-### Rules
-
-- **Exactly one** profile must be active at startup.
-- Profiles must **never** be hardcoded in YAML files or application source code.
-- Profile selection is solely controlled by external activation mechanisms (see §3).
+- The property precedence hierarchy
+- How to override configuration at runtime
+- Validation and fail-fast guarantees
+- Best practices for secure deployments
 
 ---
 
-## 3. Profile Activation
+## 2. Environment Variable Override
 
-The active profile is set through **one** of the following mechanisms. Choose the method appropriate for your deployment target.
+The platform leverages Spring Boot's **relaxed binding** to map system environment variables to internal configuration properties. Any property defined in YAML can be overridden by a corresponding environment variable.
 
-### 3.1 JVM Argument
+### Format Convention
+Environment variables must follow the **uppercase-underscore** format:
+*   `vnova.platform.environment` → `VNOVA_PLATFORM_ENVIRONMENT`
+*   `vnova.rest.base-url` → `VNOVA_REST_BASE_URL`
+*   `service.name` → `SERVICE_NAME`
 
-Pass the profile as a system property when launching the JAR:
+### Usage Examples
 
-```bash
-java -Dspring.profiles.active=dev -jar core-platform.jar
+**Windows (PowerShell):**
+```powershell
+$env:VNOVA_PLATFORM_ENVIRONMENT = "prod"
+mvn spring-boot:run
 ```
 
-### 3.2 Environment Variable
-
-Export the `SPRING_PROFILES_ACTIVE` variable before starting the application:
-
+**macOS / Linux:**
 ```bash
-export SPRING_PROFILES_ACTIVE=staging
+export VNOVA_PLATFORM_ENVIRONMENT=prod
 java -jar core-platform.jar
 ```
 
-### 3.3 Docker
-
-Set the variable in your Dockerfile or Compose file:
-
-**Dockerfile:**
-```dockerfile
-ENV SPRING_PROFILES_ACTIVE=prod
+**JVM System Property Alternative:**
+Configuration can also be provided via JVM arguments (`-D`), which takes the highest precedence:
+```bash
+java -Dvnova.platform.environment=prod -jar core-platform.jar
 ```
 
-**Docker Compose:**
+---
+
+## 3. Property Precedence Order
+
+In a production environment, configuration is resolved based on the following precedence hierarchy (highest at the top):
+
+1.  **JVM System Properties** (`-Dproperty=value`)
+2.  **Environment Variables** (`PROPERTY=value`)
+3.  **Profile-Specific YAML** (`application-{profile}.yml`)
+4.  **Base YAML Configuration** (`application.yml`)
+
+**Critical Rules:**
+- Higher levels **completely override** lower ones.
+- Overrides do NOT disable validation; they provide the data to be validated.
+- If a property is required (e.g., URLs), it must resolve at one of these levels or startup will fail.
+
+---
+
+## 4. Docker & Container Usage
+
+Containerized deployments rely on environment variable overrides to inject environment-specific state and secrets without modifying the image.
+
+### Dockerfile Example
+```dockerfile
+# Baseline environment settings
+ENV SPRING_PROFILES_ACTIVE=prod
+ENV VNOVA_PLATFORM_ENVIRONMENT=prod
+```
+
+### Docker Compose Example
 ```yaml
 services:
   core-platform:
     image: vnova/core-platform:latest
     environment:
-      - SPRING_PROFILES_ACTIVE=prod
-```
-
-### 3.4 Kubernetes
-
-Inject the variable via a ConfigMap or directly in the Pod spec:
-
-```yaml
-env:
-  - name: SPRING_PROFILES_ACTIVE
-    value: "prod"
-```
-
-> **Important:** Do not set `spring.profiles.active` inside any `application*.yml` file. The platform relies on external activation to guarantee environment isolation.
-
----
-
-## 4. Required Environment Variables
-
-### 4.1 Mandatory
-
-| Variable                   | Description                          | Example         |
-|----------------------------|--------------------------------------|-----------------|
-| `SPRING_PROFILES_ACTIVE`  | Selects the active configuration profile. Must be one of: `local`, `dev`, `staging`, `prod`. | `prod` |
-
-### 4.2 Future Variables (Placeholder)
-
-The following categories of variables will be required as the platform matures. Exact names and formats will be documented here as they are introduced.
-
-| Category               | Description                                              |
-|------------------------|----------------------------------------------------------|
-| Database connection    | JDBC URL, username, password for PostgreSQL.             |
-| LLM API credentials   | API keys for language model providers.                   |
-| Observability          | Tracing endpoints, metrics exporters.                    |
-| Security               | JWT signing keys, OAuth client credentials.              |
-
-> **Security Policy:** Secrets (database passwords, API keys, signing keys) must **never** be committed to YAML files, source code, or version control. Use environment variables, Kubernetes Secrets, or a dedicated secrets manager (e.g., HashiCorp Vault, AWS Secrets Manager).
-
----
-
-## 5. Startup Behavior
-
-### 5.1 Successful Startup
-
-When a valid profile is set, the application logs a confirmation banner:
-
-```
-==========================================================
- vNova Core Platform — Started Successfully
-==========================================================
- Active Profiles   : dev
- Resolved Env      : dev
-==========================================================
-```
-
-### 5.2 Failed Startup — No Profile Set
-
-If no profile is explicitly activated, the application **refuses to start** and logs:
-
-```
-===========================================================
- FATAL: No active Spring profile detected.
-===========================================================
- The vNova Core Platform requires an explicit profile to
- start. Set one of: local, dev, staging, prod
-
- How to fix:
-   JVM arg  : -Dspring.profiles.active=dev
-   Env var  : SPRING_PROFILES_ACTIVE=prod
-   Docker   : ENV SPRING_PROFILES_ACTIVE=staging
-===========================================================
-```
-
-The process then terminates with:
-
-```
-java.lang.IllegalStateException: No active Spring profile set.
-  Use -Dspring.profiles.active=<profile> or set SPRING_PROFILES_ACTIVE
-  environment variable. Allowed profiles: local, dev, staging, prod.
-```
-
-**Exit code:** Non-zero (application fails to start).
-
----
-
-## 6. Configuration Binding
-
-The active profile determines the value of the `vnova.platform.environment` property, which is bound to a validated Java type at startup.
-
-| Profile   | Resolved `vnova.platform.environment` |
-|-----------|---------------------------------------|
-| `local`   | `local`                               |
-| `dev`     | `dev`                                 |
-| `staging` | `staging`                             |
-| `prod`    | `prod`                                |
-
-This property is validated at startup. If it is blank or missing, the application will fail with a validation error.
-
----
-
-## 7. Quick Reference — Startup Commands
-
-### Local Development
-
-```bash
-# Using JVM argument
-java -Dspring.profiles.active=local -jar core-platform.jar
-
-# Using environment variable
-export SPRING_PROFILES_ACTIVE=local
-java -jar core-platform.jar
-
-# Using Maven (for development)
-mvn spring-boot:run -Dspring-boot.run.profiles=local
-```
-
-### Production Deployment
-
-```bash
-SPRING_PROFILES_ACTIVE=prod java -jar core-platform.jar
-```
-
-### Docker
-
-```bash
-docker run -e SPRING_PROFILES_ACTIVE=prod vnova/core-platform:latest
+      - SPRING_PROFILES_ACTIVE=staging
+      - VNOVA_PLATFORM_ENVIRONMENT=staging
+      - AI_PLATFORM_URL=http://ai-platform:8081
 ```
 
 ---
 
-## 8. Troubleshooting
+## 5. Validation & Fail-Fast Enforcement
 
-| Symptom | Cause | Resolution |
-|---------|-------|------------|
-| `IllegalStateException: No active Spring profile set` | No profile was activated before startup. | Set `SPRING_PROFILES_ACTIVE` or pass `-Dspring.profiles.active`. |
-| `vnova.platform.environment must not be blank` | The profile-specific YAML is missing or does not set the environment property. | Verify that the corresponding `application-<profile>.yml` exists and sets `vnova.platform.environment`. |
-| Application starts but uses unexpected settings | Wrong profile is active. | Check the startup banner for `Active Profiles` and confirm it matches your intention. |
+The platform implements a **"No Silent Failures"** policy. The override capability does not weaken the platform's safety guarantees:
+
+*   **Type Safety:** Properies like `VNOVA_PLATFORM_ENVIRONMENT` are bound to Enums (`EnvironmentType`). Invalid values (e.g., `banana`) cause immediate binding failure.
+*   **Missing Configuration:** Properties marked with `@NotNull` or `@NotBlank` must be provided. Missing values prevent the application from starting.
+*   **No Fallback Defaults:** Critical variables (URLs, metadata) have **no fallback defaults** in the code to prevent accidental misconfiguration in production.
+*   **Lifecycle Guard:** If configuration is invalid, the `ApplicationReadyEvent` will **NOT** fire, and the application will terminate with a non-zero exit code.
+
+### Example Failure Message
+```text
+[BOOT][FATAL] Application failed to start
+Reason: Failed to bind properties under 'vnova.platform.environment' 
+to com.vnova.core.bootstrap.EnvironmentType | No enum constant ...
+```
 
 ---
 
-## 9. Change Log
+## 6. Security & Best Practices
 
-| Date       | Author | Change                                      |
-|------------|--------|---------------------------------------------|
-| 2026-02-20 | —      | Initial version. Profiles, guard, binding.  |
+*   **Secrets Management:** Sensitive values (API keys, passwords) must **NEVER** be committed to YAML files or version control. Use environment variables or a secure secret store.
+*   **Audit Trail:** The `StartupListener` logs the resolved environment and active profiles at the `ApplicationReady` stage for auditing.
+*   **Integrity:** The override system cannot bypass the requirement for an explicit Spring profile (enforced by `ProfileGuard`).
+
+---
+
+## 7. Change Log
+
+| Date       | Author | Change                                           |
+|------------|--------|--------------------------------------------------|
+| 2026-02-20 | —      | Initial version. Profiles and binding basics.    |
+| 2026-02-24 | —      | Formalized override contract, precedence, and safety. |

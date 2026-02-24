@@ -57,6 +57,18 @@ management:
     health:
       show-details: never
 
+# -----------------------------------------------------------------------------
+# Service Configuration
+# -----------------------------------------------------------------------------
 service:
-  name: core-platform
-  version: 1.0.0-SNAPSHOT
+  name: ${SERVICE_NAME}
+  version: ${SERVICE_VERSION}
+
+# -----------------------------------------------------------------------------
+# Outbound REST Clients
+# -----------------------------------------------------------------------------
+vnova:
+  rest:
+    base-url: ${AI_PLATFORM_URL}
+    execution-layer-url: ${EXECUTION_LAYER_URL}
+
