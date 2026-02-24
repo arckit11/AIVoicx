@@ -18,3 +18,8 @@ logging:
   level:
     com.vnova: INFO
     org.springframework: WARN
+    org.hibernate: WARN
+  structured:
+    format:
+      console: ecs
+      file: ecs

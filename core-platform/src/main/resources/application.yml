@@ -43,6 +43,8 @@ logging:
     com.vnova: INFO
     org.springframework: WARN
     org.hibernate: WARN
+    io.netty: WARN
+    reactor.netty: WARN
 
 # -----------------------------------------------------------------------------
 # Actuator
@@ -52,10 +54,12 @@ management:
     web:
       base-path: /actuator
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,loggers
   endpoint:
     health:
       show-details: never
+    loggers:
+      enabled: true
 
 service:
   name: core-platform

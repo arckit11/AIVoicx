@@ -19,3 +19,8 @@ logging:
     com.vnova: WARN
     org.springframework: WARN
     org.hibernate: ERROR
+    io.netty: ERROR
+  structured:
+    format:
+      console: ecs
+      file: ecs

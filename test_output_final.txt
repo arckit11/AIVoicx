@@ -1,0 +1,1033 @@
+﻿mvn : WARNING: A restricted method in 
+java.lang.System has been called
+At line:1 char:1
++ mvn clean test -pl core-platform 2>&1 | 
+Out-File -FilePath test_outpu ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : 
+NotSpecified:     (WARNING: A rest...has 
+been called:Str    ing) [], RemoteException
+    + FullyQualifiedErrorId : 
+NativeCommand    Error
+ 
+WARNING: java.lang.System::load has been 
+called by 
+org.fusesource.jansi.internal.JansiLoader 
+in an unnamed module (file:/C:/Users/rajpu/
+Documents/Apache/apache-maven-3.9.6/lib/jan
+si-2.4.0.jar)
+WARNING: Use 
+--enable-native-access=ALL-UNNAMED to 
+avoid a warning for callers in this module
+WARNING: Restricted methods will be 
+blocked in a future release unless native 
+access is enabled
+
+WARNING: A terminally deprecated method in 
+sun.misc.Unsafe has been called
+WARNING: 
+sun.misc.Unsafe::objectFieldOffset has 
+been called by com.google.common.util.concu
+rrent.AbstractFuture$UnsafeAtomicHelper (fi
+le:/C:/Users/rajpu/Documents/Apache/apache-
+maven-3.9.6/lib/guava-32.0.1-jre.jar)
+WARNING: Please consider reporting this to 
+the maintainers of class com.google.common.
+util.concurrent.AbstractFuture$UnsafeAtomic
+Helper
+WARNING: 
+sun.misc.Unsafe::objectFieldOffset will be 
+removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------------< com.vnova:core-platform >-----------------------
+[INFO] Building Core Platform 1.0.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.4.1:clean (default-clean) @ core-platform ---
+[INFO] Deleting C:\Learning\work\VNova-CoreAI\core-platform\target
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ core-platform ---
+[INFO] Copying 5 resources from src\main\resources to target\classes
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ core-platform ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 51 source files with javac [debug parameters release 25] to target\classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ core-platform ---
+[INFO] skip non existing resourceDirectory C:\Learning\work\VNova-CoreAI\core-platform\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ core-platform ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 15 source files with javac [debug parameters release 25] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ core-platform ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.vnova.core.bootstrap.InvalidConfigInvalidEnumTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:54.635 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:54.637 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+WARNING: A terminally deprecated method in 
+sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::allocateMemory 
+has been called by io.netty.util.internal.P
+latformDependent0$2 (file:/C:/Users/rajpu/.
+m2/repository/io/netty/netty-common/4.1.124
+.Final/netty-common-4.1.124.Final.jar)
+WARNING: Please consider reporting this to 
+the maintainers of class 
+io.netty.util.internal.PlatformDependent0$2
+WARNING: sun.misc.Unsafe::allocateMemory 
+will be removed in a future release
+2026-02-24 14:52:56.614 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:56.664 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "banana"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.banana)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:56.755 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:56.756 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:57.156 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:57.163 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "production"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.production)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:57.220 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:57.220 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:57.522 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:57.531 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "prodd"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.prodd)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:57.578 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:57.580 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:57.893 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:57.898 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "PRODD"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.PRODD)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:57.946 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:57.947 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:58.197 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:58.204 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "Development"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.Development)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:58.256 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:58.257 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:58.479 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:58.486 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "test"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.test)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:58.529 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:58.529 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:58.755 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:58.760 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "banana"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.banana)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.306 s -- in com.vnova.core.bootstrap.InvalidConfigInvalidEnumTest
+[INFO] Running com.vnova.core.bootstrap.InvalidConfigMissingEnvironmentTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:58.833 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:58.833 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:59.133 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:59.139 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target com.vnova.core.bootstrap.properties.PlatformProperties failed:
+
+    Property: vnova.platform.environment
+    Value: "null"
+    Reason: vnova.platform.environment must be set to one of: local, dev, staging, prod
+
+
+Action:
+
+Update your application's configuration
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:59.179 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:59.180 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:52:59.406 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:52:59.412 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target com.vnova.core.bootstrap.properties.PlatformProperties failed:
+
+    Property: vnova.platform.environment
+    Value: "null"
+    Reason: vnova.platform.environment must be set to one of: local, dev, staging, prod
+
+
+Action:
+
+Update your application's configuration
+
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.645 s -- in com.vnova.core.bootstrap.InvalidConfigMissingEnvironmentTest
+[INFO] Running com.vnova.core.bootstrap.logging.LogContextTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.vnova.core.bootstrap.logging.LogContextTest
+[INFO] Running com.vnova.core.bootstrap.logging.LogSchemaTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.vnova.core.bootstrap.logging.LogSchemaTest
+[INFO] Running com.vnova.core.bootstrap.MemoryFailureReadinessTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:52:59.521 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:52:59.522 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - The following 1 profile is active: "local"
+2026-02-24 14:53:00.760 [main] INFO  o.s.b.a.e.web.EndpointLinksResolver [] [] [] - Exposing 3 endpoints beneath base path '/actuator'
+2026-02-24 14:53:01.374 [main] INFO  o.s.b.w.e.netty.NettyWebServer [] [] [] - Netty started on port 8081 (http)
+2026-02-24 14:53:01.383 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [] - Started ForkedBooter in 1.929 seconds (process running for 9.125)
+2026-02-24 14:53:01.389 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] BootInstanceId=45286bf9-b69a-4535-9891-b03033d7da8a
+2026-02-24 14:53:01.391 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] Starting Core Platform Initialization...
+2026-02-24 14:53:01.391 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] Initializing CoreConfigurationModule...
+2026-02-24 14:53:01.391 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] CoreConfigurationModule initialized successfully.
+2026-02-24 14:53:01.392 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] Initializing IdentityModule...
+2026-02-24 14:53:01.392 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] IdentityModule initialized successfully.
+2026-02-24 14:53:01.392 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] Initializing MemoryModule...
+2026-02-24 14:53:01.393 [main] ERROR c.vnova.core.bootstrap.MemoryModule [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT][FATAL] MemoryModule simulation: failing on startup as requested.
+2026-02-24 14:53:01.393 [main] ERROR c.v.c.b.CoreStartupOrchestrator [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT][ERROR] Module=MemoryModule | Reason=MemoryModule failed to initialize (Simulated)
+2026-02-24 14:53:01.393 [main] ERROR c.v.c.b.CoreStartupOrchestrator [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT][ERROR] Stacktrace for MemoryModule failure:
+java.lang.RuntimeException: MemoryModule failed to initialize (Simulated)
+	at com.vnova.core.bootstrap.MemoryModule.initialize(MemoryModule.java:27)
+	at com.vnova.core.bootstrap.CoreStartupOrchestrator.initializeModule(CoreStartupOrchestrator.java:72)
+	at com.vnova.core.bootstrap.CoreStartupOrchestrator.run(CoreStartupOrchestrator.java:64)
+	at org.springframework.boot.SpringApplication.lambda$callRunner$4(SpringApplication.java:784)
+	at org.springframework.util.function.ThrowingConsumer$1.acceptWithException(ThrowingConsumer.java:82)
+	at org.springframework.util.function.ThrowingConsumer.accept(ThrowingConsumer.java:60)
+	at org.springframework.util.function.ThrowingConsumer$1.accept(ThrowingConsumer.java:86)
+	at org.springframework.boot.SpringApplication.callRunner(SpringApplication.java:796)
+	at org.springframework.boot.SpringApplication.callRunner(SpringApplication.java:784)
+	at org.springframework.boot.SpringApplication.lambda$callRunners$3(SpringApplication.java:772)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.SortedOps$SizedRefSortingSink.end(SortedOps.java:357)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:571)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at org.springframework.boot.SpringApplication.callRunners(SpringApplication.java:772)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:325)
+	at org.springframework.boot.builder.SpringApplicationBuilder.run(SpringApplicationBuilder.java:149)
+	at com.vnova.core.bootstrap.MemoryFailureReadinessTest.lambda$applicationShouldFailFastWhenMemoryModuleFails$0(MemoryFailureReadinessTest.java:41)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:39)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3153)
+	at com.vnova.core.bootstrap.MemoryFailureReadinessTest.applicationShouldFailFastWhenMemoryModuleFails(MemoryFailureReadinessTest.java:31)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:775)
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:479)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:161)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:152)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:91)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:112)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:94)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:87)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:216)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:212)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:137)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:201)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:170)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:94)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:59)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:142)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$1(InterceptingLauncher.java:39)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:38)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+2026-02-24 14:53:01.398 [main] INFO  o.s.b.a.l.ConditionEvaluationReportLogger [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-02-24 14:53:01.401 [main] ERROR o.s.boot.SpringApplication [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - Application run failed
+java.lang.IllegalStateException: MemoryModule initialization failed
+	at com.vnova.core.bootstrap.CoreStartupOrchestrator.initializeModule(CoreStartupOrchestrator.java:76)
+	at com.vnova.core.bootstrap.CoreStartupOrchestrator.run(CoreStartupOrchestrator.java:64)
+	at org.springframework.boot.SpringApplication.lambda$callRunner$4(SpringApplication.java:784)
+	at org.springframework.util.function.ThrowingConsumer$1.acceptWithException(ThrowingConsumer.java:82)
+	at org.springframework.util.function.ThrowingConsumer.accept(ThrowingConsumer.java:60)
+	at org.springframework.util.function.ThrowingConsumer$1.accept(ThrowingConsumer.java:86)
+	at org.springframework.boot.SpringApplication.callRunner(SpringApplication.java:796)
+	at org.springframework.boot.SpringApplication.callRunner(SpringApplication.java:784)
+	at org.springframework.boot.SpringApplication.lambda$callRunners$3(SpringApplication.java:772)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.SortedOps$SizedRefSortingSink.end(SortedOps.java:357)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:571)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at org.springframework.boot.SpringApplication.callRunners(SpringApplication.java:772)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:325)
+	at org.springframework.boot.builder.SpringApplicationBuilder.run(SpringApplicationBuilder.java:149)
+	at com.vnova.core.bootstrap.MemoryFailureReadinessTest.lambda$applicationShouldFailFastWhenMemoryModuleFails$0(MemoryFailureReadinessTest.java:41)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:39)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3153)
+	at com.vnova.core.bootstrap.MemoryFailureReadinessTest.applicationShouldFailFastWhenMemoryModuleFails(MemoryFailureReadinessTest.java:31)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:775)
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:479)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:161)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:152)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:91)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:112)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:94)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:87)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:216)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:212)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:137)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:156)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:160)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:146)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:144)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:143)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:100)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:201)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:170)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:94)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:59)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:142)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$1(InterceptingLauncher.java:39)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:38)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:194)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:124)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+Caused by: java.lang.RuntimeException: MemoryModule failed to initialize (Simulated)
+	at com.vnova.core.bootstrap.MemoryModule.initialize(MemoryModule.java:27)
+	at com.vnova.core.bootstrap.CoreStartupOrchestrator.initializeModule(CoreStartupOrchestrator.java:72)
+	... 98 common frames omitted
+2026-02-24 14:53:01.403 [main] INFO  c.v.c.b.GracefulShutdownListener [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT][SHUTDOWN][ERROR]
+  BootInstanceId=45286bf9-b69a-4535-9891-b03033d7da8a
+  Service=core-platform
+  Version=1.0.0-SNAPSHOT
+  Environment=local
+  Timestamp=2026-02-24T09:23:01.403967400Z
+2026-02-24 14:53:01.403 [main] INFO  c.v.c.b.GracefulShutdownListener [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - [BOOT] Shutdown log completed.
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:03.505 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:03.505 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - The following 1 profile is active: "local"
+2026-02-24 14:53:03.977 [main] INFO  o.s.b.a.e.web.EndpointLinksResolver [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - Exposing 3 endpoints beneath base path '/actuator'
+2026-02-24 14:53:04.061 [main] INFO  o.s.b.w.e.netty.NettyWebServer [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - Netty started on port 8081 (http)
+2026-02-24 14:53:04.065 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [45286bf9-b69a-4535-9891-b03033d7da8a] - Started ForkedBooter in 0.594 seconds (process running for 11.807)
+2026-02-24 14:53:04.066 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] BootInstanceId=3352bc16-9c28-4ecd-bf2f-d6f518ac551f
+2026-02-24 14:53:04.066 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] Starting Core Platform Initialization...
+2026-02-24 14:53:04.066 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] Initializing CoreConfigurationModule...
+2026-02-24 14:53:04.066 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] CoreConfigurationModule initialized successfully.
+2026-02-24 14:53:04.067 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] Initializing IdentityModule...
+2026-02-24 14:53:04.067 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] IdentityModule initialized successfully.
+2026-02-24 14:53:04.067 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] Initializing MemoryModule...
+2026-02-24 14:53:04.067 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] MemoryModule initialized successfully.
+2026-02-24 14:53:04.067 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] Core Platform initialized successfully.
+2026-02-24 14:53:04.068 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - ==========================================================
+2026-02-24 14:53:04.068 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] -  vNova Core Platform ΓÇö Started Successfully
+2026-02-24 14:53:04.069 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - ==========================================================
+2026-02-24 14:53:04.070 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] -  Service Name      : core-platform
+2026-02-24 14:53:04.070 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] -  Service Version   : 1.0.0-SNAPSHOT
+2026-02-24 14:53:04.070 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] -  Boot Instance ID  : 3352bc16-9c28-4ecd-bf2f-d6f518ac551f
+2026-02-24 14:53:04.071 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] -  Active Profiles   : local
+2026-02-24 14:53:04.071 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] -  Resolved Env      : LOCAL
+2026-02-24 14:53:04.071 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - ==========================================================
+2026-02-24 14:53:04.071 [main] INFO  c.v.c.b.GracefulShutdownListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT][SHUTDOWN][GRACEFUL]
+  BootInstanceId=3352bc16-9c28-4ecd-bf2f-d6f518ac551f
+  Service=core-platform
+  Version=1.0.0-SNAPSHOT
+  Environment=local
+  Timestamp=2026-02-24T09:23:04.071717900Z
+2026-02-24 14:53:04.071 [main] INFO  c.v.c.b.GracefulShutdownListener [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - [BOOT] Shutdown log completed.
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.653 s -- in com.vnova.core.bootstrap.MemoryFailureReadinessTest
+[INFO] Running com.vnova.core.bootstrap.MissingConfigFailFastTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:06.131 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:06.132 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:53:06.332 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:53:06.337 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target com.vnova.core.bootstrap.properties.PlatformProperties failed:
+
+    Property: vnova.platform.environment
+    Value: "null"
+    Reason: vnova.platform.environment must be set to one of: local, dev, staging, prod
+
+
+Action:
+
+Update your application's configuration
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:06.374 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:06.375 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:53:06.536 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.boot.context.properties.ConfigurationPropertiesBindException: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:53:06.542 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Failed to bind properties under 'vnova.platform.environment' to com.vnova.core.bootstrap.EnvironmentType:
+
+    Property: vnova.platform.environment
+    Value: "banana"
+    Origin: "vnova.platform.environment" from property source "defaultProperties"
+    Reason: failed to convert java.lang.String to @jakarta.validation.constraints.NotNull com.vnova.core.bootstrap.EnvironmentType (caused by java.lang.IllegalArgumentException: No enum constant com.vnova.core.bootstrap.EnvironmentType.banana)
+
+Action:
+
+Update your application's configuration. The following values are valid:
+
+    DEV
+    LOCAL
+    PROD
+    STAGING
+
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.438 s -- in com.vnova.core.bootstrap.MissingConfigFailFastTest
+[INFO] Running com.vnova.core.bootstrap.PlatformPropertiesValidationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.vnova.core.bootstrap.PlatformPropertiesValidationTest
+[INFO] Running com.vnova.core.bootstrap.ProfileIsolationDevTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:06.710 [main] INFO  c.v.c.b.ProfileIsolationDevTest [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Starting ProfileIsolationDevTest using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:06.712 [main] DEBUG c.v.c.b.ProfileIsolationDevTest [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Running with Spring Boot v3.5.5, Spring v6.2.10
+2026-02-24 14:53:06.712 [main] INFO  c.v.c.b.ProfileIsolationDevTest [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - The following 1 profile is active: "dev"
+2026-02-24 14:53:07.056 [main] INFO  o.s.b.a.e.web.EndpointLinksResolver [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Exposing 3 endpoints beneath base path '/actuator'
+2026-02-24 14:53:07.099 [main] INFO  c.v.c.b.ProfileIsolationDevTest [] [] [3352bc16-9c28-4ecd-bf2f-d6f518ac551f] - Started ProfileIsolationDevTest in 0.448 seconds (process running for 14.841)
+2026-02-24 14:53:07.099 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] BootInstanceId=548efb1f-6e39-4fef-8ebc-b6d99f1a2db7
+2026-02-24 14:53:07.100 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] Starting Core Platform Initialization...
+2026-02-24 14:53:07.100 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] Initializing CoreConfigurationModule...
+2026-02-24 14:53:07.100 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] CoreConfigurationModule initialized successfully.
+2026-02-24 14:53:07.100 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] Initializing IdentityModule...
+2026-02-24 14:53:07.100 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] IdentityModule initialized successfully.
+2026-02-24 14:53:07.100 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] Initializing MemoryModule...
+2026-02-24 14:53:07.100 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] MemoryModule initialized successfully.
+2026-02-24 14:53:07.100 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - [BOOT] Core Platform initialized successfully.
+2026-02-24 14:53:07.100 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - ==========================================================
+2026-02-24 14:53:07.101 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] -  vNova Core Platform ΓÇö Started Successfully
+2026-02-24 14:53:07.101 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - ==========================================================
+2026-02-24 14:53:07.101 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] -  Service Name      : test-platform
+2026-02-24 14:53:07.101 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] -  Service Version   : 0.0.1-test
+2026-02-24 14:53:07.101 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] -  Boot Instance ID  : 548efb1f-6e39-4fef-8ebc-b6d99f1a2db7
+2026-02-24 14:53:07.102 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] -  Active Profiles   : dev
+2026-02-24 14:53:07.102 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] -  Resolved Env      : DEV
+2026-02-24 14:53:07.102 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - ==========================================================
+Mockito is currently self-attaching to 
+enable the inline-mock-maker. This will no 
+longer work in future releases of the JDK. 
+Please add Mockito as an agent to your 
+build as described in Mockito's 
+documentation: https://javadoc.io/doc/org.m
+ockito/mockito-core/latest/org.mockito/org/
+mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing 
+is only supported for boot loader classes 
+because bootstrap classpath has been 
+appended
+WARNING: A Java agent has been loaded 
+dynamically (C:\Users\rajpu\.m2\repository\
+net\bytebuddy\byte-buddy-agent\1.17.7\byte-
+buddy-agent-1.17.7.jar)
+WARNING: If a serviceability tool is in 
+use, please run with 
+-XX:+EnableDynamicAgentLoading to hide 
+this warning
+WARNING: If a serviceability tool is not 
+in use, please run with 
+-Djdk.instrument.traceUsage for more 
+information
+WARNING: Dynamic loading of agents will be 
+disallowed by default in a future release
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.255 s -- in com.vnova.core.bootstrap.ProfileIsolationDevTest
+[INFO] Running com.vnova.core.bootstrap.ProfileIsolationStagingTest
+2026-02-24 14:53:07.857 [main] INFO  c.v.c.b.ProfileIsolationStagingTest [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - Starting ProfileIsolationStagingTest using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:07.858 [main] INFO  c.v.c.b.ProfileIsolationStagingTest [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - The following 1 profile is active: "staging"
+2026-02-24 14:53:08.239 [main] INFO  c.v.c.b.ProfileIsolationStagingTest [] [] [548efb1f-6e39-4fef-8ebc-b6d99f1a2db7] - Started ProfileIsolationStagingTest in 0.412 seconds (process running for 15.981)
+2026-02-24 14:53:08.239 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] BootInstanceId=bd99a31c-4395-4460-a749-09287f16d126
+2026-02-24 14:53:08.240 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] Starting Core Platform Initialization...
+2026-02-24 14:53:08.240 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] Initializing CoreConfigurationModule...
+2026-02-24 14:53:08.240 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] CoreConfigurationModule initialized successfully.
+2026-02-24 14:53:08.240 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] Initializing IdentityModule...
+2026-02-24 14:53:08.240 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] IdentityModule initialized successfully.
+2026-02-24 14:53:08.240 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] Initializing MemoryModule...
+2026-02-24 14:53:08.240 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] MemoryModule initialized successfully.
+2026-02-24 14:53:08.240 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [bd99a31c-4395-4460-a749-09287f16d126] - [BOOT] Core Platform initialized successfully.
+2026-02-24 14:53:08.240 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] - ==========================================================
+2026-02-24 14:53:08.240 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] -  vNova Core Platform ΓÇö Started Successfully
+2026-02-24 14:53:08.240 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] - ==========================================================
+2026-02-24 14:53:08.240 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] -  Service Name      : test-platform
+2026-02-24 14:53:08.241 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] -  Service Version   : 0.0.1-test
+2026-02-24 14:53:08.241 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] -  Boot Instance ID  : bd99a31c-4395-4460-a749-09287f16d126
+2026-02-24 14:53:08.241 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] -  Active Profiles   : staging
+2026-02-24 14:53:08.241 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] -  Resolved Env      : STAGING
+2026-02-24 14:53:08.241 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [bd99a31c-4395-4460-a749-09287f16d126] - ==========================================================
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.432 s -- in com.vnova.core.bootstrap.ProfileIsolationStagingTest
+[INFO] Running com.vnova.core.bootstrap.ReadinessServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.432 s -- in com.vnova.core.bootstrap.ReadinessServiceTest
+[INFO] Running com.vnova.core.bootstrap.ServiceMetadataIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:08.864 [main] INFO  c.v.c.b.ServiceMetadataIntegrationTest [] [] [bd99a31c-4395-4460-a749-09287f16d126] - Starting ServiceMetadataIntegrationTest using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:08.866 [main] DEBUG c.v.c.b.ServiceMetadataIntegrationTest [] [] [bd99a31c-4395-4460-a749-09287f16d126] - Running with Spring Boot v3.5.5, Spring v6.2.10
+2026-02-24 14:53:08.867 [main] INFO  c.v.c.b.ServiceMetadataIntegrationTest [] [] [bd99a31c-4395-4460-a749-09287f16d126] - The following 1 profile is active: "local"
+2026-02-24 14:53:10.061 [main] INFO  o.s.b.a.e.web.EndpointLinksResolver [] [] [bd99a31c-4395-4460-a749-09287f16d126] - Exposing 3 endpoints beneath base path '/actuator'
+2026-02-24 14:53:10.267 [main] INFO  o.s.b.w.e.netty.NettyWebServer [] [] [bd99a31c-4395-4460-a749-09287f16d126] - Netty started on port 52200 (http)
+2026-02-24 14:53:10.294 [main] INFO  c.v.c.b.ServiceMetadataIntegrationTest [] [] [bd99a31c-4395-4460-a749-09287f16d126] - Started ServiceMetadataIntegrationTest in 1.55 seconds (process running for 18.037)
+2026-02-24 14:53:10.296 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] BootInstanceId=01c89892-a8d9-41ac-8355-53f5bacdfade
+2026-02-24 14:53:10.297 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] Starting Core Platform Initialization...
+2026-02-24 14:53:10.297 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] Initializing CoreConfigurationModule...
+2026-02-24 14:53:10.297 [main] INFO  c.v.c.b.CoreConfigurationModule [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] CoreConfigurationModule initialized successfully.
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] Initializing IdentityModule...
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.IdentityModule [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] IdentityModule initialized successfully.
+2026-02-24 14:53:10.297 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] Initializing MemoryModule...
+2026-02-24 14:53:10.297 [main] INFO  c.vnova.core.bootstrap.MemoryModule [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] MemoryModule initialized successfully.
+2026-02-24 14:53:10.297 [main] INFO  c.v.c.b.CoreStartupOrchestrator [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - [BOOT] Core Platform initialized successfully.
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - ==========================================================
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] -  vNova Core Platform ΓÇö Started Successfully
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - ==========================================================
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] -  Service Name      : test-platform
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] -  Service Version   : 0.0.1-test
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] -  Boot Instance ID  : 01c89892-a8d9-41ac-8355-53f5bacdfade
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] -  Active Profiles   : local
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] -  Resolved Env      : LOCAL
+2026-02-24 14:53:10.297 [main] INFO  c.v.core.bootstrap.StartupListener [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - ==========================================================
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.682 s -- in com.vnova.core.bootstrap.ServiceMetadataIntegrationTest
+[INFO] Running com.vnova.core.controller.HealthControllerTest
+2026-02-24 14:53:10.393 [main] INFO  o.s.t.c.s.AnnotationConfigContextLoaderUtils [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Could not detect default configuration classes for test class [com.vnova.core.controller.HealthControllerTest]: HealthControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-02-24 14:53:10.461 [main] INFO  o.s.b.t.c.SpringBootTestContextBootstrapper [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Found @SpringBootConfiguration com.vnova.core.CorePlatformApplication for test class com.vnova.core.controller.HealthControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:10.524 [main] INFO  c.v.c.c.HealthControllerTest [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Starting HealthControllerTest using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:10.525 [main] INFO  c.v.c.c.HealthControllerTest [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:53:11.086 [main] INFO  c.v.c.c.HealthControllerTest [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Started HealthControllerTest in 0.617 seconds (process running for 18.828)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.039 s -- in com.vnova.core.controller.HealthControllerTest
+[INFO] Running com.vnova.core.CorePlatformApplicationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.vnova.core.CorePlatformApplicationTest
+[INFO] Running com.vnova.core.MissingConfigFailureTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:11.502 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:11.503 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:53:11.958 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'coreStartupOrchestrator' defined in file [C:\Learning\work\VNova-CoreAI\core-platform\target\classes\com\vnova\core\bootstrap\CoreStartupOrchestrator.class]: Unsatisfied dependency expressed through constructor parameter 3: Error creating bean with name 'service-com.vnova.core.config.CorePlatformProperties': Could not bind properties to 'CorePlatformProperties' : prefix=service, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:53:11.970 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target com.vnova.core.config.CorePlatformProperties failed:
+
+    Property: service.name
+    Value: "null"
+    Reason: service.name must not be blank
+
+    Property: service.version
+    Value: "null"
+    Reason: service.version must not be blank
+
+
+Action:
+
+Update your application's configuration
+
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:12.013 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:12.014 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:53:12.453 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'coreStartupOrchestrator' defined in file [C:\Learning\work\VNova-CoreAI\core-platform\target\classes\com\vnova\core\bootstrap\CoreStartupOrchestrator.class]: Unsatisfied dependency expressed through constructor parameter 4: Error creating bean with name 'vnova.platform-com.vnova.core.bootstrap.properties.PlatformProperties': Could not bind properties to 'PlatformProperties' : prefix=vnova.platform, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:53:12.462 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target com.vnova.core.bootstrap.properties.PlatformProperties failed:
+
+    Property: vnova.platform.environment
+    Value: "null"
+    Reason: vnova.platform.environment must be set to one of: local, dev, staging, prod
+
+
+Action:
+
+Update your application's configuration
+
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.997 s -- in com.vnova.core.MissingConfigFailureTest
+[INFO] Running com.vnova.core.StartupFailureTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.5.5)
+
+2026-02-24 14:53:12.503 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Starting ForkedBooter v3.5.3 using Java 25.0.2 with PID 14896 (started by rajpu in C:\Learning\work\VNova-CoreAI\core-platform)
+2026-02-24 14:53:12.504 [main] INFO  o.a.m.surefire.booter.ForkedBooter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - No active profile set, falling back to 1 default profile: "default"
+2026-02-24 14:53:12.935 [main] WARN  o.s.b.w.r.c.AnnotationConfigReactiveWebServerApplicationContext [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'coreStartupOrchestrator' defined in file [C:\Learning\work\VNova-CoreAI\core-platform\target\classes\com\vnova\core\bootstrap\CoreStartupOrchestrator.class]: Unsatisfied dependency expressed through constructor parameter 3: Error creating bean with name 'service-com.vnova.core.config.CorePlatformProperties': Could not bind properties to 'CorePlatformProperties' : prefix=service, ignoreInvalidFields=false, ignoreUnknownFields=true
+2026-02-24 14:53:12.939 [main] INFO  o.s.b.a.l.ConditionEvaluationReportLogger [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-02-24 14:53:12.941 [main] ERROR o.s.b.d.LoggingFailureAnalysisReporter [] [] [01c89892-a8d9-41ac-8355-53f5bacdfade] - 
+
+***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Binding to target com.vnova.core.config.CorePlatformProperties failed:
+
+    Property: service.name
+    Value: "null"
+    Reason: service.name must not be blank
+
+    Property: service.version
+    Value: "null"
+    Reason: service.version must not be blank
+
+
+Action:
+
+Update your application's configuration
+
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.476 s -- in com.vnova.core.StartupFailureTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 51, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  30.127 s
+[INFO] Finished at: 2026-02-24T14:53:15+05:30
+[INFO] ------------------------------------------------------------------------

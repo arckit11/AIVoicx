@@ -20,3 +20,4 @@ logging:
     com.vnova: DEBUG
     org.springframework: INFO
     org.hibernate.SQL: DEBUG
+    reactor.netty.http.server: DEBUG
