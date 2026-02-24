@@ -9,7 +9,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties({ CorePlatformProperties.class, PlatformProperties.class })
+@EnableConfigurationProperties({ CorePlatformProperties.class, PlatformProperties.class,
+        com.vnova.core.config.PlatformProperties.class })
 public class CorePlatformApplication {
 
     private static final Logger log = LoggerFactory.getLogger(CorePlatformApplication.class);

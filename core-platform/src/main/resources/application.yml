@@ -23,6 +23,17 @@ spring:
     name: core-platform
   main:
     web-application-type: reactive
+    # Prevent accidental bean overriding to ensure configuration clarity
+    allow-bean-definition-overriding: false
+    # Disable circular references to enforce clean dependency graphs
+    allow-circular-references: false
+  lifecycle:
+    # Allow up to 20 seconds for in-flight requests/phases to complete
+    timeout-per-shutdown-phase: 20s
+
+  # Disable Open-In-View to avoid unintentional DB sessions during view rendering
+  jpa:
+    open-in-view: false
 
   jackson:
     serialization:
@@ -32,7 +43,16 @@ spring:
 # Server
 # -----------------------------------------------------------------------------
 server:
-  port: 8081
+  port: 8080
+  # Enable graceful shutdown to handle in-flight requests during termination
+  shutdown: graceful
+
+# -----------------------------------------------------------------------------
+# Spring Profiles
+# -----------------------------------------------------------------------------
+spring:
+  profiles:
+    active: dev
 
 # -----------------------------------------------------------------------------
 # Logging Defaults
@@ -48,6 +68,11 @@ logging:
 # Actuator
 # -----------------------------------------------------------------------------
 management:
+  info:
+    git:
+      mode: full
+    build:
+      enabled: true
   endpoints:
     web:
       base-path: /actuator
