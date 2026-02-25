@@ -1,7 +1,7 @@
 package com.vnova.core.application;
 
 import com.vnova.contracts.memory.MemorySnapshot;
-import com.vnova.core.config.SessionProperties;
+import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.cleanup.SessionCleanupScheduler;
 import com.vnova.core.memory.service.MemoryService;
 import org.junit.jupiter.api.DisplayName;
@@ -9,10 +9,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +42,7 @@ public class SessionMemoryFeatureTest {
     private SessionCleanupScheduler cleanupScheduler;
 
     @Autowired
-    private SessionProperties sessionProperties;
+    private SessionMemoryProperties sessionMemoryProperties;
 
     @Test
     @DisplayName("Verify full Session Memory lifecycle: Isolation -> Mutability -> Selective Cleanup")
@@ -49,15 +51,17 @@ public class SessionMemoryFeatureTest {
         String sessionA = "A-" + UUID.randomUUID();
         String sessionB = "B-" + UUID.randomUUID();
 
-        memoryService.saveTurn(sessionA, "A-User-1", "A-Assistant-1").block();
-        memoryService.saveTurn(sessionB, "B-User-1", "B-Assistant-1").block();
+        String tenantId = "feature-test-tenant";
 
-        memoryService.updateContext(sessionA, Map.of("owner", "Alice", "mode", "pro")).block();
-        memoryService.updateContext(sessionB, Map.of("owner", "Bob", "mode", "trial")).block();
+        withTenant(tenantId, memoryService.saveTurn(sessionA, "A-User-1", "A-Assistant-1")).block();
+        withTenant(tenantId, memoryService.saveTurn(sessionB, "B-User-1", "B-Assistant-1")).block();
+
+        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("owner", "Alice", "mode", "pro"))).block();
+        withTenant(tenantId, memoryService.updateContext(sessionB, Map.of("owner", "Bob", "mode", "trial"))).block();
 
         // Verify Isolation
-        MemorySnapshot snapA = memoryService.loadSnapshot(sessionA).block();
-        MemorySnapshot snapB = memoryService.loadSnapshot(sessionB).block();
+        MemorySnapshot snapA = withTenant(tenantId, memoryService.loadSnapshot(sessionA)).block();
+        MemorySnapshot snapB = withTenant(tenantId, memoryService.loadSnapshot(sessionB)).block();
 
         assertNotNull(snapA);
         assertNotNull(snapB);
@@ -65,11 +69,13 @@ public class SessionMemoryFeatureTest {
         assertEquals("Bob", snapB.contextMetadata().get("owner"));
 
         // --- PHASE 2: Mutability ---
-        memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1")).block();
-        memoryService.updateContext(sessionB, Collections.singletonMap("mode", null)).block(); // Key deletion
+        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1")))
+                .block();
+        withTenant(tenantId, memoryService.updateContext(sessionB, Collections.singletonMap("mode", null))).block(); // Key
+                                                                                                                     // deletion
 
-        snapA = memoryService.loadSnapshot(sessionA).block();
-        snapB = memoryService.loadSnapshot(sessionB).block();
+        snapA = withTenant(tenantId, memoryService.loadSnapshot(sessionA)).block();
+        snapB = withTenant(tenantId, memoryService.loadSnapshot(sessionB)).block();
 
         assertNotNull(snapA);
         assertNotNull(snapB);
@@ -79,23 +85,23 @@ public class SessionMemoryFeatureTest {
         assertEquals("Bob", snapB.contextMetadata().get("owner"), "Existing keys should persist in Session B");
 
         // --- PHASE 3: Selective Auto-Cleanup ---
-        Duration originalTtl = sessionProperties.getTtl();
+        int originalTtl = sessionMemoryProperties.getTtlMinutes();
         try {
-            sessionProperties.setTtl(Duration.ZERO);
+            sessionMemoryProperties.setTtlMinutes(0);
             cleanupScheduler.cleanup();
 
             // Allow async cleanup to finish
             Thread.sleep(100);
 
             // Verify both are purged
-            StepVerifier.create(memoryService.loadSnapshot(sessionA))
+            StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionA)))
                     .assertNext(purgedA -> {
                         assertTrue(purgedA.recentTurns().isEmpty(), "Session A history should be purged");
                         assertTrue(purgedA.contextMetadata().isEmpty(), "Session A context should be purged");
                     })
                     .verifyComplete();
 
-            StepVerifier.create(memoryService.loadSnapshot(sessionB))
+            StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionB)))
                     .assertNext(purgedB -> {
                         assertTrue(purgedB.recentTurns().isEmpty(), "Session B history should be purged");
                         assertTrue(purgedB.contextMetadata().isEmpty(), "Session B context should be purged");
@@ -103,7 +109,13 @@ public class SessionMemoryFeatureTest {
                     .verifyComplete();
 
         } finally {
-            sessionProperties.setTtl(originalTtl);
+            sessionMemoryProperties.setTtlMinutes(originalTtl);
         }
+    }
+
+    private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

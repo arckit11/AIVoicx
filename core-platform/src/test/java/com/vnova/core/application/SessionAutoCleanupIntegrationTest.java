@@ -1,7 +1,7 @@
 package com.vnova.core.application;
 
 import com.vnova.contracts.memory.MemorySnapshot;
-import com.vnova.core.config.SessionProperties;
+import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.cleanup.SessionCleanupScheduler;
 import com.vnova.core.memory.service.MemoryService;
 import org.junit.jupiter.api.Test;
@@ -9,9 +9,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import reactor.test.StepVerifier;
-
-import java.time.Duration;
+import reactor.core.publisher.Mono;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,7 +33,7 @@ public class SessionAutoCleanupIntegrationTest {
     private SessionCleanupScheduler cleanupScheduler;
 
     @Autowired
-    private SessionProperties sessionProperties;
+    private SessionMemoryProperties sessionMemoryProperties;
 
     @Test
     public void testAutomaticCleanupLifecycle() throws InterruptedException {
@@ -40,7 +41,7 @@ public class SessionAutoCleanupIntegrationTest {
         String tenantId = "test-tenant";
 
         // 1. Create session data
-        memoryService.saveTurn(sessionId, "Hello", "Hi there", tenantId).block();
+        withTenant(tenantId, memoryService.saveTurn(sessionId, "Hello", "Hi there")).block();
         memoryService.updateContext(sessionId, java.util.Map.of("key1", "val1")).block();
 
         // Verify it exists
@@ -49,10 +50,10 @@ public class SessionAutoCleanupIntegrationTest {
         assertEquals("val1", snapshot.contextMetadata().get("key1"));
         assertFalse(snapshot.recentTurns().isEmpty());
 
-        Duration originalTtl = sessionProperties.getTtl();
+        int originalTtl = sessionMemoryProperties.getTtlMinutes();
         try {
-            // Force immediate expiration by setting TTL to 0
-            sessionProperties.setTtl(Duration.ZERO);
+            // Force immediate expiration by setting TTL to minimum
+            sessionMemoryProperties.setTtlMinutes(0);
 
             // 3. Trigger cleanup manually
             cleanupScheduler.cleanup();
@@ -69,7 +70,13 @@ public class SessionAutoCleanupIntegrationTest {
                     .verifyComplete();
 
         } finally {
-            sessionProperties.setTtl(originalTtl);
+            sessionMemoryProperties.setTtlMinutes(originalTtl);
         }
+    }
+
+    private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

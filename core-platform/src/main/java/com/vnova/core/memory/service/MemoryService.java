@@ -21,11 +21,6 @@ public interface MemoryService {
     Mono<Void> saveTurn(String sessionId, String userMessage, String assistantMessage);
 
     /**
-     * Save a turn with tenant context propagation.
-     */
-    Mono<Void> saveTurn(String sessionId, String userMessage, String assistantMessage, String tenantId);
-
-    /**
      * Merge execution result data into the session's persisted context.
      * Keys in contextUpdates overwrite existing keys; other keys are preserved.
      */

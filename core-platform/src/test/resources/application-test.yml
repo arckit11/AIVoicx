@@ -1,4 +1,14 @@
+memory:
+  session:
+    ttl-minutes: 15
+    cleanup-rate-minutes: 5
+
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
   datasource:
     url: jdbc:h2:mem:vnova_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     driverClassName: org.h2.Driver

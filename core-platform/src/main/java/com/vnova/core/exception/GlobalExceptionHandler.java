@@ -1,9 +1,15 @@
 package com.vnova.core.exception;
 
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.SessionExpiredEvent;
+import com.vnova.core.events.TenantAccessViolationEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ServerWebExchange;
 
 import java.time.Instant;
 import java.util.Map;
@@ -14,21 +20,71 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(CoreException.class)
-    public ResponseEntity<Map<String, Object>> handleCoreException(CoreException ex) {
-        return ResponseEntity.status(ex.getStatus()).body(Map.of(
-                "error", ex.getErrorCode(),
-                "message", ex.getMessage(),
-                "timestamp", Instant.now().toString()
-        ));
-    }
+        private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        private static final String CORRELATION_HEADER = "X-Correlation-Id";
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGenericException(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                "error", ErrorCodes.INTERNAL_ERROR,
-                "message", "An unexpected error occurred",
-                "timestamp", Instant.now().toString()
-        ));
-    }
+        private final EventPublisher eventPublisher;
+
+        public GlobalExceptionHandler(EventPublisher eventPublisher) {
+                this.eventPublisher = eventPublisher;
+        }
+
+        @ExceptionHandler(SessionExpiredException.class)
+        public ResponseEntity<Map<String, Object>> handleSessionExpired(
+                        SessionExpiredException ex, ServerWebExchange exchange) {
+
+                log.info("Session expired: {}", ex.getMessage());
+
+                // Extract correlation ID from request headers when available
+                String correlationId = exchange.getRequest().getHeaders()
+                                .getFirst(CORRELATION_HEADER);
+
+                // Emit structured event (non-blocking via @Async publisher)
+                eventPublisher.publish(new SessionExpiredEvent(
+                                ex.getSessionId(),
+                                ex.getTenantId(),
+                                correlationId));
+
+                return ResponseEntity.status(ex.getStatus()).body(Map.of(
+                                "error", ex.getErrorCode(),
+                                "message", ex.getMessage(),
+                                "timestamp", Instant.now().toString()));
+        }
+
+        @ExceptionHandler(TenantAccessDeniedException.class)
+        public ResponseEntity<Map<String, Object>> handleTenantAccessDenied(
+                        TenantAccessDeniedException ex, ServerWebExchange exchange) {
+
+                log.warn("Tenant access violation detected: {}", ex.getMessage());
+
+                String correlationId = exchange.getRequest().getHeaders()
+                                .getFirst(CORRELATION_HEADER);
+
+                eventPublisher.publish(new TenantAccessViolationEvent(
+                                ex.getSessionId(),
+                                ex.getRequestTenantId(),
+                                ex.getSessionTenantId(),
+                                correlationId));
+
+                return ResponseEntity.status(ex.getStatus()).body(Map.of(
+                                "error", ex.getErrorCode(),
+                                "message", ex.getMessage(),
+                                "timestamp", Instant.now().toString()));
+        }
+
+        @ExceptionHandler(CoreException.class)
+        public ResponseEntity<Map<String, Object>> handleCoreException(CoreException ex) {
+                return ResponseEntity.status(ex.getStatus()).body(Map.of(
+                                "error", ex.getErrorCode(),
+                                "message", ex.getMessage(),
+                                "timestamp", Instant.now().toString()));
+        }
+
+        @ExceptionHandler(Exception.class)
+        public ResponseEntity<Map<String, Object>> handleGenericException(Exception ex) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                                "error", ErrorCodes.INTERNAL_ERROR,
+                                "message", "An unexpected error occurred",
+                                "timestamp", Instant.now().toString()));
+        }
 }
