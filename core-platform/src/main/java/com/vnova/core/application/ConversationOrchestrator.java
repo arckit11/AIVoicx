@@ -10,6 +10,7 @@ import com.vnova.core.validation.RequestValidator;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -42,21 +43,23 @@ public class ConversationOrchestrator {
                 })
                                 .then(memoryService.loadSnapshot(request.sessionId()))
                                 .flatMap(memory -> aiClient.reason(request, memory))
-                                .flatMap(aiResponse -> {
+                                .flatMap(resp -> {
+                                        AiResponse aiResponse = (AiResponse) resp;
                                         // 3. Update memory with AI context updates
-                                        Mono<Void> updateMemMono = (aiResponse.contextUpdates() != null
-                                                        && !aiResponse.contextUpdates().isEmpty())
-                                                                        ? memoryService.updateContext(
-                                                                                        request.sessionId(),
-                                                                                        aiResponse.contextUpdates())
-                                                                        : Mono.empty();
+                                        Map<String, Object> contextUpdates = aiResponse.contextUpdates();
+                                        Mono<Void> updateMemMono = (contextUpdates != null && !contextUpdates.isEmpty())
+                                                        ? memoryService.updateContext(request.sessionId(),
+                                                                        contextUpdates)
+                                                        : Mono.empty();
 
                                         // 4. Handle optional execution
-                                        if (aiResponse.actionType() != null
-                                                        && aiResponse.actionType() != ActionType.UNKNOWN) {
+                                        ActionType actionType = aiResponse.actionType();
+                                        Map<String, Object> actionPayload = aiResponse.actionPayload();
+                                        String aiMessage = aiResponse.message();
+
+                                        if (actionType != null && actionType != ActionType.UNKNOWN) {
                                                 ExecutionRequest execReq = new ExecutionRequest(
-                                                                request.sessionId(), aiResponse.actionType(),
-                                                                aiResponse.actionPayload());
+                                                                request.sessionId(), actionType, actionPayload);
 
                                                 return executionClient.execute(execReq)
                                                                 .flatMap(execResult -> {
@@ -72,29 +75,27 @@ public class ConversationOrchestrator {
                                                                                         .then(memoryService.saveTurn(
                                                                                                         request.sessionId(),
                                                                                                         request.userMessage(),
-                                                                                                        aiResponse.message(),
-                                                                                                        request.tenantId()))
+                                                                                                        aiMessage))
                                                                                         .then(Mono.just(ConversationResponse
                                                                                                         .success(
                                                                                                                         request.sessionId(),
-                                                                                                                        aiResponse.message(),
-                                                                                                                        aiResponse.actionType(),
+                                                                                                                        aiMessage,
+                                                                                                                        actionType,
                                                                                                                         execResult != null
                                                                                                                                         ? execResult.data()
-                                                                                                                                        : aiResponse.actionPayload())));
+                                                                                                                                        : actionPayload)));
                                                                 });
                                         } else {
                                                 // No action to execute
                                                 return updateMemMono
                                                                 .then(memoryService.saveTurn(request.sessionId(),
                                                                                 request.userMessage(),
-                                                                                aiResponse.message(),
-                                                                                request.tenantId()))
+                                                                                aiMessage))
                                                                 .then(Mono.just(ConversationResponse.success(
                                                                                 request.sessionId(),
-                                                                                aiResponse.message(),
-                                                                                aiResponse.actionType(),
-                                                                                aiResponse.actionPayload())));
+                                                                                aiMessage,
+                                                                                actionType,
+                                                                                actionPayload)));
                                         }
                                 });
         }

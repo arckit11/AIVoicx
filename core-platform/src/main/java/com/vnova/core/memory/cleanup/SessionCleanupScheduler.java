@@ -1,6 +1,6 @@
 package com.vnova.core.memory.cleanup;
 
-import com.vnova.core.config.SessionProperties;
+import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.memory.service.MemoryService;
 import org.slf4j.Logger;
@@ -13,7 +13,7 @@ import java.time.Instant;
 
 /**
  * Reactive background scheduler that purges expired sessions based on
- * inactivity.
+ * the configured inactivity TTL from {@link SessionMemoryProperties}.
  */
 @Component
 public class SessionCleanupScheduler {
@@ -22,24 +22,25 @@ public class SessionCleanupScheduler {
 
     private final SessionRepository sessionRepository;
     private final MemoryService memoryService;
-    private final SessionProperties sessionProperties;
+    private final SessionMemoryProperties sessionMemoryProperties;
 
     public SessionCleanupScheduler(SessionRepository sessionRepository,
             MemoryService memoryService,
-            SessionProperties sessionProperties) {
+            SessionMemoryProperties sessionMemoryProperties) {
         this.sessionRepository = sessionRepository;
         this.memoryService = memoryService;
-        this.sessionProperties = sessionProperties;
+        this.sessionMemoryProperties = sessionMemoryProperties;
     }
 
     /**
      * Periodically cleanup expired sessions.
+     * Rate is driven by {@code memory.session.cleanup-rate-minutes}.
      */
-    @Scheduled(fixedRateString = "${vnova.session.cleanup-rate:PT5M}")
+    @Scheduled(fixedDelayString = "${memory.session.cleanup-rate-ms:300000}")
     public void cleanup() {
         log.debug("Starting background session cleanup...");
 
-        Instant threshold = Instant.now().minus(sessionProperties.getTtl());
+        Instant threshold = Instant.now().minus(sessionMemoryProperties.getTtlDuration());
 
         sessionRepository.findExpiredSessionIds(threshold)
                 .flatMap(sessionId -> memoryService.purgeSession(sessionId)

@@ -15,6 +15,8 @@ import com.vnova.core.memory.strategy.SlidingWindowStrategy;
 import com.vnova.core.validation.RequestValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
@@ -77,8 +79,8 @@ class ParallelSessionIsolationTest {
             futures.add(executor.submit(() -> {
                 for (int t = 0; t < turnsPerSession; t++) {
                     String msg = "Message " + t + " for " + sessionId;
-                    ConversationResponse response = orchestrator.handle(
-                            new ConversationRequest(sessionId, tenantId, msg, Map.of("turn", t))).block();
+                    ConversationResponse response = withTenant(tenantId, orchestrator.handle(
+                            new ConversationRequest(sessionId, tenantId, msg, Map.of("turn", t)))).block();
 
                     assertNotNull(response);
                     assertTrue(response.success());
@@ -94,7 +96,8 @@ class ParallelSessionIsolationTest {
 
         for (int i = 0; i < threadCount; i++) {
             String sessionId = "session-" + i;
-            MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
+            String tenantId = "tenant-" + i;
+            MemorySnapshot snapshot = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
             assertNotNull(snapshot);
 
             assertEquals(sessionId, snapshot.sessionContext().sessionId());
@@ -107,5 +110,11 @@ class ParallelSessionIsolationTest {
                 assertFalse(turn.content().contains("session-" + ((i + 1) % threadCount)));
             }
         }
+    }
+
+    private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

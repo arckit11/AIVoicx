@@ -12,6 +12,8 @@ import com.vnova.core.memory.strategy.SlidingWindowStrategy;
 import com.vnova.core.validation.RequestValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import reactor.core.publisher.Mono;
 
 import java.util.HashMap;
@@ -49,17 +51,21 @@ class MemoryMutabilityIntegrationTest {
 
         // Turn 1: Set a preference
         mockAi.setNextContextUpdates(Map.of("pref", "fast"));
-        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Set pref to fast", Map.of())).block();
+        withTenant(tenantId,
+                orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Set pref to fast", Map.of())))
+                .block();
 
-        MemorySnapshot snap1 = memoryService.loadSnapshot(sessionId).block();
+        MemorySnapshot snap1 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
         assertNotNull(snap1);
         assertEquals("fast", snap1.contextMetadata().get("pref"));
 
         // Turn 2: Update the preference
         mockAi.setNextContextUpdates(Map.of("pref", "secure"));
-        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Change pref to secure", Map.of())).block();
+        withTenant(tenantId,
+                orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Change pref to secure", Map.of())))
+                .block();
 
-        MemorySnapshot snap2 = memoryService.loadSnapshot(sessionId).block();
+        MemorySnapshot snap2 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
         assertNotNull(snap2);
         assertEquals("secure", snap2.contextMetadata().get("pref"));
 
@@ -67,17 +73,24 @@ class MemoryMutabilityIntegrationTest {
         Map<String, Object> updates = new HashMap<>();
         updates.put("pref", null);
         mockAi.setNextContextUpdates(updates);
-        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Delete pref", Map.of())).block();
+        withTenant(tenantId, orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Delete pref", Map.of())))
+                .block();
 
-        MemorySnapshot snap3 = memoryService.loadSnapshot(sessionId).block();
+        MemorySnapshot snap3 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
         assertNotNull(snap3);
         assertFalse(snap3.contextMetadata().containsKey("pref"), "Key 'pref' should have been removed");
 
         // Turn 4: Clear all context
-        memoryService.clearContext(sessionId).block();
-        MemorySnapshot snap4 = memoryService.loadSnapshot(sessionId).block();
+        withTenant(tenantId, memoryService.clearContext(sessionId)).block();
+        MemorySnapshot snap4 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
         assertNotNull(snap4);
         assertTrue(snap4.contextMetadata().isEmpty(), "Context should be completely empty after clear");
+    }
+
+    private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 
     private static class MockAiClient implements AiClient {
