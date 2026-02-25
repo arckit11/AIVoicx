@@ -12,6 +12,7 @@ import com.vnova.core.memory.strategy.SlidingWindowStrategy;
 import com.vnova.core.validation.RequestValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
 
 import java.util.HashMap;
 import java.util.List;
@@ -19,12 +20,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Verifies that session memory state can evolve across turns:
- * 1. Set a value
- * 2. Update a value
- * 3. Delete a value (via null)
- */
 class MemoryMutabilityIntegrationTest {
 
     private ConversationOrchestrator orchestrator;
@@ -44,7 +39,7 @@ class MemoryMutabilityIntegrationTest {
 
         mockAi = new MockAiClient();
         orchestrator = new ConversationOrchestrator(
-                memoryService, mockAi, req -> null, new RequestValidator());
+                memoryService, mockAi, req -> Mono.empty(), new RequestValidator());
     }
 
     @Test
@@ -54,30 +49,34 @@ class MemoryMutabilityIntegrationTest {
 
         // Turn 1: Set a preference
         mockAi.setNextContextUpdates(Map.of("pref", "fast"));
-        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Set pref to fast", Map.of()));
+        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Set pref to fast", Map.of())).block();
 
-        MemorySnapshot snap1 = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snap1 = memoryService.loadSnapshot(sessionId).block();
+        assertNotNull(snap1);
         assertEquals("fast", snap1.contextMetadata().get("pref"));
 
         // Turn 2: Update the preference
         mockAi.setNextContextUpdates(Map.of("pref", "secure"));
-        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Change pref to secure", Map.of()));
+        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Change pref to secure", Map.of())).block();
 
-        MemorySnapshot snap2 = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snap2 = memoryService.loadSnapshot(sessionId).block();
+        assertNotNull(snap2);
         assertEquals("secure", snap2.contextMetadata().get("pref"));
 
         // Turn 3: Delete the preference (explicitly pass null)
         Map<String, Object> updates = new HashMap<>();
         updates.put("pref", null);
         mockAi.setNextContextUpdates(updates);
-        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Delete pref", Map.of()));
+        orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Delete pref", Map.of())).block();
 
-        MemorySnapshot snap3 = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snap3 = memoryService.loadSnapshot(sessionId).block();
+        assertNotNull(snap3);
         assertFalse(snap3.contextMetadata().containsKey("pref"), "Key 'pref' should have been removed");
 
         // Turn 4: Clear all context
-        memoryService.clearContext(sessionId);
-        MemorySnapshot snap4 = memoryService.loadSnapshot(sessionId);
+        memoryService.clearContext(sessionId).block();
+        MemorySnapshot snap4 = memoryService.loadSnapshot(sessionId).block();
+        assertNotNull(snap4);
         assertTrue(snap4.contextMetadata().isEmpty(), "Context should be completely empty after clear");
     }
 
@@ -89,14 +88,14 @@ class MemoryMutabilityIntegrationTest {
         }
 
         @Override
-        public AiResponse reason(ConversationRequest request, MemorySnapshot memory) {
-            return new AiResponse(
+        public Mono<AiResponse> reason(ConversationRequest request, MemorySnapshot memory) {
+            return Mono.just(new AiResponse(
                     "OK",
                     null,
                     Map.of(),
                     nextUpdates,
                     List.of(),
-                    1.0);
+                    1.0));
         }
     }
 }

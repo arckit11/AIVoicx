@@ -15,6 +15,7 @@ import com.vnova.core.memory.strategy.SlidingWindowStrategy;
 import com.vnova.core.validation.RequestValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
@@ -23,10 +24,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Integration test simulating a sequential multi-turn conversation.
- * Verifies that product IDs and execution results are preserved across requests
- * through the memory feedback loop.
- *
- * Uses real in-memory services; only AiClient and ExecutionClient are stubbed.
  */
 class MultiTurnIntegrationTest {
 
@@ -48,43 +45,40 @@ class MultiTurnIntegrationTest {
                 memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
                                 assembler, strategy, maxTurns);
 
-                // Stub AiClient: returns SEARCH_PRODUCT on "Find shoes", ADD_TO_CART on "Add to
-                // cart"
                 AiClient aiClient = (request, memory) -> {
                         lastMemorySeenByAi = memory;
 
                         if (request.userMessage().contains("shoes")) {
-                                return new AiResponse(
+                                return Mono.just(new AiResponse(
                                                 "I found some shoes for you!",
                                                 ActionType.SEARCH_PRODUCT,
                                                 Map.of("query", "shoes"),
                                                 Map.of(),
                                                 List.of("Would you like to add any to your cart?"),
-                                                0.95);
+                                                0.95));
                         } else {
-                                return new AiResponse(
+                                return Mono.just(new AiResponse(
                                                 "Added to your cart!",
                                                 ActionType.ADD_TO_CART,
-                                                Map.of("productId", "shoe-42"),
+                                                ActionType.SEARCH_PRODUCT != null ? Map.of("productId", "shoe-42")
+                                                                : Map.of(),
                                                 Map.of(),
                                                 List.of(),
-                                                0.90);
+                                                0.90));
                         }
                 };
 
-                // Stub ExecutionClient: returns product data for SEARCH_PRODUCT, confirmation
-                // for ADD_TO_CART
                 ExecutionClient executionClient = (execReq) -> {
                         if (execReq.actionType() == ActionType.SEARCH_PRODUCT) {
-                                return ExecutionResponse.success("Found products", Map.of(
+                                return Mono.just(ExecutionResponse.success("Found products", Map.of(
                                                 "currentProductId", "shoe-42",
-                                                "resultCount", 5));
+                                                "resultCount", 5)));
                         } else if (execReq.actionType() == ActionType.ADD_TO_CART) {
-                                return ExecutionResponse.success("Added to cart", Map.of(
+                                return Mono.just(ExecutionResponse.success("Added to cart", Map.of(
                                                 "cartItemId", "cart-item-1",
-                                                "productId", "shoe-42"));
+                                                "productId", "shoe-42")));
                         }
-                        return ExecutionResponse.failure("Unknown action");
+                        return Mono.just(ExecutionResponse.failure("Unknown action"));
                 };
 
                 orchestrator = new ConversationOrchestrator(
@@ -99,14 +93,16 @@ class MultiTurnIntegrationTest {
                 ConversationRequest turn1 = new ConversationRequest(
                                 sessionId, "tenant-1", "Find shoes", Map.of());
 
-                ConversationResponse response1 = orchestrator.handle(turn1);
+                ConversationResponse response1 = orchestrator.handle(turn1).block();
 
+                assertNotNull(response1);
                 assertTrue(response1.success(), "Turn 1 should succeed");
                 assertTrue(response1.assistantMessage().contains("shoes"),
                                 "Turn 1 response should mention shoes");
 
                 // Verify execution result was fed back into memory
-                MemorySnapshot snapshotAfterTurn1 = memoryService.loadSnapshot(sessionId);
+                MemorySnapshot snapshotAfterTurn1 = memoryService.loadSnapshot(sessionId).block();
+                assertNotNull(snapshotAfterTurn1);
                 assertEquals("shoe-42", snapshotAfterTurn1.contextMetadata().get("currentProductId"),
                                 "Product ID from execution should be in context after Turn 1");
                 assertEquals(5, snapshotAfterTurn1.contextMetadata().get("resultCount"),
@@ -116,8 +112,9 @@ class MultiTurnIntegrationTest {
                 ConversationRequest turn2 = new ConversationRequest(
                                 sessionId, "tenant-1", "Add to cart", Map.of());
 
-                ConversationResponse response2 = orchestrator.handle(turn2);
+                ConversationResponse response2 = orchestrator.handle(turn2).block();
 
+                assertNotNull(response2);
                 assertTrue(response2.success(), "Turn 2 should succeed");
                 assertTrue(response2.assistantMessage().contains("cart"),
                                 "Turn 2 response should mention cart");
@@ -138,15 +135,16 @@ class MultiTurnIntegrationTest {
 
                 // Turn 1
                 orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-acme", "Find shoes", Map.of()));
+                                sessionId, "tenant-acme", "Find shoes", Map.of())).block();
 
                 // Turn 2
                 orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-acme", "Add to cart", Map.of()));
+                                sessionId, "tenant-acme", "Add to cart", Map.of())).block();
 
                 // Verify session context accumulated correctly
-                MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+                MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
 
+                assertNotNull(snapshot);
                 assertNotNull(snapshot.sessionContext(), "Session context should be populated");
                 assertEquals(sessionId, snapshot.sessionContext().sessionId());
                 assertEquals("tenant-acme", snapshot.sessionContext().tenantId());
@@ -158,17 +156,18 @@ class MultiTurnIntegrationTest {
         void shouldPreserveEarlierContextWhenNewExecutionAddsMore() {
                 String sessionId = "multi-turn-session-3";
 
-                // Turn 1: "Find shoes" → executionClient adds currentProductId + resultCount
+                // Turn 1: "Find shoes"
                 orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-1", "Find shoes", Map.of()));
+                                sessionId, "tenant-1", "Find shoes", Map.of())).block();
 
-                // Turn 2: "Add to cart" → executionClient adds cartItemId + productId
+                // Turn 2: "Add to cart"
                 orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-1", "Add to cart", Map.of()));
+                                sessionId, "tenant-1", "Add to cart", Map.of())).block();
 
                 // Both execution results should be merged in context
-                MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+                MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
 
+                assertNotNull(snapshot);
                 assertEquals("shoe-42", snapshot.contextMetadata().get("currentProductId"),
                                 "Product ID from Turn 1 should still be present");
                 assertEquals("cart-item-1", snapshot.contextMetadata().get("cartItemId"),

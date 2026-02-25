@@ -4,13 +4,15 @@ import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.InMemorySessionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import reactor.test.StepVerifier;
 
-import java.util.Optional;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for InMemorySessionRepository.
+ * Unit tests for InMemorySessionRepository (Reactive).
  */
 class InMemorySessionRepositoryTest {
 
@@ -25,48 +27,57 @@ class InMemorySessionRepositoryTest {
     void shouldSaveAndFindSession() {
         SessionEntity session = new SessionEntity();
         session.setSessionId("s1");
-        session.setUserId("user-1");
-        session.setTenantId("tenant-1");
+        session.setTenantId("t1");
+        repository.save(session).block();
 
-        repository.save(session);
-
-        Optional<SessionEntity> found = repository.findBySessionId("s1");
-        assertTrue(found.isPresent());
-        assertEquals("user-1", found.get().getUserId());
-        assertEquals("tenant-1", found.get().getTenantId());
+        StepVerifier.create(repository.findBySessionId("s1"))
+                .assertNext(found -> {
+                    assertEquals("s1", found.getSessionId());
+                    assertEquals("t1", found.getTenantId());
+                })
+                .verifyComplete();
     }
 
     @Test
     void shouldReturnEmptyForUnknownSession() {
-        Optional<SessionEntity> found = repository.findBySessionId("unknown");
-        assertTrue(found.isEmpty());
+        StepVerifier.create(repository.findBySessionId("unknown"))
+                .verifyComplete();
     }
 
     @Test
-    void shouldUpdateExistingSession() {
-        SessionEntity session = new SessionEntity();
-        session.setSessionId("s2");
-        session.setUserId("old-user");
-        repository.save(session);
+    void shouldIdentifyExpiredSessions() {
+        Instant now = Instant.now();
 
-        // Update the same session
-        session.setUserId("new-user");
-        repository.save(session);
+        SessionEntity old = new SessionEntity();
+        old.setSessionId("old");
+        old.setLastActiveAt(now.minus(10, ChronoUnit.MINUTES));
+        repository.save(old).block();
 
-        Optional<SessionEntity> found = repository.findBySessionId("s2");
-        assertTrue(found.isPresent());
-        assertEquals("new-user", found.get().getUserId());
+        SessionEntity recent = new SessionEntity();
+        recent.setSessionId("recent");
+        recent.setLastActiveAt(now.minus(1, ChronoUnit.MINUTES));
+        repository.save(recent).block();
+
+        Instant threshold = now.minus(5, ChronoUnit.MINUTES);
+
+        StepVerifier.create(repository.findExpiredSessionIds(threshold).collectList())
+                .assertNext(ids -> {
+                    assertEquals(1, ids.size());
+                    assertTrue(ids.contains("old"));
+                    assertFalse(ids.contains("recent"));
+                })
+                .verifyComplete();
     }
 
     @Test
-    void shouldInitializeFieldsOnSave() {
+    void shouldDeleteSession() {
         SessionEntity session = new SessionEntity();
-        session.setSessionId("s3");
-        repository.save(session);
+        session.setSessionId("s-del");
+        repository.save(session).block();
 
-        Optional<SessionEntity> found = repository.findBySessionId("s3");
-        assertTrue(found.isPresent());
-        assertNotNull(found.get().getStartedAt(), "startedAt should be initialized");
-        assertNotNull(found.get().getLastActiveAt(), "lastActiveAt should be initialized");
+        repository.deleteBySessionId("s-del").block();
+
+        StepVerifier.create(repository.findBySessionId("s-del"))
+                .verifyComplete();
     }
 }

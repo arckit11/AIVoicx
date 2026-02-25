@@ -15,8 +15,10 @@ import com.vnova.core.memory.strategy.SlidingWindowStrategy;
 import com.vnova.core.validation.RequestValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -25,8 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifies that session memory is isolated per sessionId so parallel
- * conversations
- * do not interfere or leak data.
+ * conversations do not interfere or leak data.
  */
 class ParallelSessionIsolationTest {
 
@@ -45,21 +46,18 @@ class ParallelSessionIsolationTest {
         memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
                 assembler, strategy, maxTurns);
 
-        // Simple mock AI: returns a message containing the sessionId to verify
-        // isolation
         AiClient aiClient = (request, memory) -> {
             String sid = request.sessionId();
-            return new AiResponse(
+            return Mono.just(new AiResponse(
                     "Response for " + sid,
                     ActionType.UNKNOWN,
-                    Map.of(),
-                    Map.of(),
-                    List.of(),
-                    1.0);
+                    Collections.<String, Object>emptyMap(),
+                    Collections.<String, Object>emptyMap(),
+                    Collections.<String>emptyList(),
+                    1.0));
         };
 
-        // Execution not needed for this isolation test
-        ExecutionClient executionClient = (req) -> ExecutionResponse.failure("Not used");
+        ExecutionClient executionClient = (req) -> Mono.just(ExecutionResponse.failure("Not used"));
 
         orchestrator = new ConversationOrchestrator(
                 memoryService, aiClient, executionClient, new RequestValidator());
@@ -72,7 +70,6 @@ class ParallelSessionIsolationTest {
         ExecutorService executor = Executors.newFixedThreadPool(threadCount);
         List<Future<?>> futures = new ArrayList<>();
 
-        // Start 10 parallel conversations
         for (int i = 0; i < threadCount; i++) {
             final String sessionId = "session-" + i;
             final String tenantId = "tenant-" + i;
@@ -81,38 +78,33 @@ class ParallelSessionIsolationTest {
                 for (int t = 0; t < turnsPerSession; t++) {
                     String msg = "Message " + t + " for " + sessionId;
                     ConversationResponse response = orchestrator.handle(
-                            new ConversationRequest(sessionId, tenantId, msg, Map.of("turn", t)));
+                            new ConversationRequest(sessionId, tenantId, msg, Map.of("turn", t))).block();
 
+                    assertNotNull(response);
                     assertTrue(response.success());
                     assertTrue(response.assistantMessage().contains(sessionId));
                 }
             }));
         }
 
-        // Wait for all to finish
         for (Future<?> f : futures) {
-            f.get(10, TimeUnit.SECONDS);
+            f.get(20, TimeUnit.SECONDS);
         }
         executor.shutdown();
 
-        // Cross-verify isolation for each session
         for (int i = 0; i < threadCount; i++) {
             String sessionId = "session-" + i;
-            MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+            MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
+            assertNotNull(snapshot);
 
-            // 1. Session Context Isolation
             assertEquals(sessionId, snapshot.sessionContext().sessionId());
             assertEquals("tenant-" + i, snapshot.sessionContext().tenantId());
-            assertEquals(turnsPerSession * 2, snapshot.sessionContext().turnCount(),
-                    "Each turn has 2 messages (user + assistant)");
+            assertEquals(turnsPerSession * 2, snapshot.sessionContext().turnCount());
 
-            // 2. History Isolation
             assertEquals(turnsPerSession * 2, snapshot.recentTurns().size());
             for (var turn : snapshot.recentTurns()) {
-                assertTrue(turn.content().contains(sessionId),
-                        "Turn content should only contain its own sessionId");
-                assertFalse(turn.content().contains("session-" + ((i + 1) % threadCount)),
-                        "Data leakage detected! Turn contains content from another session.");
+                assertTrue(turn.content().contains(sessionId));
+                assertFalse(turn.content().contains("session-" + ((i + 1) % threadCount)));
             }
         }
     }

@@ -1,19 +1,22 @@
 package com.vnova.core.memory.repository;
 
 import com.vnova.core.memory.entity.SessionEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.r2dbc.repository.Query;
+import org.springframework.data.r2dbc.repository.R2dbcRepository;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
-import java.util.Optional;
+import java.time.Instant;
 
 @Repository
-public interface SessionRepository extends JpaRepository<SessionEntity, String> {
+public interface SessionRepository extends R2dbcRepository<SessionEntity, String> {
 
-    Optional<SessionEntity> findBySessionId(String sessionId);
+    Mono<SessionEntity> findBySessionId(String sessionId);
 
-    @org.springframework.data.jpa.repository.Query("SELECT s.sessionId FROM SessionEntity s WHERE s.lastActiveAt < :threshold")
-    java.util.Collection<String> findExpiredSessionIds(
-            @org.springframework.data.repository.query.Param("threshold") java.time.Instant threshold);
+    @Query("SELECT s.session_id FROM sessions s WHERE s.last_active_at < :threshold")
+    Flux<String> findExpiredSessionIds(@Param("threshold") Instant threshold);
 
-    void deleteBySessionId(String sessionId);
+    Mono<Void> deleteBySessionId(String sessionId);
 }
