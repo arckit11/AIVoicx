@@ -5,6 +5,7 @@ import com.vnova.contracts.conversation.ConversationResponse;
 import com.vnova.core.application.ConversationOrchestrator;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/v1/conversation")
@@ -17,8 +18,9 @@ public class ConversationController {
     }
 
     @PostMapping
-    public ResponseEntity<ConversationResponse> converse(@RequestBody ConversationRequest request) {
-        ConversationResponse response = orchestrator.handle(request);
-        return ResponseEntity.ok(response);
+    public Mono<ResponseEntity<ConversationResponse>> converse(@RequestBody ConversationRequest request) {
+        return orchestrator.handle(request)
+                .map(ResponseEntity::ok)
+                .defaultIfEmpty(ResponseEntity.notFound().build());
     }
 }
