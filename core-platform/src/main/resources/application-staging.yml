@@ -1,0 +1,32 @@
+﻿# =============================================================================
+# vNova Core Platform ΓÇö STAGING Profile
+# =============================================================================
+# Pre-production environment overrides.
+# Activate with: SPRING_PROFILES_ACTIVE=staging
+# =============================================================================
+
+vnova:
+  platform:
+    environment: staging
+    tenant-mode: true
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+  security:
+    # MUST be injected via environment variable: STAGING_JWT_SECRET
+    jwt-secret: ${STAGING_JWT_SECRET}
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    com.vnova: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+  structured:
+    format:
+      console: ecs
+      file: ecs

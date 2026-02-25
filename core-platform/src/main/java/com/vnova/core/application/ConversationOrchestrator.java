@@ -22,9 +22,9 @@ public class ConversationOrchestrator {
     private final RequestValidator requestValidator;
 
     public ConversationOrchestrator(MemoryService memoryService,
-                                    AiClient aiClient,
-                                    ExecutionClient executionClient,
-                                    RequestValidator requestValidator) {
+            AiClient aiClient,
+            ExecutionClient executionClient,
+            RequestValidator requestValidator) {
         this.memoryService = memoryService;
         this.aiClient = aiClient;
         this.executionClient = executionClient;
@@ -41,6 +41,11 @@ public class ConversationOrchestrator {
         // 3. Call AI
         AiResponse aiResponse = aiClient.reason(request, memory);
 
+        // 3b. Feed AI-driven context updates back into memory
+        if (aiResponse.contextUpdates() != null && !aiResponse.contextUpdates().isEmpty()) {
+            memoryService.updateContext(request.sessionId(), aiResponse.contextUpdates());
+        }
+
         // 4. Execute action (if any)
         ExecutionResponse execResult = null;
         if (aiResponse.actionType() != null
@@ -48,17 +53,21 @@ public class ConversationOrchestrator {
             ExecutionRequest execReq = new ExecutionRequest(
                     request.sessionId(), aiResponse.actionType(), aiResponse.actionPayload());
             execResult = executionClient.execute(execReq);
+
+            // 4b. Feed execution results back into memory context
+            if (execResult != null && execResult.success() && execResult.data() != null) {
+                memoryService.updateContext(request.sessionId(), execResult.data());
+            }
         }
 
         // 5. Persist turn
-        memoryService.saveTurn(request.sessionId(), request.userMessage(), aiResponse.message());
+        memoryService.saveTurn(request.sessionId(), request.userMessage(), aiResponse.message(), request.tenantId());
 
         // 6. Build response
         return ConversationResponse.success(
                 request.sessionId(),
                 aiResponse.message(),
                 aiResponse.actionType(),
-                execResult != null ? execResult.data() : aiResponse.actionPayload()
-        );
+                execResult != null ? execResult.data() : aiResponse.actionPayload());
     }
 }

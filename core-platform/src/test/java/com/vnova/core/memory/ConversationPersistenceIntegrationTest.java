@@ -1,0 +1,87 @@
+package com.vnova.core.memory;
+
+import com.vnova.contracts.memory.MemorySnapshot;
+import com.vnova.core.memory.entity.ConversationTurnEntity;
+import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.repository.ConversationRepository;
+import com.vnova.core.memory.repository.SessionRepository;
+import com.vnova.core.memory.service.MemoryService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:persistence_test;DB_CLOSE_DELAY=-1")
+@Transactional
+class ConversationPersistenceIntegrationTest {
+
+    @Autowired
+    private MemoryService memoryService;
+
+    @MockBean
+    private AiClient aiClient;
+
+    @MockBean
+    private ExecutionClient executionClient;
+
+    @MockBean
+    private RequestValidator requestValidator;
+
+    @Autowired
+    private ConversationRepository conversationRepository;
+
+    @Autowired
+    private SessionRepository sessionRepository;
+
+    @Test
+    void shouldPersistAndOrderTurnsCorrectly() {
+        // 1. Create a session
+        String sessionId = UUID.randomUUID().toString();
+        SessionEntity session = new SessionEntity();
+        session.setSessionId(sessionId);
+        session.setTenantId("t1");
+        session.setUserId("u1");
+        sessionRepository.save(session);
+
+        // 2. Save multiple turns
+        memoryService.saveTurn(sessionId, "User 1", "Asst 1");
+        memoryService.saveTurn(sessionId, "User 2", "Asst 2");
+
+        // 3. Verify in repository
+        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
+        assertEquals(4, turns.size(), "Should have 4 turns total");
+
+        assertEquals(1, turns.get(0).getTurnNumber());
+        assertEquals("User 1", turns.get(0).getContent());
+
+        assertEquals(2, turns.get(1).getTurnNumber());
+        assertEquals("Asst 1", turns.get(1).getContent());
+
+        assertEquals(3, turns.get(2).getTurnNumber());
+        assertEquals("User 2", turns.get(2).getContent());
+
+        assertEquals(4, turns.get(3).getTurnNumber());
+        assertEquals("Asst 2", turns.get(3).getContent());
+
+        // 4. Load snapshot and verify history
+        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+        assertNotNull(snapshot);
+        assertEquals(4, snapshot.recentTurns().size());
+        assertEquals("User 1", snapshot.recentTurns().get(0).content());
+        assertEquals("Asst 2", snapshot.recentTurns().get(3).content());
+    }
+}
