@@ -8,6 +8,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Duration;
@@ -24,8 +28,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Covers: Isolation, Mutability, and Auto-Cleanup in a single multi-session
  * lifecycle.
  */
+import org.springframework.test.context.TestPropertySource;
+
 @SpringBootTest
-@ActiveProfiles("local")
+@ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:feature_test;DB_CLOSE_DELAY=-1")
 public class SessionMemoryFeatureTest {
 
     @Autowired
@@ -36,6 +43,15 @@ public class SessionMemoryFeatureTest {
 
     @Autowired
     private SessionProperties sessionProperties;
+
+    @MockBean
+    private AiClient aiClient;
+
+    @MockBean
+    private ExecutionClient executionClient;
+
+    @MockBean
+    private RequestValidator requestValidator;
 
     @Test
     @DisplayName("Verify full Session Memory lifecycle: Isolation -> Mutability -> Selective Cleanup")

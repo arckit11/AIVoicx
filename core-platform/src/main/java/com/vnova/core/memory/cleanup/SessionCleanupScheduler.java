@@ -36,7 +36,7 @@ public class SessionCleanupScheduler {
      * Periodically cleanup expired sessions.
      * Rate is configurable via vnova.session.cleanup-rate (default 5m).
      */
-    @Scheduled(fixedRateString = "${vnova.session.cleanup-rate:PT5M}")
+    @Scheduled(fixedRateString = "${vnova.session.cleanup-rate:PT5M}", initialDelayString = "${vnova.session.cleanup-initial-delay:PT10S}")
     @Transactional
     public void cleanup() {
         log.debug("Starting background session cleanup...");

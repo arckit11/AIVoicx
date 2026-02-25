@@ -3,96 +3,59 @@ package com.vnova.core.bootstrap;
 import com.vnova.core.bootstrap.properties.DatabaseProperties;
 import com.vnova.core.bootstrap.properties.SecurityProperties;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.BeanCreationException;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration;
-import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.ApplicationListener;
-import org.springframework.context.annotation.Bean;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Regression protection for secret configuration safety.
- * Proves that missing secrets cause a hard failure BEFORE
- * ApplicationReadyEvent.
+ * Proves that missing secrets cause a hard failure during startup.
  */
 class SecretFailFastIntegrationTest {
 
     @Configuration
-    @EnableAutoConfiguration(exclude = {
-            DataSourceAutoConfiguration.class,
-            HibernateJpaAutoConfiguration.class,
-            DataSourceTransactionManagerAutoConfiguration.class
-    })
     @EnableConfigurationProperties({ SecurityProperties.class, DatabaseProperties.class })
     static class TestConfig {
-        @Bean
-        public ReadinessTracker readinessTracker() {
-            return new ReadinessTracker();
-        }
     }
 
-    static class ReadinessTracker implements ApplicationListener<ApplicationReadyEvent> {
-        private final AtomicBoolean ready = new AtomicBoolean(false);
-
-        @Override
-        public void onApplicationEvent(ApplicationReadyEvent event) {
-            ready.set(true);
-        }
-
-        public boolean isReady() {
-            return ready.get();
-        }
-    }
+    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+            .withUserConfiguration(TestConfig.class);
 
     @Test
-    void missingJwtSecret_preventsStartupAndEvent() {
-        var builder = new SpringApplicationBuilder(TestConfig.class)
-                .properties(
-                        "spring.profiles.active=test",
+    void missingJwtSecret_preventsStartup() {
+        contextRunner
+                .withPropertyValues(
                         "vnova.platform.environment=local",
                         "vnova.platform.tenant-mode=false",
-                        "vnova.platform.max-session-timeout=60",
-                        "spring.datasource.password=test-pass"
+                        "vnova.platform.max-session-timeout=60"
                 // vnova.security.jwt-secret is missing
-                );
-
-        BeanCreationException ex = assertThrows(BeanCreationException.class,
-                () -> builder.run(),
-                "Application must fail to start when vnova.security.jwt-secret is missing");
-
-        String message = collectExceptionChain(ex);
-        assertTrue(message.contains("vnova.security.jwt-secret must be provided"),
-                "Error message missing expected validation failure: " + message);
+                )
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .hasStackTraceContaining("vnova.security.jwt-secret must be provided");
+                });
     }
 
     @Test
     void missingDbPassword_preventsStartup() {
-        var builder = new SpringApplicationBuilder(TestConfig.class)
-                .properties(
-                        "spring.profiles.active=test",
+        contextRunner
+                .withPropertyValues(
                         "vnova.platform.environment=local",
                         "vnova.platform.tenant-mode=false",
                         "vnova.platform.max-session-timeout=60",
                         "vnova.security.jwt-secret=secret123"
                 // spring.datasource.password is missing
-                );
-
-        BeanCreationException ex = assertThrows(BeanCreationException.class,
-                () -> builder.run(),
-                "Application must fail to start when spring.datasource.password is missing");
-
-        String message = collectExceptionChain(ex);
-        assertTrue(message.contains("spring.datasource.password must not be blank"),
-                "Error message missing expected validation failure: " + message);
+                )
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .hasStackTraceContaining("spring.datasource.password must not be blank");
+                });
     }
 
     @Test
@@ -110,14 +73,5 @@ class SecretFailFastIntegrationTest {
         dbProps.setPassword("p4ssw0rd!");
         assertFalse(dbProps.toString().contains("p4ssw0rd"), "DB password leaked in toString()");
         assertTrue(dbProps.toString().contains("******"), "DB password not masked in toString()");
-    }
-
-    private String collectExceptionChain(Throwable t) {
-        StringBuilder sb = new StringBuilder();
-        while (t != null) {
-            sb.append(t.getMessage()).append(" | ");
-            t = t.getCause();
-        }
-        return sb.toString();
     }
 }

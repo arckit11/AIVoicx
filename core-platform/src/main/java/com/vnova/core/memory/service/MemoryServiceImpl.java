@@ -56,7 +56,7 @@ public class MemoryServiceImpl implements MemoryService {
 
     @Override
     public MemorySnapshot loadSnapshot(String sessionId) {
-        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId);
+        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
 
         // Enrich with session data if available
         SessionEntity session = sessionRepository.findBySessionId(sessionId).orElse(null);
@@ -81,6 +81,7 @@ public class MemoryServiceImpl implements MemoryService {
                 .orElseGet(() -> {
                     SessionEntity newSession = new SessionEntity();
                     newSession.setSessionId(sessionId);
+                    newSession.setTenantId("default-tenant"); // Fallback for legacy calls
                     return newSession;
                 });
         if (tenantId != null) {
@@ -89,20 +90,26 @@ public class MemoryServiceImpl implements MemoryService {
         session.setLastActiveAt(java.time.Instant.now());
         sessionRepository.save(session);
 
-        // 2. Save conversation turns
+        // 2. Calculate the next turn number
+        int nextTurn = conversationRepository.findMaxTurnNumberBySessionId(sessionId)
+                .orElse(0) + 1;
+
+        // 3. Save conversation turns with sequential turn numbers
         ConversationTurnEntity userTurn = new ConversationTurnEntity();
         userTurn.setSessionId(sessionId);
         userTurn.setRole("user");
         userTurn.setContent(userMessage);
+        userTurn.setTurnNumber(nextTurn);
         conversationRepository.save(userTurn);
 
         ConversationTurnEntity assistantTurn = new ConversationTurnEntity();
         assistantTurn.setSessionId(sessionId);
         assistantTurn.setRole("assistant");
         assistantTurn.setContent(assistantMessage);
+        assistantTurn.setTurnNumber(nextTurn + 1);
         conversationRepository.save(assistantTurn);
 
-        // 3. Persist a snapshot — carry forward existing context
+        // 4. Persist a snapshot — carry forward existing context
         Map<String, Object> existingContext = loadPersistedContext(sessionId);
         MemorySnapshotEntity snapshotEntity = new MemorySnapshotEntity();
         snapshotEntity.setSessionId(sessionId);
