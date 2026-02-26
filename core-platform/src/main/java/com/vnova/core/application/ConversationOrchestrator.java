@@ -46,6 +46,14 @@ public class ConversationOrchestrator {
             memoryService.updateContext(request.sessionId(), aiResponse.contextUpdates());
         }
 
+        // 3c. Update long-term user memory if requested by AI
+        if (aiResponse.userContextUpdates() != null && !aiResponse.userContextUpdates().isEmpty()) {
+            // userId is available in the memory snapshot's session context
+            if (memory.sessionContext() != null && memory.sessionContext().userId() != null) {
+                memoryService.updateUserMemory(memory.sessionContext().userId(), aiResponse.userContextUpdates());
+            }
+        }
+
         // 4. Execute action (if any)
         ExecutionResponse execResult = null;
         if (aiResponse.actionType() != null

@@ -5,6 +5,7 @@ import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
 import com.vnova.core.memory.repository.MemoryRepository;
 import com.vnova.core.memory.repository.SessionRepository;
+import com.vnova.core.memory.repository.UserMemoryRepository;
 import com.vnova.core.memory.strategy.ContextTruncationStrategy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ class MemoryServiceImplTest {
     private InMemoryConversationRepository conversationRepository;
     private SessionRepository sessionRepository;
     private MemoryRepository memoryRepository;
+    private UserMemoryRepository userMemoryRepository;
     private MemoryAssembler memoryAssembler;
     private ContextTruncationStrategy truncationStrategy;
 
@@ -35,6 +37,7 @@ class MemoryServiceImplTest {
         conversationRepository = new InMemoryConversationRepository();
         sessionRepository = mock(SessionRepository.class);
         memoryRepository = mock(MemoryRepository.class);
+        userMemoryRepository = mock(UserMemoryRepository.class);
         memoryAssembler = mock(MemoryAssembler.class);
         truncationStrategy = mock(ContextTruncationStrategy.class);
 
@@ -42,6 +45,7 @@ class MemoryServiceImplTest {
                 conversationRepository,
                 sessionRepository,
                 memoryRepository,
+                userMemoryRepository,
                 memoryAssembler,
                 truncationStrategy,
                 10);
@@ -115,7 +119,7 @@ class MemoryServiceImplTest {
 
         // Mock assembler (4-arg version)
         MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
-        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
+        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap(), anyMap())).thenReturn(mockSnapshot);
 
         // Mock truncation strategy
         when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
@@ -127,7 +131,7 @@ class MemoryServiceImplTest {
         assertEquals(mockSnapshot, result);
         verify(memoryAssembler).assemble(eq(sessionId), argThat(list -> list.size() == 2 &&
                 list.get(0).getTurnNumber() == 1 &&
-                list.get(1).getTurnNumber() == 2), any(), anyMap());
+                list.get(1).getTurnNumber() == 2), any(), anyMap(), anyMap());
     }
 
     @Test
@@ -135,7 +139,7 @@ class MemoryServiceImplTest {
         String sessionId = "empty-session";
         MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
         when(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(anyString())).thenReturn(Optional.empty());
-        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
+        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap(), anyMap())).thenReturn(mockSnapshot);
         when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
 
         MemorySnapshot result = memoryService.loadSnapshot(sessionId);
@@ -168,7 +172,7 @@ class MemoryServiceImplTest {
 
         when(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(anyString())).thenReturn(Optional.empty());
         MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
-        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
+        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap(), anyMap())).thenReturn(mockSnapshot);
         when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
 
         // Act
@@ -177,6 +181,7 @@ class MemoryServiceImplTest {
         // Assert: Verify assembler received list ordered by time (tEarlier then tLater)
         verify(memoryAssembler).assemble(eq(sessionId), argThat(list -> list.size() == 2 &&
                 list.get(0).getContent().equals("Earlier context") &&
-                list.get(1).getContent().equals("Later context, but saved with high turn number")), any(), anyMap());
+                list.get(1).getContent().equals("Later context, but saved with high turn number")), any(), anyMap(),
+                anyMap());
     }
 }

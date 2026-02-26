@@ -40,6 +40,17 @@ public interface MemoryService {
     }
 
     /**
+     * Merge updates into the persistent user-level memory context.
+     * Overwrites existing keys; null values remove keys.
+     */
+    void updateUserMemory(String userId, Map<String, Object> contextUpdates);
+
+    /**
+     * Completely purges all long-term user-level memory for the given user.
+     */
+    void clearUserMemory(String userId);
+
+    /**
      * Completely purges all data related to a session (session metadata, snapshots,
      * and conversation history).
      * Used for automatic cleanup of expired sessions.

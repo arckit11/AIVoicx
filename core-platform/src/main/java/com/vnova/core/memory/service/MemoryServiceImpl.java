@@ -7,9 +7,11 @@ import com.vnova.contracts.memory.MemorySnapshot;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
 import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.entity.UserMemoryEntity;
 import com.vnova.core.memory.repository.ConversationRepository;
 import com.vnova.core.memory.repository.MemoryRepository;
 import com.vnova.core.memory.repository.SessionRepository;
+import com.vnova.core.memory.repository.UserMemoryRepository;
 import com.vnova.core.memory.strategy.ContextTruncationStrategy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ public class MemoryServiceImpl implements MemoryService {
     private final ConversationRepository conversationRepository;
     private final SessionRepository sessionRepository;
     private final MemoryRepository memoryRepository;
+    private final UserMemoryRepository userMemoryRepository;
     private final MemoryAssembler memoryAssembler;
     private final ContextTruncationStrategy truncationStrategy;
     private final int maxTurns;
@@ -42,12 +45,14 @@ public class MemoryServiceImpl implements MemoryService {
     public MemoryServiceImpl(ConversationRepository conversationRepository,
             SessionRepository sessionRepository,
             MemoryRepository memoryRepository,
+            UserMemoryRepository userMemoryRepository,
             MemoryAssembler memoryAssembler,
             ContextTruncationStrategy truncationStrategy,
             @Value("${memory.maxTurns:20}") int maxTurns) {
         this.conversationRepository = conversationRepository;
         this.sessionRepository = sessionRepository;
         this.memoryRepository = memoryRepository;
+        this.userMemoryRepository = userMemoryRepository;
         this.memoryAssembler = memoryAssembler;
         this.truncationStrategy = truncationStrategy;
         this.maxTurns = maxTurns;
@@ -62,10 +67,16 @@ public class MemoryServiceImpl implements MemoryService {
         // Enrich with session data if available
         SessionEntity session = sessionRepository.findBySessionId(sessionId).orElse(null);
 
-        // Load persisted context from the latest snapshot
+        // Load persisted context from the latest snapshot (session-level)
         Map<String, Object> persistedContext = loadPersistedContext(sessionId);
 
-        MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, turns, session, persistedContext);
+        // Load persistent user-level context if userId is known
+        Map<String, Object> userMetadata = Map.of();
+        if (session != null && session.getUserId() != null) {
+            userMetadata = loadUserMetadata(session.getUserId());
+        }
+
+        MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, turns, session, persistedContext, userMetadata);
 
         return truncationStrategy.truncate(snapshot, maxTurns);
     }
@@ -119,14 +130,39 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     @Override
+    public void updateUserMemory(String userId, Map<String, Object> userUpdates) {
+        if (userUpdates == null || userUpdates.isEmpty()) {
+            return;
+        }
+
+        Map<String, Object> merged = new HashMap<>(loadUserMetadata(userId));
+        userUpdates.forEach((key, value) -> {
+            if (value == null) {
+                merged.remove(key);
+            } else {
+                merged.put(key, value);
+            }
+        });
+
+        UserMemoryEntity entity = new UserMemoryEntity();
+        entity.setUserId(userId);
+        entity.setMemoryJson(serializeContext(merged));
+        userMemoryRepository.save(entity);
+    }
+
+    @Override
+    @SuppressWarnings("null")
+    public void clearUserMemory(String userId) {
+        userMemoryRepository.deleteById(userId);
+    }
+
+    @Override
     public void updateContext(String sessionId, Map<String, Object> contextUpdates) {
         if (contextUpdates == null || contextUpdates.isEmpty()) {
             return;
         }
 
-        // Load existing context and merge updates
         Map<String, Object> merged = new HashMap<>(loadPersistedContext(sessionId));
-
         contextUpdates.forEach((key, value) -> {
             if (value == null) {
                 merged.remove(key);
@@ -135,7 +171,6 @@ public class MemoryServiceImpl implements MemoryService {
             }
         });
 
-        // Persist as a new snapshot
         persistSnapshot(sessionId, merged);
     }
 
@@ -143,6 +178,12 @@ public class MemoryServiceImpl implements MemoryService {
     public void clearContext(String sessionId) {
         // Purge all metadata context by persisting an empty map
         persistSnapshot(sessionId, Map.of());
+    }
+
+    private Map<String, Object> loadUserMetadata(String userId) {
+        return userMemoryRepository.findById(userId)
+                .map(entity -> deserializeContext(entity.getMemoryJson()))
+                .orElse(Map.of());
     }
 
     @Override
