@@ -3,6 +3,7 @@ package com.vnova.core.controller;
 import com.vnova.core.api.dto.ReadinessResponse;
 import com.vnova.core.bootstrap.BootContext;
 import com.vnova.core.bootstrap.ReadinessService;
+import com.vnova.core.version.VersionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +21,11 @@ import java.time.Instant;
 public class ReadinessController {
 
     private final ReadinessService readinessService;
+    private final VersionService versionService;
 
-    public ReadinessController(ReadinessService readinessService) {
+    public ReadinessController(ReadinessService readinessService, VersionService versionService) {
         this.readinessService = readinessService;
+        this.versionService = versionService;
     }
 
     /**
@@ -36,7 +39,7 @@ public class ReadinessController {
 
         ReadinessResponse response = new ReadinessResponse(
                 ready ? ReadinessResponse.READY : ReadinessResponse.NOT_READY,
-                "1.0.0-SNAPSHOT", // version could be parameterized if needed
+                versionService.getVersionInfo().version(),
                 Instant.now(),
                 BootContext.getBootId(),
                 ready ? null : "Platform modules not fully initialized");

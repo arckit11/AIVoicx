@@ -23,10 +23,27 @@ public class GlobalExceptionHandler {
         private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
         private static final String CORRELATION_HEADER = "X-Correlation-Id";
 
+        private static final String TENANT_CONTEXT_ERROR_CODE = "TENANT_CONTEXT_MISSING";
+        private static final String TENANT_CONTEXT_ERROR_MESSAGE = "Tenant context is required";
+
         private final EventPublisher eventPublisher;
 
         public GlobalExceptionHandler(EventPublisher eventPublisher) {
                 this.eventPublisher = eventPublisher;
+        }
+
+        @ExceptionHandler(MissingTenantContextException.class)
+        public ResponseEntity<ApiError> handleMissingTenantContext(
+                        MissingTenantContextException ex) {
+                ApiError body = new ApiError(TENANT_CONTEXT_ERROR_CODE, TENANT_CONTEXT_ERROR_MESSAGE);
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+        }
+
+        @ExceptionHandler(IllegalArgumentException.class)
+        public ResponseEntity<ApiError> handleIllegalArgument(
+                        IllegalArgumentException ex) {
+                ApiError body = new ApiError(TENANT_CONTEXT_ERROR_CODE, TENANT_CONTEXT_ERROR_MESSAGE);
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }
 
         @ExceptionHandler(SessionExpiredException.class)

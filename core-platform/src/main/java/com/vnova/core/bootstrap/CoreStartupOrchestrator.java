@@ -1,8 +1,8 @@
 package com.vnova.core.bootstrap;
 
 import com.vnova.core.bootstrap.logging.LogContext;
-import com.vnova.core.bootstrap.properties.PlatformProperties;
-import com.vnova.core.config.CorePlatformProperties;
+import com.vnova.core.version.VersionInfo;
+import com.vnova.core.version.VersionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -31,8 +31,7 @@ public class CoreStartupOrchestrator implements ApplicationRunner {
     private final CoreConfigurationModule coreConfigurationModule;
     private final IdentityModule identityModule;
     private final MemoryModule memoryModule;
-    private final CorePlatformProperties serviceProperties;
-    private final PlatformProperties platformProperties;
+    private final VersionService versionService;
 
     private final String bootInstanceId = UUID.randomUUID().toString();
     private volatile boolean systemReady = false;
@@ -42,27 +41,33 @@ public class CoreStartupOrchestrator implements ApplicationRunner {
     public CoreStartupOrchestrator(CoreConfigurationModule coreConfigurationModule,
             IdentityModule identityModule,
             MemoryModule memoryModule,
-            CorePlatformProperties serviceProperties,
-            PlatformProperties platformProperties) {
+            VersionService versionService) {
         this.coreConfigurationModule = coreConfigurationModule;
         this.identityModule = identityModule;
         this.memoryModule = memoryModule;
-        this.serviceProperties = serviceProperties;
-        this.platformProperties = platformProperties;
+        this.versionService = versionService;
     }
 
     @Override
     public void run(ApplicationArguments args) {
         startTime = Instant.now();
+        VersionInfo versionInfo = versionService.getVersionInfo();
 
         // Set boot-level MDC context so all subsequent logs carry identity metadata
         LogContext.setBootContext(
                 bootInstanceId,
-                serviceProperties.getName(),
-                serviceProperties.getVersion(),
-                String.valueOf(platformProperties.getEnvironment()));
+                versionInfo.serviceName(),
+                versionInfo.version(),
+                versionInfo.environment());
 
         log.info("[BOOT] BootInstanceId={}", bootInstanceId);
+        log.info("[BOOT] Service={} | Version={} | BuildVersion={} | Commit={} | BuildTime={} | Environment={}",
+                versionInfo.serviceName(),
+                versionInfo.version(),
+                versionInfo.buildVersion(),
+                versionInfo.commitHash(),
+                versionInfo.buildTime(),
+                versionInfo.environment());
         log.info("[BOOT] Starting Core Platform Initialization...");
 
         initializeModule("CoreConfigurationModule", coreConfigurationModule::initialize);

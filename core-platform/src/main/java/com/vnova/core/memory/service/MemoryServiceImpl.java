@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.contracts.memory.MemorySnapshot;
-import com.vnova.core.authorization.ReactiveTenantContext;
+import com.vnova.core.context.TenantContext;
+import com.vnova.core.context.TenantContextHolder;
+import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.exception.TenantAccessDeniedException;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
@@ -139,22 +141,24 @@ public class MemoryServiceImpl implements MemoryService {
             return Mono.empty();
         }
 
+        String tenantId = getRequiredTenantId();
+
         return sessionRepository.findBySessionId(sessionId)
-                .flatMap(session -> ReactiveTenantContext.getTenantId()
-                        .flatMap(tenantId -> {
-                            if (!tenantId.equals(session.getTenantId())) {
-                                return Mono.error(
-                                        new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
-                            }
-                            return loadPersistedContext(sessionId);
-                        }))
+                .flatMap(session -> {
+                    if (!tenantId.equals(session.getTenantId())) {
+                        return Mono.error(
+                                new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
+                    }
+                    return loadPersistedContext(tenantId, sessionId);
+                })
                 .map(existing -> {
                     Map<String, Object> merged = new HashMap<>(existing);
                     contextUpdates.forEach((k, v) -> {
-                        if (v == null)
+                        if (v == null) {
                             merged.remove(k);
-                        else
+                        } else {
                             merged.put(k, v);
+                        }
                     });
                     return merged;
                 })
@@ -166,38 +170,65 @@ public class MemoryServiceImpl implements MemoryService {
     @Override
     @Transactional
     public Mono<Void> clearContext(String sessionId) {
+        String tenantId = getRequiredTenantId();
+
         return sessionRepository.findBySessionId(sessionId)
-                .flatMap(session -> ReactiveTenantContext.getTenantId()
-                        .flatMap(tenantId -> {
-                            if (!tenantId.equals(session.getTenantId())) {
-                                return Mono.error(
-                                        new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
-                            }
-                            return persistSnapshot(sessionId, Map.of());
-                        }));
+                .flatMap(session -> {
+                    if (!tenantId.equals(session.getTenantId())) {
+                        return Mono.error(
+                                new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
+                    }
+                    return persistSnapshot(tenantId, sessionId, Map.of());
+                });
     }
 
     @Override
     @Transactional
     public Mono<Void> purgeSession(String sessionId) {
-        log.info("Purging session data for sessionId: {}", sessionId);
-        return Mono.when(
-                sessionRepository.deleteBySessionId(sessionId),
-                memoryRepository.deleteBySessionId(sessionId),
-                conversationRepository.deleteBySessionId(sessionId));
+        String tenantId = getRequiredTenantId();
+
+        return sessionRepository.findBySessionId(sessionId)
+                .flatMap(session -> {
+                    if (!tenantId.equals(session.getTenantId())) {
+                        return Mono.error(
+                                new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
+                    }
+
+                    return Mono.when(
+                            sessionRepository.deleteBySessionId(sessionId),
+                            memoryRepository.deleteByTenantIdAndSessionId(tenantId, sessionId),
+                            conversationRepository.deleteBySessionId(sessionId));
+                });
     }
 
     // ── Helpers ──
 
-    private Mono<Map<String, Object>> loadPersistedContext(String sessionId) {
-        return memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(sessionId)
+    private String getRequiredTenantId() {
+        TenantContext context;
+        try {
+            context = TenantContextHolder.get();
+        } catch (MissingTenantContextException ex) {
+            throw new IllegalStateException("Tenant context is missing", ex);
+        }
+
+        String tenantId = context.getTenantId();
+        if (tenantId == null || tenantId.isBlank()) {
+            throw new IllegalStateException("Tenant id is null or blank");
+        }
+
+        return tenantId;
+    }
+
+    private Mono<Map<String, Object>> loadPersistedContext(String tenantId, String sessionId) {
+        return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId)
                 .map(entity -> deserializeContext(entity.getContextJson()))
                 .defaultIfEmpty(Map.of());
     }
 
-    private Mono<Void> persistSnapshot(String sessionId, Map<String, Object> context) {
+    private Mono<Void> persistSnapshot(String tenantId, String sessionId, Map<String, Object> context) {
         MemorySnapshotEntity snapshot = new MemorySnapshotEntity();
         snapshot.setSnapshotId(UUID.randomUUID().toString());
+        snapshot.setTenantId(tenantId);
         snapshot.setSessionId(sessionId);
         snapshot.setContextJson(serializeContext(context));
         snapshot.setCreatedAt(Instant.now());
@@ -233,8 +264,9 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     private Map<String, Object> deserializeContext(String json) {
-        if (json == null || json.isBlank())
+        if (json == null || json.isBlank()) {
             return Map.of();
+        }
         try {
             return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {
             });

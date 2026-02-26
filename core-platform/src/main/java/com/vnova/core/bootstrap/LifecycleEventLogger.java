@@ -19,7 +19,6 @@ public class LifecycleEventLogger implements ApplicationListener<SpringApplicati
 
     private static final Logger log = LoggerFactory.getLogger(LifecycleEventLogger.class);
     private static final String PREFIX = "[BOOTSTRAP]";
-    private static final String VERSION = LifecycleEventLogger.class.getPackage().getImplementationVersion();
 
     @Override
     public void onApplicationEvent(@org.springframework.lang.NonNull SpringApplicationEvent event) {
@@ -27,8 +26,8 @@ public class LifecycleEventLogger implements ApplicationListener<SpringApplicati
         Instant timestamp = Instant.ofEpochMilli(event.getTimestamp());
 
         if (event instanceof ApplicationStartingEvent) {
-            log.info("{} Starting application v{}... | BootID={} | Timestamp={}",
-                    PREFIX, VERSION != null ? VERSION : "unknown", bootId, timestamp);
+            log.info("{} Starting application... | BootID={} | Timestamp={}",
+                    PREFIX, bootId, timestamp);
         } else if (event instanceof ApplicationEnvironmentPreparedEvent) {
             log.info("{} Environment prepared successfully | BootID={} | Timestamp={}",
                     PREFIX, bootId, timestamp);
