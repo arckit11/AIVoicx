@@ -36,6 +36,7 @@ public class MemoryServiceImpl implements MemoryService {
     private final ConversationRepository conversationRepository;
     private final SessionRepository sessionRepository;
     private final MemoryRepository memoryRepository;
+    private final SessionMemoryService sessionMemoryService;
     private final MemoryAssembler memoryAssembler;
     private final ContextTruncationStrategy truncationStrategy;
     private final int maxTurns;
@@ -44,12 +45,14 @@ public class MemoryServiceImpl implements MemoryService {
     public MemoryServiceImpl(ConversationRepository conversationRepository,
             SessionRepository sessionRepository,
             MemoryRepository memoryRepository,
+            SessionMemoryService sessionMemoryService,
             MemoryAssembler memoryAssembler,
             ContextTruncationStrategy truncationStrategy,
             @Value("${memory.maxTurns:20}") int maxTurns) {
         this.conversationRepository = conversationRepository;
         this.sessionRepository = sessionRepository;
         this.memoryRepository = memoryRepository;
+        this.sessionMemoryService = sessionMemoryService;
         this.memoryAssembler = memoryAssembler;
         this.truncationStrategy = truncationStrategy;
         this.maxTurns = maxTurns;
@@ -58,11 +61,12 @@ public class MemoryServiceImpl implements MemoryService {
 
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
-        return Mono.zip(
-                ReactiveTenantContext.getTenantId(),
-                conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
-                sessionRepository.findBySessionId(sessionId),
-                loadPersistedContext(sessionId))
+        return sessionMemoryService.getSession(sessionId)
+                .then(Mono.zip(
+                        ReactiveTenantContext.getTenantId(),
+                        conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
+                        sessionRepository.findBySessionId(sessionId),
+                        loadPersistedContext(sessionId)))
                 .<MemorySnapshot>flatMap(tuple -> {
                     String authenticatedTenantId = tuple.getT1();
                     SessionEntity session = tuple.getT3();
@@ -79,7 +83,7 @@ public class MemoryServiceImpl implements MemoryService {
                     return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
                 })
                 .switchIfEmpty(Mono.defer(() -> {
-                    // If session missing, return empty snapshot for the current tenant
+                    // If session missing in DB but Redis passed, return empty snapshot
                     return ReactiveTenantContext.getTenantId()
                             .map(tenantId -> memoryAssembler.assemble(sessionId, java.util.List.of(),
                                     createEmptySession(sessionId, tenantId), Map.of()));
@@ -110,6 +114,10 @@ public class MemoryServiceImpl implements MemoryService {
                             }))
                             .flatMap(sessionRepository::save);
 
+                    // 1.1 Sync with Redis (create/update)
+                    Mono<Void> redisSyncMono = sessionMemoryService.createSession(sessionId,
+                            "{\"tenantId\":\"" + tenantId + "\", \"lastActiveAt\":\"" + now + "\"}").then();
+
                     // 2. Save turns
                     Mono<ConversationTurnEntity> userTurnMono = conversationRepository
                             .save(createTurn(sessionId, "user", userMessage, now));
@@ -120,7 +128,7 @@ public class MemoryServiceImpl implements MemoryService {
                     Mono<Void> snapshotMono = loadPersistedContext(sessionId)
                             .flatMap(ctx -> persistSnapshot(sessionId, ctx));
 
-                    return Mono.when(sessionMono, userTurnMono, assistantTurnMono, snapshotMono);
+                    return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
                 });
     }
 
@@ -150,7 +158,9 @@ public class MemoryServiceImpl implements MemoryService {
                     });
                     return merged;
                 })
-                .flatMap(merged -> persistSnapshot(sessionId, merged));
+                .flatMap(merged -> persistSnapshot(sessionId, merged))
+                .then(sessionMemoryService.refreshTtl(sessionId))
+                .then();
     }
 
     @Override

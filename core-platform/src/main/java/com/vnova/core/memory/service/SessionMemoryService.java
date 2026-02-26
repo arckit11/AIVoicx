@@ -61,24 +61,26 @@ public class SessionMemoryService {
      * Stores session data in Redis with a TTL derived from the configured
      * {@code memory.session.ttl-minutes}. Increments the active session gauge.
      *
-     * @param tenantId    the tenant identifier
      * @param sessionId   the session identifier
      * @param sessionData JSON-serialized session payload
      * @return {@code Mono<Boolean>} indicating success
      */
-    public Mono<Boolean> createSession(String tenantId, String sessionId, String sessionData) {
-        String key = buildKey(tenantId, sessionId);
-        Duration ttl = Duration.ofSeconds(sessionMemoryProperties.getTtlSeconds());
+    public Mono<Boolean> createSession(String sessionId, String sessionData) {
+        return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
+                .flatMap(tenantId -> {
+                    String key = buildKey(tenantId, sessionId);
+                    Duration ttl = sessionMemoryProperties.getTtlDuration();
 
-        log.debug("Creating Redis session key={} ttl={}s", key, ttl.getSeconds());
+                    log.debug("Creating Redis session key={} ttl={}s", key, ttl.getSeconds());
 
-        return validateTenant(tenantId, sessionData)
-                .then(redisTemplate.opsForValue()
-                        .set(key, sessionData, ttl))
-                .doOnSuccess(ok -> {
-                    if (Boolean.TRUE.equals(ok)) {
-                        sessionMetrics.sessionCreated(tenantId);
-                    }
+                    return validateTenantOwnership(tenantId, sessionData)
+                            .then(redisTemplate.opsForValue()
+                                    .set(key, sessionData, ttl))
+                            .doOnSuccess(ok -> {
+                                if (Boolean.TRUE.equals(ok)) {
+                                    sessionMetrics.sessionCreated(tenantId);
+                                }
+                            });
                 });
     }
 
@@ -95,12 +97,12 @@ public class SessionMemoryService {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
                     String key = buildKey(tenantId, sessionId);
-                    Duration ttl = Duration.ofMinutes(sessionMemoryProperties.getTtlMinutes());
+                    Duration ttl = sessionMemoryProperties.getTtlDuration();
 
                     log.debug("Updating Redis session tenantId={} sessionId={} (sliding TTL reset to {}s)",
                             tenantId, sessionId, ttl.getSeconds());
 
-                    return validateTenant(tenantId, sessionData)
+                    return validateTenantOwnership(tenantId, sessionData)
                             .then(redisTemplate.opsForValue()
                                     .set(key, sessionData, ttl));
                 });
@@ -122,7 +124,7 @@ public class SessionMemoryService {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
                     String key = buildKey(tenantId, sessionId);
-                    Duration ttl = Duration.ofMinutes(sessionMemoryProperties.getTtlMinutes());
+                    Duration ttl = sessionMemoryProperties.getTtlDuration();
 
                     log.debug("Refreshing TTL on Redis session tenantId={} sessionId={} to {}s",
                             tenantId, sessionId, ttl.getSeconds());
@@ -150,7 +152,7 @@ public class SessionMemoryService {
                                 sessionMetrics.sessionExpired(tenantId);
                                 return Mono.error(new SessionExpiredException(sessionId, tenantId));
                             }))
-                            .flatMap(data -> checkTenantMismatch(sessionId, tenantId, data));
+                            .flatMap(data -> validateTenantOwnership(tenantId, data).thenReturn(data));
                 });
     }
 
@@ -203,32 +205,23 @@ public class SessionMemoryService {
         return KEY_PREFIX + ":" + tenantId + ":" + sessionId;
     }
 
-    private Mono<Void> validateTenant(String expectedTenantId, String sessionData) {
+    /**
+     * Validates that the tenantId in the session data matches the authenticated
+     * tenantId.
+     */
+    private Mono<Void> validateTenantOwnership(String expectedTenantId, String sessionData) {
         try {
             JsonNode node = objectMapper.readTree(sessionData);
             String payloadTenantId = node.path("tenantId").asText();
             if (payloadTenantId.isBlank() || !payloadTenantId.equals(expectedTenantId)) {
+                log.warn("Security Alert: Tenant mismatch. Expected={}, Found={}",
+                        expectedTenantId, payloadTenantId);
                 return Mono.error(new TenantAccessDeniedException("N/A", expectedTenantId, payloadTenantId));
             }
             return Mono.empty();
         } catch (Exception e) {
+            log.error("Failed to parse session data: {}", e.getMessage());
             return Mono.error(new IllegalArgumentException("Invalid session data format"));
-        }
-    }
-
-    private Mono<String> checkTenantMismatch(String sessionId, String expectedTenantId, String sessionData) {
-        try {
-            JsonNode node = objectMapper.readTree(sessionData);
-            String payloadTenantId = node.path("tenantId").asText();
-            if (!payloadTenantId.equals(expectedTenantId)) {
-                log.warn("Security Alert: Tenant mismatch for session {}. Expected={}, Found={}",
-                        sessionId, expectedTenantId, payloadTenantId);
-                return Mono.error(new TenantAccessDeniedException(sessionId, expectedTenantId, payloadTenantId));
-            }
-            return Mono.just(sessionData);
-        } catch (Exception e) {
-            log.error("Failed to parse session data for tenant validation: {}", e.getMessage());
-            return Mono.error(new InternalError("Session corruption detected"));
         }
     }
 }
