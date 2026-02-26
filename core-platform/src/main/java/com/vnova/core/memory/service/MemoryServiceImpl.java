@@ -38,6 +38,7 @@ public class MemoryServiceImpl implements MemoryService {
     private final ConversationRepository conversationRepository;
     private final SessionRepository sessionRepository;
     private final MemoryRepository memoryRepository;
+    private final SessionMemoryService sessionMemoryService;
     private final MemoryAssembler memoryAssembler;
     private final ContextTruncationStrategy truncationStrategy;
     private final int maxTurns;
@@ -46,12 +47,14 @@ public class MemoryServiceImpl implements MemoryService {
     public MemoryServiceImpl(ConversationRepository conversationRepository,
             SessionRepository sessionRepository,
             MemoryRepository memoryRepository,
+            SessionMemoryService sessionMemoryService,
             MemoryAssembler memoryAssembler,
             ContextTruncationStrategy truncationStrategy,
             @Value("${memory.maxTurns:20}") int maxTurns) {
         this.conversationRepository = conversationRepository;
         this.sessionRepository = sessionRepository;
         this.memoryRepository = memoryRepository;
+        this.sessionMemoryService = sessionMemoryService;
         this.memoryAssembler = memoryAssembler;
         this.truncationStrategy = truncationStrategy;
         this.maxTurns = maxTurns;
@@ -60,13 +63,12 @@ public class MemoryServiceImpl implements MemoryService {
 
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
-        String tenantId = getRequiredTenantId();
-
-        return Mono.zip(
-                Mono.just(tenantId),
-                conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
-                sessionRepository.findBySessionId(sessionId),
-                loadPersistedContext(tenantId, sessionId))
+        return sessionMemoryService.getSession(sessionId)
+                .then(Mono.zip(
+                        ReactiveTenantContext.getTenantId(),
+                        conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
+                        sessionRepository.findBySessionId(sessionId),
+                        loadPersistedContext(sessionId)))
                 .<MemorySnapshot>flatMap(tuple -> {
                     String authenticatedTenantId = tuple.getT1();
                     SessionEntity session = tuple.getT3();
@@ -83,42 +85,53 @@ public class MemoryServiceImpl implements MemoryService {
                     return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
                 })
                 .switchIfEmpty(Mono.defer(() -> {
-                    SessionEntity emptySession = createEmptySession(sessionId, tenantId);
-                    return Mono.just(memoryAssembler.assemble(sessionId, java.util.List.of(), emptySession, Map.of()));
+                    // If session missing in DB but Redis passed, return empty snapshot
+                    return ReactiveTenantContext.getTenantId()
+                            .map(tenantId -> memoryAssembler.assemble(sessionId, java.util.List.of(),
+                                    createEmptySession(sessionId, tenantId), Map.of()));
                 }));
     }
 
     @Override
     @Transactional
     public Mono<Void> saveTurn(String sessionId, String userMessage, String assistantMessage) {
-        String tenantId = getRequiredTenantId();
-        Instant now = Instant.now();
+        return ReactiveTenantContext.getTenantId()
+                .flatMap(tenantId -> {
+                    Instant now = Instant.now();
 
-        Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
-                .map(session -> {
-                    session.setTenantId(tenantId);
-                    session.setLastActiveAt(now);
-                    return session;
-                })
-                .switchIfEmpty(Mono.defer(() -> {
-                    SessionEntity newSession = new SessionEntity();
-                    newSession.setSessionId(sessionId);
-                    newSession.setTenantId(tenantId);
-                    newSession.setStartedAt(now);
-                    newSession.setLastActiveAt(now);
-                    return Mono.just(newSession);
-                }))
-                .flatMap(sessionRepository::save);
+                    // 1. Upsert or touch session
+                    Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
+                            .map(session -> {
+                                session.setTenantId(tenantId);
+                                session.setLastActiveAt(now);
+                                return session;
+                            })
+                            .switchIfEmpty(Mono.defer(() -> {
+                                SessionEntity newSession = new SessionEntity();
+                                newSession.setSessionId(sessionId);
+                                newSession.setTenantId(tenantId);
+                                newSession.setStartedAt(now);
+                                newSession.setLastActiveAt(now);
+                                return Mono.just(newSession);
+                            }))
+                            .flatMap(sessionRepository::save);
 
-        Mono<ConversationTurnEntity> userTurnMono = conversationRepository
-                .save(createTurn(sessionId, "user", userMessage, now));
-        Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
-                .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
+                    // 1.1 Sync with Redis (create/update)
+                    Mono<Void> redisSyncMono = sessionMemoryService.createSession(sessionId,
+                            "{\"tenantId\":\"" + tenantId + "\", \"lastActiveAt\":\"" + now + "\"}").then();
 
-        Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
-                .flatMap(ctx -> persistSnapshot(tenantId, sessionId, ctx));
+                    // 2. Save turns
+                    Mono<ConversationTurnEntity> userTurnMono = conversationRepository
+                            .save(createTurn(sessionId, "user", userMessage, now));
+                    Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
+                            .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
 
-        return Mono.when(sessionMono, userTurnMono, assistantTurnMono, snapshotMono);
+                    // 3. Snapshot (carry forward context)
+                    Mono<Void> snapshotMono = loadPersistedContext(sessionId)
+                            .flatMap(ctx -> persistSnapshot(sessionId, ctx));
+
+                    return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
+                });
     }
 
     @Override
@@ -149,7 +162,9 @@ public class MemoryServiceImpl implements MemoryService {
                     });
                     return merged;
                 })
-                .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged));
+                .flatMap(merged -> persistSnapshot(sessionId, merged))
+                .then(sessionMemoryService.refreshTtl(sessionId))
+                .then();
     }
 
     @Override

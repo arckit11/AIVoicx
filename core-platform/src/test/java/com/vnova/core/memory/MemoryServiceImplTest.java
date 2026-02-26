@@ -25,6 +25,7 @@ class MemoryServiceImplTest {
     private MemoryServiceImpl memoryService;
     private InMemorySessionRepository sessionRepository;
     private InMemoryMemoryRepository memoryRepository;
+    private com.vnova.core.memory.service.SessionMemoryService sessionMemoryService;
 
     @BeforeEach
     void setUp() {
@@ -34,13 +35,24 @@ class MemoryServiceImplTest {
         MemoryAssembler assembler = new MemoryAssembler();
         SlidingWindowStrategy strategy = new SlidingWindowStrategy();
         int maxTurns = 4;
+
+        sessionMemoryService = org.mockito.Mockito.mock(com.vnova.core.memory.service.SessionMemoryService.class);
+        org.mockito.Mockito.when(sessionMemoryService.getSession(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just("{}"));
+        org.mockito.Mockito
+                .when(sessionMemoryService.createSession(org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+        org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+
         memoryService = new MemoryServiceImpl(conversationRepo, sessionRepository, memoryRepository,
-                assembler, strategy, maxTurns);
+                sessionMemoryService, assembler, strategy, maxTurns);
     }
 
     @Test
     void shouldReturnEmptySnapshotForNewSession() {
-        StepVerifier.create(memoryService.loadSnapshot("new-session"))
+        StepVerifier.create(withTenant("t1", memoryService.loadSnapshot("new-session")))
                 .assertNext(snapshot -> {
                     assertTrue(snapshot.recentTurns().isEmpty());
                     assertNotNull(snapshot.sessionContext());
@@ -172,15 +184,22 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldMergeContextUpdates() {
-        memoryService.saveTurn("s12", "Hello", "Hi").block();
-        memoryService.updateContext("s12", Map.of("currentProductId", "prod-1")).block();
-        memoryService.updateContext("s12", Map.of("lastCategory", "shoes")).block();
+        withTenant("t12", memoryService.saveTurn("s12", "Hello", "Hi")).block();
+        withTenant("t12", memoryService.updateContext("s12", Map.of("currentProductId", "prod-1"))).block();
+        withTenant("t12", memoryService.updateContext("s12", Map.of("lastCategory", "shoes"))).block();
 
-        StepVerifier.create(memoryService.loadSnapshot("s12"))
+        StepVerifier.create(withTenant("t12", memoryService.loadSnapshot("s12")))
                 .assertNext(snapshot -> {
                     assertEquals("prod-1", snapshot.contextMetadata().get("currentProductId"));
                     assertEquals("shoes", snapshot.contextMetadata().get("lastCategory"));
                 })
                 .verifyComplete();
+    }
+
+    private <T> reactor.core.publisher.Mono<T> withTenant(String tenantId, reactor.core.publisher.Mono<T> publisher) {
+        org.springframework.security.authentication.UsernamePasswordAuthenticationToken auth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(
+                org.springframework.security.core.context.ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }
