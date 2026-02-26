@@ -37,15 +37,19 @@ class MultiTurnIntegrationTest {
 
         @BeforeEach
         void setUp() {
-                var conversationRepo = new InMemoryConversationRepository();
-                var sessionRepo = new InMemorySessionRepository();
-                var memoryRepo = new InMemoryMemoryRepository();
-                var assembler = new MemoryAssembler();
-                var strategy = new SlidingWindowStrategy();
-                int maxTurns = 20;
+                var sessionMemoryService = org.mockito.Mockito
+                                .mock(com.vnova.core.memory.service.SessionMemoryService.class);
+                org.mockito.Mockito.when(sessionMemoryService.getSession(org.mockito.ArgumentMatchers.anyString()))
+                                .thenReturn(reactor.core.publisher.Mono.just("{}"));
+                org.mockito.Mockito
+                                .when(sessionMemoryService.createSession(org.mockito.ArgumentMatchers.anyString(),
+                                                org.mockito.ArgumentMatchers.anyString()))
+                                .thenReturn(reactor.core.publisher.Mono.just(true));
+                org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
+                                .thenReturn(reactor.core.publisher.Mono.just(true));
 
                 memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
-                                assembler, strategy, maxTurns);
+                                sessionMemoryService, assembler, strategy, maxTurns);
 
                 AiClient aiClient = (request, memory) -> {
                         lastMemorySeenByAi = memory;
@@ -93,7 +97,7 @@ class MultiTurnIntegrationTest {
 
                 // ── Turn 1: "Find shoes" ──
                 ConversationRequest turn1 = new ConversationRequest(
-                                sessionId, "tenant-1", "Find shoes", Map.of());
+                                sessionId, "Find shoes", Map.of());
 
                 ConversationResponse response1 = withTenant("tenant-1", orchestrator.handle(turn1)).block();
 
@@ -113,7 +117,7 @@ class MultiTurnIntegrationTest {
 
                 // ── Turn 2: "Add to cart" ──
                 ConversationRequest turn2 = new ConversationRequest(
-                                sessionId, "tenant-1", "Add to cart", Map.of());
+                                sessionId, "Add to cart", Map.of());
 
                 ConversationResponse response2 = withTenant("tenant-1", orchestrator.handle(turn2)).block();
 
@@ -138,11 +142,11 @@ class MultiTurnIntegrationTest {
 
                 // Turn 1
                 withTenant("tenant-acme", orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-acme", "Find shoes", Map.of()))).block();
+                                sessionId, "Find shoes", Map.of()))).block();
 
                 // Turn 2
                 withTenant("tenant-acme", orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-acme", "Add to cart", Map.of()))).block();
+                                sessionId, "Add to cart", Map.of()))).block();
 
                 // Verify session context accumulated correctly
                 MemorySnapshot snapshot = withTenant("tenant-acme", memoryService.loadSnapshot(sessionId)).block();
@@ -161,11 +165,11 @@ class MultiTurnIntegrationTest {
 
                 // Turn 1: "Find shoes"
                 withTenant("tenant-1", orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-1", "Find shoes", Map.of()))).block();
+                                sessionId, "Find shoes", Map.of()))).block();
 
                 // Turn 2: "Add to cart"
                 withTenant("tenant-1", orchestrator.handle(new ConversationRequest(
-                                sessionId, "tenant-1", "Add to cart", Map.of()))).block();
+                                sessionId, "Add to cart", Map.of()))).block();
 
                 // Both execution results should be merged in context
                 MemorySnapshot snapshot = withTenant("tenant-1", memoryService.loadSnapshot(sessionId)).block();

@@ -89,7 +89,7 @@ public class TenantIsolationIntegrationTest {
 
         // 2. Attempt to access session using Tenant B via REST API
         com.vnova.contracts.conversation.ConversationRequest request = new com.vnova.contracts.conversation.ConversationRequest(
-                SESSION_ID, TENANT_B, "Hello", java.util.Map.of());
+                SESSION_ID, "Hello", java.util.Map.of());
 
         webTestClient.post()
                 .uri("/api/v1/conversation")

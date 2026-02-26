@@ -1,8 +1,9 @@
 package com.vnova.core.bootstrap;
 
 import com.vnova.core.bootstrap.logging.LifecycleEvent;
-import com.vnova.core.bootstrap.properties.PlatformProperties;
-import com.vnova.core.config.CorePlatformProperties;
+import com.vnova.core.version.VersionInfo;
+import com.vnova.core.version.VersionLogger;
+import com.vnova.core.version.VersionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextClosedEvent;
@@ -13,74 +14,61 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Listens for application shutdown and emits a structured {@code SYSTEM_STOP}
- * lifecycle event. Distinguishes graceful shutdown from error-triggered
- * shutdown.
- *
- * <p>
- * The lifecycle event is tagged with {@code [LIFECYCLE]} for easy filtering.
- * Includes shutdown duration and uptime since boot.
- * </p>
+ * Emits structured shutdown logs with runtime version identity.
  */
 @Component
 public class GracefulShutdownListener {
 
     private static final Logger log = LoggerFactory.getLogger(GracefulShutdownListener.class);
 
-    private final CorePlatformProperties properties;
-    private final PlatformProperties platformProperties;
     private final CoreStartupOrchestrator startupOrchestrator;
+    private final VersionService versionService;
+    private final VersionLogger versionLogger;
 
-    public GracefulShutdownListener(CorePlatformProperties properties,
-            PlatformProperties platformProperties,
-            CoreStartupOrchestrator startupOrchestrator) {
-        this.properties = properties;
-        this.platformProperties = platformProperties;
+    public GracefulShutdownListener(CoreStartupOrchestrator startupOrchestrator,
+            VersionService versionService,
+            VersionLogger versionLogger) {
         this.startupOrchestrator = startupOrchestrator;
+        this.versionService = versionService;
+        this.versionLogger = versionLogger;
     }
 
     @EventListener(ContextClosedEvent.class)
     public void onShutdown() {
         Instant shutdownStart = Instant.now();
-        String tag = startupOrchestrator.isSystemReady() ? "[GRACEFUL]" : "[ERROR]";
+        String statusTag = startupOrchestrator.isSystemReady() ? "[GRACEFUL]" : "[ERROR]";
+        VersionInfo versionInfo = versionService.getVersionInfo();
 
-        // Calculate uptime if startup time is available
         long uptimeMs = -1;
         if (startupOrchestrator.getStartTime() != null) {
             uptimeMs = Duration.between(startupOrchestrator.getStartTime(), shutdownStart).toMillis();
         }
 
-        log.info("""
-                [BOOT][SHUTDOWN]{}
-                  BootInstanceId={}
-                  Service={}
-                  Version={}
-                  Environment={}
-                  Timestamp={}
-                  UptimeMs={}""",
-                tag, startupOrchestrator.getBootInstanceId(),
-                properties.getName(), properties.getVersion(),
-                platformProperties.getEnvironment(), shutdownStart, uptimeMs);
+        versionLogger.logShutdown(startupOrchestrator.getBootInstanceId(), statusTag, uptimeMs);
 
-        // Structured SYSTEM_STOP lifecycle event — tagged for easy filtering
         long shutdownDurationMs = Duration.between(shutdownStart, Instant.now()).toMillis();
         log.info(
-                "[LIFECYCLE] event={} | service={} | version={} | environment={} | bootInstanceId={} | shutdownDurationMs={} | uptimeMs={} | status={} | timestamp={}",
+                "[LIFECYCLE] event={} | service={} | version={} | buildVersion={} | commitHash={} | environment={} | bootInstanceId={} | shutdownDurationMs={} | uptimeMs={} | status={} | timestamp={}",
                 LifecycleEvent.SYSTEM_STOP,
-                properties.getName(), properties.getVersion(),
-                platformProperties.getEnvironment(), startupOrchestrator.getBootInstanceId(),
-                shutdownDurationMs, uptimeMs, tag, Instant.now());
+                versionInfo.serviceName(),
+                versionInfo.version(),
+                versionInfo.buildVersion(),
+                versionInfo.commitHash(),
+                versionInfo.environment(),
+                startupOrchestrator.getBootInstanceId(),
+                shutdownDurationMs,
+                uptimeMs,
+                statusTag,
+                Instant.now());
 
-        log.info("[BOOT] Shutdown log completed.");
-
-        // Flush log buffers — wrapped in try-catch to never block shutdown
+        // Flush log buffers — wrapped in try-catch to never block shutdown.
         try {
             var factory = LoggerFactory.getILoggerFactory();
             if (factory instanceof ch.qos.logback.classic.LoggerContext ctx) {
                 ctx.stop();
             }
         } catch (Exception ex) {
-            // Intentionally swallowed — logging failure must not prevent shutdown
+            // Intentionally swallowed — logging failure must not prevent shutdown.
         }
     }
 }

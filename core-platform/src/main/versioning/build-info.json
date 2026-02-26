@@ -1,0 +1,8 @@
+{
+  "serviceName": "${project.artifactId}",
+  "version": "${project.version}",
+  "buildVersion": "${project.version}",
+  "buildTime": "${maven.build.timestamp}",
+  "commitHash": "${git.commit.id.abbrev}",
+  "environment": "${build.metadata.environment}"
+}

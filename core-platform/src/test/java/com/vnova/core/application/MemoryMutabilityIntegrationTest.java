@@ -36,8 +36,18 @@ class MemoryMutabilityIntegrationTest {
         var assembler = new MemoryAssembler();
         var strategy = new SlidingWindowStrategy();
 
+        var sessionMemoryService = org.mockito.Mockito.mock(com.vnova.core.memory.service.SessionMemoryService.class);
+        org.mockito.Mockito.when(sessionMemoryService.getSession(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just("{}"));
+        org.mockito.Mockito
+                .when(sessionMemoryService.createSession(org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+        org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+
         memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
-                assembler, strategy, 20);
+                sessionMemoryService, assembler, strategy, 20);
 
         mockAi = new MockAiClient();
         orchestrator = new ConversationOrchestrator(
@@ -52,7 +62,7 @@ class MemoryMutabilityIntegrationTest {
         // Turn 1: Set a preference
         mockAi.setNextContextUpdates(Map.of("pref", "fast"));
         withTenant(tenantId,
-                orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Set pref to fast", Map.of())))
+                orchestrator.handle(new ConversationRequest(sessionId, "Set pref to fast", Map.of())))
                 .block();
 
         MemorySnapshot snap1 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
@@ -62,7 +72,7 @@ class MemoryMutabilityIntegrationTest {
         // Turn 2: Update the preference
         mockAi.setNextContextUpdates(Map.of("pref", "secure"));
         withTenant(tenantId,
-                orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Change pref to secure", Map.of())))
+                orchestrator.handle(new ConversationRequest(sessionId, "Change pref to secure", Map.of())))
                 .block();
 
         MemorySnapshot snap2 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
@@ -73,7 +83,7 @@ class MemoryMutabilityIntegrationTest {
         Map<String, Object> updates = new HashMap<>();
         updates.put("pref", null);
         mockAi.setNextContextUpdates(updates);
-        withTenant(tenantId, orchestrator.handle(new ConversationRequest(sessionId, tenantId, "Delete pref", Map.of())))
+        withTenant(tenantId, orchestrator.handle(new ConversationRequest(sessionId, "Delete pref", Map.of())))
                 .block();
 
         MemorySnapshot snap3 = withTenant(tenantId, memoryService.loadSnapshot(sessionId)).block();
@@ -104,10 +114,10 @@ class MemoryMutabilityIntegrationTest {
         public Mono<AiResponse> reason(ConversationRequest request, MemorySnapshot memory) {
             return Mono.just(new AiResponse(
                     "OK",
-                    null,
-                    Map.of(),
+                    com.vnova.contracts.action.ActionType.UNKNOWN,
+                    java.util.Map.of(),
                     nextUpdates,
-                    List.of(),
+                    java.util.List.of(),
                     1.0));
         }
     }

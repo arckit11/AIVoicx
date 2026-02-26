@@ -7,7 +7,6 @@ import java.util.Map;
  */
 public record ConversationRequest(
         String sessionId,
-        String tenantId,
         String userMessage,
         Map<String, Object> metadata) {
     public ConversationRequest {

@@ -45,17 +45,27 @@ class ParallelSessionIsolationTest {
         var strategy = new SlidingWindowStrategy();
         int maxTurns = 20;
 
+        var sessionMemoryService = org.mockito.Mockito.mock(com.vnova.core.memory.service.SessionMemoryService.class);
+        org.mockito.Mockito.when(sessionMemoryService.getSession(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just("{}"));
+        org.mockito.Mockito
+                .when(sessionMemoryService.createSession(org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+        org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+
         memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
-                assembler, strategy, maxTurns);
+                sessionMemoryService, assembler, strategy, maxTurns);
 
         AiClient aiClient = (request, memory) -> {
             String sid = request.sessionId();
             return Mono.just(new AiResponse(
                     "Response for " + sid,
-                    ActionType.UNKNOWN,
-                    Collections.<String, Object>emptyMap(),
-                    Collections.<String, Object>emptyMap(),
-                    Collections.<String>emptyList(),
+                    com.vnova.contracts.action.ActionType.UNKNOWN,
+                    java.util.Collections.<String, Object>emptyMap(),
+                    java.util.Collections.<String, Object>emptyMap(),
+                    java.util.Collections.<String>emptyList(),
                     1.0));
         };
 
@@ -80,7 +90,7 @@ class ParallelSessionIsolationTest {
                 for (int t = 0; t < turnsPerSession; t++) {
                     String msg = "Message " + t + " for " + sessionId;
                     ConversationResponse response = withTenant(tenantId, orchestrator.handle(
-                            new ConversationRequest(sessionId, tenantId, msg, Map.of("turn", t)))).block();
+                            new ConversationRequest(sessionId, msg, Map.of("turn", t)))).block();
 
                     assertNotNull(response);
                     assertTrue(response.success());
