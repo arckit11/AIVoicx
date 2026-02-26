@@ -12,6 +12,9 @@ public class MemorySnapshotEntity {
     @Column("snapshot_id")
     private String snapshotId;
 
+    @Column("tenant_id")
+    private String tenantId;
+
     @Column("session_id")
     private String sessionId;
 
@@ -28,6 +31,14 @@ public class MemorySnapshotEntity {
 
     public void setSnapshotId(String snapshotId) {
         this.snapshotId = snapshotId;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getSessionId() {

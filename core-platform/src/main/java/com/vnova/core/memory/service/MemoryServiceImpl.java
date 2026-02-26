@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.contracts.memory.MemorySnapshot;
-import com.vnova.core.authorization.ReactiveTenantContext;
+import com.vnova.core.context.TenantContext;
+import com.vnova.core.context.TenantContextHolder;
+import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.exception.TenantAccessDeniedException;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
@@ -58,11 +60,13 @@ public class MemoryServiceImpl implements MemoryService {
 
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
+        String tenantId = getRequiredTenantId();
+
         return Mono.zip(
-                ReactiveTenantContext.getTenantId(),
+                Mono.just(tenantId),
                 conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
                 sessionRepository.findBySessionId(sessionId),
-                loadPersistedContext(sessionId))
+                loadPersistedContext(tenantId, sessionId))
                 .<MemorySnapshot>flatMap(tuple -> {
                     String authenticatedTenantId = tuple.getT1();
                     SessionEntity session = tuple.getT3();
@@ -79,49 +83,42 @@ public class MemoryServiceImpl implements MemoryService {
                     return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
                 })
                 .switchIfEmpty(Mono.defer(() -> {
-                    // If session missing, return empty snapshot for the current tenant
-                    return ReactiveTenantContext.getTenantId()
-                            .map(tenantId -> memoryAssembler.assemble(sessionId, java.util.List.of(),
-                                    createEmptySession(sessionId, tenantId), Map.of()));
+                    SessionEntity emptySession = createEmptySession(sessionId, tenantId);
+                    return Mono.just(memoryAssembler.assemble(sessionId, java.util.List.of(), emptySession, Map.of()));
                 }));
     }
 
     @Override
     @Transactional
     public Mono<Void> saveTurn(String sessionId, String userMessage, String assistantMessage) {
-        return ReactiveTenantContext.getTenantId()
-                .flatMap(tenantId -> {
-                    Instant now = Instant.now();
+        String tenantId = getRequiredTenantId();
+        Instant now = Instant.now();
 
-                    // 1. Upsert or touch session
-                    Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
-                            .map(session -> {
-                                session.setTenantId(tenantId);
-                                session.setLastActiveAt(now);
-                                return session;
-                            })
-                            .switchIfEmpty(Mono.defer(() -> {
-                                SessionEntity newSession = new SessionEntity();
-                                newSession.setSessionId(sessionId);
-                                newSession.setTenantId(tenantId);
-                                newSession.setStartedAt(now);
-                                newSession.setLastActiveAt(now);
-                                return Mono.just(newSession);
-                            }))
-                            .flatMap(sessionRepository::save);
+        Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
+                .map(session -> {
+                    session.setTenantId(tenantId);
+                    session.setLastActiveAt(now);
+                    return session;
+                })
+                .switchIfEmpty(Mono.defer(() -> {
+                    SessionEntity newSession = new SessionEntity();
+                    newSession.setSessionId(sessionId);
+                    newSession.setTenantId(tenantId);
+                    newSession.setStartedAt(now);
+                    newSession.setLastActiveAt(now);
+                    return Mono.just(newSession);
+                }))
+                .flatMap(sessionRepository::save);
 
-                    // 2. Save turns
-                    Mono<ConversationTurnEntity> userTurnMono = conversationRepository
-                            .save(createTurn(sessionId, "user", userMessage, now));
-                    Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
-                            .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
+        Mono<ConversationTurnEntity> userTurnMono = conversationRepository
+                .save(createTurn(sessionId, "user", userMessage, now));
+        Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
+                .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
 
-                    // 3. Snapshot (carry forward context)
-                    Mono<Void> snapshotMono = loadPersistedContext(sessionId)
-                            .flatMap(ctx -> persistSnapshot(sessionId, ctx));
+        Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
+                .flatMap(ctx -> persistSnapshot(tenantId, sessionId, ctx));
 
-                    return Mono.when(sessionMono, userTurnMono, assistantTurnMono, snapshotMono);
-                });
+        return Mono.when(sessionMono, userTurnMono, assistantTurnMono, snapshotMono);
     }
 
     @Override
@@ -131,63 +128,92 @@ public class MemoryServiceImpl implements MemoryService {
             return Mono.empty();
         }
 
+        String tenantId = getRequiredTenantId();
+
         return sessionRepository.findBySessionId(sessionId)
-                .flatMap(session -> ReactiveTenantContext.getTenantId()
-                        .flatMap(tenantId -> {
-                            if (!tenantId.equals(session.getTenantId())) {
-                                return Mono.error(
-                                        new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
-                            }
-                            return loadPersistedContext(sessionId);
-                        }))
+                .flatMap(session -> {
+                    if (!tenantId.equals(session.getTenantId())) {
+                        return Mono.error(
+                                new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
+                    }
+                    return loadPersistedContext(tenantId, sessionId);
+                })
                 .map(existing -> {
                     Map<String, Object> merged = new HashMap<>(existing);
                     contextUpdates.forEach((k, v) -> {
-                        if (v == null)
+                        if (v == null) {
                             merged.remove(k);
-                        else
+                        } else {
                             merged.put(k, v);
+                        }
                     });
                     return merged;
                 })
-                .flatMap(merged -> persistSnapshot(sessionId, merged));
+                .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged));
     }
 
     @Override
     @Transactional
     public Mono<Void> clearContext(String sessionId) {
+        String tenantId = getRequiredTenantId();
+
         return sessionRepository.findBySessionId(sessionId)
-                .flatMap(session -> ReactiveTenantContext.getTenantId()
-                        .flatMap(tenantId -> {
-                            if (!tenantId.equals(session.getTenantId())) {
-                                return Mono.error(
-                                        new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
-                            }
-                            return persistSnapshot(sessionId, Map.of());
-                        }));
+                .flatMap(session -> {
+                    if (!tenantId.equals(session.getTenantId())) {
+                        return Mono.error(
+                                new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
+                    }
+                    return persistSnapshot(tenantId, sessionId, Map.of());
+                });
     }
 
     @Override
     @Transactional
     public Mono<Void> purgeSession(String sessionId) {
-        log.info("Purging session data for sessionId: {}", sessionId);
-        return Mono.when(
-                sessionRepository.deleteBySessionId(sessionId),
-                memoryRepository.deleteBySessionId(sessionId),
-                conversationRepository.deleteBySessionId(sessionId));
+        String tenantId = getRequiredTenantId();
+
+        return sessionRepository.findBySessionId(sessionId)
+                .flatMap(session -> {
+                    if (!tenantId.equals(session.getTenantId())) {
+                        return Mono.error(
+                                new TenantAccessDeniedException(sessionId, tenantId, session.getTenantId()));
+                    }
+
+                    return Mono.when(
+                            sessionRepository.deleteBySessionId(sessionId),
+                            memoryRepository.deleteByTenantIdAndSessionId(tenantId, sessionId),
+                            conversationRepository.deleteBySessionId(sessionId));
+                });
     }
 
     // ── Helpers ──
 
-    private Mono<Map<String, Object>> loadPersistedContext(String sessionId) {
-        return memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(sessionId)
+    private String getRequiredTenantId() {
+        TenantContext context;
+        try {
+            context = TenantContextHolder.get();
+        } catch (MissingTenantContextException ex) {
+            throw new IllegalStateException("Tenant context is missing", ex);
+        }
+
+        String tenantId = context.getTenantId();
+        if (tenantId == null || tenantId.isBlank()) {
+            throw new IllegalStateException("Tenant id is null or blank");
+        }
+
+        return tenantId;
+    }
+
+    private Mono<Map<String, Object>> loadPersistedContext(String tenantId, String sessionId) {
+        return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId)
                 .map(entity -> deserializeContext(entity.getContextJson()))
                 .defaultIfEmpty(Map.of());
     }
 
-    private Mono<Void> persistSnapshot(String sessionId, Map<String, Object> context) {
+    private Mono<Void> persistSnapshot(String tenantId, String sessionId, Map<String, Object> context) {
         MemorySnapshotEntity snapshot = new MemorySnapshotEntity();
         snapshot.setSnapshotId(UUID.randomUUID().toString());
+        snapshot.setTenantId(tenantId);
         snapshot.setSessionId(sessionId);
         snapshot.setContextJson(serializeContext(context));
         snapshot.setCreatedAt(Instant.now());
@@ -223,8 +249,9 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     private Map<String, Object> deserializeContext(String json) {
-        if (json == null || json.isBlank())
+        if (json == null || json.isBlank()) {
             return Map.of();
+        }
         try {
             return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {
             });
