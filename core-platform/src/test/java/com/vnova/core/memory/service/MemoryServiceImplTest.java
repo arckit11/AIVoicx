@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class MemoryServiceImplTest {
@@ -141,42 +141,5 @@ class MemoryServiceImplTest {
         MemorySnapshot result = memoryService.loadSnapshot(sessionId);
 
         assertEquals(mockSnapshot, result);
-    }
-
-    @Test
-    void loadSnapshot_shouldRetrieveTurnsInChronologicalOrderEvenIfTurnNumbersAreMixed() {
-        String sessionId = "chrono-session";
-
-        // Create turns with specific timestamps
-        java.time.Instant now = java.time.Instant.now();
-
-        ConversationTurnEntity tLater = new ConversationTurnEntity();
-        tLater.setSessionId(sessionId);
-        tLater.setTurnNumber(10); // Higher turn number
-        tLater.setContent("Later context, but saved with high turn number");
-        tLater.setCreatedAt(now.plusSeconds(60));
-
-        ConversationTurnEntity tEarlier = new ConversationTurnEntity();
-        tEarlier.setSessionId(sessionId);
-        tEarlier.setTurnNumber(1); // Lower turn number
-        tEarlier.setContent("Earlier context");
-        tEarlier.setCreatedAt(now);
-
-        // Save in "wrong" order of turn number to ensure sorting works
-        conversationRepository.save(tEarlier);
-        conversationRepository.save(tLater);
-
-        when(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(anyString())).thenReturn(Optional.empty());
-        MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
-        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
-        when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
-
-        // Act
-        memoryService.loadSnapshot(sessionId);
-
-        // Assert: Verify assembler received list ordered by time (tEarlier then tLater)
-        verify(memoryAssembler).assemble(eq(sessionId), argThat(list -> list.size() == 2 &&
-                list.get(0).getContent().equals("Earlier context") &&
-                list.get(1).getContent().equals("Later context, but saved with high turn number")), any(), anyMap());
     }
 }

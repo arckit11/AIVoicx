@@ -13,8 +13,6 @@ public interface ConversationRepository extends JpaRepository<ConversationTurnEn
 
     List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId);
 
-    List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAscTurnNumberAsc(String sessionId);
-
     List<ConversationTurnEntity> findBySessionIdOrderByTurnNumberAsc(String sessionId);
 
     @Query("SELECT MAX(c.turnNumber) FROM ConversationTurnEntity c WHERE c.sessionId = :sessionId")

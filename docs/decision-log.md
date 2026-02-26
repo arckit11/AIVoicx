@@ -34,8 +34,3 @@
 **Date:** 2026-02-20
 **Decision:** Use Java records for all contract types
 **Rationale:** Immutability by default, compact syntax, built-in equals/hashCode/toString.
-
-## DR-008: Chronological Memory Ordering
-**Date:** 2026-02-26
-**Decision:** Retrieve conversation history ordered by `createdAt` (timestamp) with `turnNumber` as a secondary sort key.
-**Rationale:** Ensures replayability and context consistency even if turns are processed out of sequence or if the system clock has minor drift. Absolute time is the most reliable anchor for conversation context.
