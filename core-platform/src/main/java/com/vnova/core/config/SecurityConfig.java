@@ -26,7 +26,9 @@ public class SecurityConfig {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
-                        .pathMatchers("/api/v1/health/**", "/api/v1/readiness/**").permitAll()
+                        .pathMatchers("/api/v1/health/**", "/api/v1/readiness/**", "/api/system/version",
+                                "/api/system/status")
+                        .permitAll()
                         .anyExchange().authenticated())
                 .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .build();
