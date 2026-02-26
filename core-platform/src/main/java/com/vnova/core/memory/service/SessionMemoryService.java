@@ -3,7 +3,7 @@ package com.vnova.core.memory.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.core.exception.SessionExpiredException;
-import com.vnova.core.exception.TenantAccessDeniedException;
+import com.vnova.core.exception.TenantAccessViolationException;
 import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.metrics.SessionMetrics;
 import org.slf4j.Logger;
@@ -208,7 +208,7 @@ public class SessionMemoryService {
             JsonNode node = objectMapper.readTree(sessionData);
             String payloadTenantId = node.path("tenantId").asText();
             if (payloadTenantId.isBlank() || !payloadTenantId.equals(expectedTenantId)) {
-                return Mono.error(new TenantAccessDeniedException("N/A", expectedTenantId, payloadTenantId));
+                return Mono.error(new TenantAccessViolationException("N/A", expectedTenantId, payloadTenantId));
             }
             return Mono.empty();
         } catch (Exception e) {
@@ -223,7 +223,7 @@ public class SessionMemoryService {
             if (!payloadTenantId.equals(expectedTenantId)) {
                 log.warn("Security Alert: Tenant mismatch for session {}. Expected={}, Found={}",
                         sessionId, expectedTenantId, payloadTenantId);
-                return Mono.error(new TenantAccessDeniedException(sessionId, expectedTenantId, payloadTenantId));
+                return Mono.error(new TenantAccessViolationException(sessionId, expectedTenantId, payloadTenantId));
             }
             return Mono.just(sessionData);
         } catch (Exception e) {
