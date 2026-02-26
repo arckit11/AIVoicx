@@ -3,7 +3,7 @@ package com.vnova.core.memory.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.core.exception.SessionExpiredException;
-import com.vnova.core.exception.TenantAccessDeniedException;
+import com.vnova.core.exception.TenantAccessViolationException;
 import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.metrics.SessionMetrics;
 import org.slf4j.Logger;
@@ -214,6 +214,7 @@ public class SessionMemoryService {
             JsonNode node = objectMapper.readTree(sessionData);
             String payloadTenantId = node.path("tenantId").asText();
             if (payloadTenantId.isBlank() || !payloadTenantId.equals(expectedTenantId)) {
+                return Mono.error(new TenantAccessViolationException("N/A", expectedTenantId, payloadTenantId));
                 log.warn("Security Alert: Tenant mismatch. Expected={}, Found={}",
                         expectedTenantId, payloadTenantId);
                 return Mono.error(new TenantAccessDeniedException("N/A", expectedTenantId, payloadTenantId));
@@ -222,6 +223,22 @@ public class SessionMemoryService {
         } catch (Exception e) {
             log.error("Failed to parse session data: {}", e.getMessage());
             return Mono.error(new IllegalArgumentException("Invalid session data format"));
+        }
+    }
+
+    private Mono<String> checkTenantMismatch(String sessionId, String expectedTenantId, String sessionData) {
+        try {
+            JsonNode node = objectMapper.readTree(sessionData);
+            String payloadTenantId = node.path("tenantId").asText();
+            if (!payloadTenantId.equals(expectedTenantId)) {
+                log.warn("Security Alert: Tenant mismatch for session {}. Expected={}, Found={}",
+                        sessionId, expectedTenantId, payloadTenantId);
+                return Mono.error(new TenantAccessViolationException(sessionId, expectedTenantId, payloadTenantId));
+            }
+            return Mono.just(sessionData);
+        } catch (Exception e) {
+            log.error("Failed to parse session data for tenant validation: {}", e.getMessage());
+            return Mono.error(new InternalError("Session corruption detected"));
         }
     }
 }

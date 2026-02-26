@@ -3,7 +3,9 @@ package com.vnova.core.memory.entity;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
+
 import java.time.Instant;
+import java.util.UUID;
 
 @Table("conversation_turns")
 public class ConversationTurnEntity {
@@ -15,6 +17,9 @@ public class ConversationTurnEntity {
     @Column("session_id")
     private String sessionId;
 
+    @Column("turn_number")
+    private int turnNumber;
+
     @Column("role")
     private String role;
 
@@ -24,7 +29,15 @@ public class ConversationTurnEntity {
     @Column("created_at")
     private Instant createdAt;
 
-    // ── Getters & Setters ──
+    public void prePersist() {
+        if (turnId == null || turnId.isBlank()) {
+            turnId = UUID.randomUUID().toString();
+        }
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+    }
+
     public String getTurnId() {
         return turnId;
     }
@@ -39,6 +52,14 @@ public class ConversationTurnEntity {
 
     public void setSessionId(String sessionId) {
         this.sessionId = sessionId;
+    }
+
+    public int getTurnNumber() {
+        return turnNumber;
+    }
+
+    public void setTurnNumber(int turnNumber) {
+        this.turnNumber = turnNumber;
     }
 
     public String getRole() {

@@ -2,6 +2,12 @@ package com.vnova.core.bootstrap;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.mockito.Mockito;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -9,26 +15,49 @@ import static org.junit.jupiter.api.Assertions.*;
  * Verifies that the application starts gracefully with fallback defaults
  * when expected configuration is missing. This ensures logging initialization
  * failure does not block application startup.
- *
- * <p>
- * The tests intentionally omit required properties to confirm the app
- * fails fast with a clear error rather than hanging or crashing silently.
- * </p>
  */
 class LoggingFallbackTest {
+
+    @Configuration
+    static class MockConfig {
+        @Bean
+        public AiClient aiClient() {
+            return Mockito.mock(AiClient.class);
+        }
+
+        @Bean
+        public ExecutionClient executionClient() {
+            return Mockito.mock(ExecutionClient.class);
+        }
+
+        @Bean
+        public RequestValidator requestValidator() {
+            return Mockito.mock(RequestValidator.class);
+        }
+    }
 
     @Test
     void applicationFailsFastWithMissingEnvironmentConfig() {
         // App should fail fast with clear error when vnova.platform.environment is
         // missing
         Exception thrown = assertThrows(Exception.class,
-                () -> new SpringApplicationBuilder(com.vnova.core.CorePlatformApplication.class)
+                () -> new SpringApplicationBuilder(com.vnova.core.CorePlatformApplication.class, MockConfig.class)
                         .properties(
                                 "service.name=test",
                                 "service.version=1.0.0",
                                 "server.port=0",
-                                "spring.profiles.active=local",
-                                "spring.jpa.hibernate.ddl-auto=none")
+                                "spring.profiles.active=test",
+                                "spring.datasource.url=jdbc:h2:mem:fallback_test1;DB_CLOSE_DELAY=-1",
+                                "spring.datasource.driverClassName=org.h2.Driver",
+                                "spring.datasource.username=sa",
+                                "spring.datasource.password=sa",
+                                "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
+                                "spring.jpa.hibernate.ddl-auto=create-drop",
+                                "vnova.security.jwt-secret=test-secret",
+                                "vnova.rest.base-url=http://localhost:8082",
+                                "vnova.rest.execution-layer-url=http://localhost:8083",
+                                "vnova.session.ttl=PT30M",
+                                "vnova.session.cleanup-rate=PT5M")
                         // Override environment to blank to force validation failure
                         .run("--vnova.platform.environment="));
 
@@ -39,14 +68,24 @@ class LoggingFallbackTest {
     @Test
     void applicationStartsWithMinimalValidConfig() {
         // App should start successfully with the minimum required config
-        var context = new SpringApplicationBuilder(com.vnova.core.CorePlatformApplication.class)
+        var context = new SpringApplicationBuilder(com.vnova.core.CorePlatformApplication.class, MockConfig.class)
                 .properties(
                         "service.name=fallback-test",
                         "service.version=0.0.1",
                         "vnova.platform.environment=LOCAL",
                         "server.port=0",
-                        "spring.jpa.hibernate.ddl-auto=none")
-                .profiles("local")
+                        "spring.datasource.url=jdbc:h2:mem:fallback_test2;DB_CLOSE_DELAY=-1",
+                        "spring.datasource.driverClassName=org.h2.Driver",
+                        "spring.datasource.username=sa",
+                        "spring.datasource.password=sa",
+                        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
+                        "spring.jpa.hibernate.ddl-auto=create-drop",
+                        "vnova.security.jwt-secret=test-secret",
+                        "vnova.rest.base-url=http://localhost:8082",
+                        "vnova.rest.execution-layer-url=http://localhost:8083",
+                        "vnova.session.ttl=PT30M",
+                        "vnova.session.cleanup-rate=PT5M")
+                .profiles("test")
                 .run();
 
         try {

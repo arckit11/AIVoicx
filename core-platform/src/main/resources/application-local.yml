@@ -15,7 +15,7 @@ vnova:
   security:
     fail-on-startup: false
     # MUST be injected via environment variable: LOCAL_JWT_SECRET
-    jwt-secret: ${LOCAL_JWT_SECRET}
+    jwt-secret: ${LOCAL_JWT_SECRET:changeme-local-dev-only}
 
 spring:
   jpa:

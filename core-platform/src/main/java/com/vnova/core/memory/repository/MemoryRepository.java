@@ -4,13 +4,16 @@ import com.vnova.core.context.TenantContext;
 import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
 import org.springframework.data.r2dbc.repository.Query;
-import org.springframework.data.r2dbc.repository.R2dbcRepository;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.repository.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-@Repository
-public interface MemoryRepository extends R2dbcRepository<MemorySnapshotEntity, String> {
+public interface MemoryRepository extends Repository<MemorySnapshotEntity, String> {
+
+    Mono<MemorySnapshotEntity> save(MemorySnapshotEntity entity);
+
+    @Query("SELECT * FROM memory_snapshots WHERE snapshot_id = :id AND tenant_id = :tenantId LIMIT 1")
+    Mono<MemorySnapshotEntity> findByIdAndTenantId(String id, String tenantId);
 
     @Query("SELECT * FROM memory_snapshots WHERE tenant_id = :tenantId AND session_id = :sessionId ORDER BY created_at DESC LIMIT 1")
     Mono<MemorySnapshotEntity> findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(String tenantId, String sessionId);
@@ -20,7 +23,6 @@ public interface MemoryRepository extends R2dbcRepository<MemorySnapshotEntity, 
 
     Mono<Void> deleteByTenantIdAndSessionId(String tenantId, String sessionId);
 
-    @Override
     default Flux<MemorySnapshotEntity> findAll() {
         TenantContext context = TenantContextHolder.get();
         String tenantId = context.getTenantId();
