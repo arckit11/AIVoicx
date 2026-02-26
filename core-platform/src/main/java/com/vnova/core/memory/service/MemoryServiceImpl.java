@@ -56,7 +56,8 @@ public class MemoryServiceImpl implements MemoryService {
 
     @Override
     public MemorySnapshot loadSnapshot(String sessionId) {
-        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
+        List<ConversationTurnEntity> turns = conversationRepository
+                .findBySessionIdOrderByCreatedAtAscTurnNumberAsc(sessionId);
 
         // Enrich with session data if available
         SessionEntity session = sessionRepository.findBySessionId(sessionId).orElse(null);
