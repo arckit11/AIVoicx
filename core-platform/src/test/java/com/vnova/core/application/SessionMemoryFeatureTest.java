@@ -9,8 +9,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+<<<<<<< HEAD
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+=======
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
+>>>>>>> origin/main
 import org.springframework.test.context.ActiveProfiles;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -25,8 +31,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * Feature-level verification: Validates the entire "Session Memory" feature as
  * a whole.
  */
+import org.springframework.test.context.TestPropertySource;
+
 @SpringBootTest
 @ActiveProfiles("test")
+<<<<<<< HEAD
+=======
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:feature_test;DB_CLOSE_DELAY=-1")
+>>>>>>> origin/main
 public class SessionMemoryFeatureTest {
 
     @Autowired
@@ -43,6 +55,15 @@ public class SessionMemoryFeatureTest {
 
     @Autowired
     private SessionMemoryProperties sessionMemoryProperties;
+
+    @MockBean
+    private AiClient aiClient;
+
+    @MockBean
+    private ExecutionClient executionClient;
+
+    @MockBean
+    private RequestValidator requestValidator;
 
     @Test
     @DisplayName("Verify full Session Memory lifecycle: Isolation -> Mutability -> Selective Cleanup")

@@ -6,7 +6,13 @@ import com.vnova.core.bootstrap.properties.PlatformProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.reactive.server.WebTestClient;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,15 +27,25 @@ import static org.junit.jupiter.api.Assertions.*;
  * </p>
  */
 @SpringBootTest(classes = CorePlatformApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "service.name=test-platform",
-        "service.version=0.0.1-test",
+        "service.name=metadata-test",
+        "service.version=0.0.1-meta",
         "vnova.platform.environment=local"
 })
-@ActiveProfiles("local")
+@ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:metadata_test;DB_CLOSE_DELAY=-1")
 class ServiceMetadataIntegrationTest {
 
     @Autowired
     private CoreStartupOrchestrator startupOrchestrator;
+
+    @MockBean
+    private AiClient aiClient;
+
+    @MockBean
+    private ExecutionClient executionClient;
+
+    @MockBean
+    private RequestValidator requestValidator;
 
     @Autowired
     private CorePlatformProperties serviceProperties;
@@ -46,13 +62,13 @@ class ServiceMetadataIntegrationTest {
 
     @Test
     void serviceNameIsLoadedFromConfig() {
-        assertEquals("test-platform", serviceProperties.getName(),
+        assertEquals("metadata-test", serviceProperties.getName(),
                 "service.name should be loaded from test properties");
     }
 
     @Test
     void serviceVersionIsLoadedFromConfig() {
-        assertEquals("0.0.1-test", serviceProperties.getVersion(),
+        assertEquals("0.0.1-meta", serviceProperties.getVersion(),
                 "service.version should be loaded from test properties");
     }
 

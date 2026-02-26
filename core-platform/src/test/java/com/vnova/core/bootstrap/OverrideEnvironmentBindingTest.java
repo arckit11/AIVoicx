@@ -15,7 +15,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Integration tests verifying environment variable and property override
@@ -26,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @SpringBootTest(classes = OverrideEnvironmentBindingTest.TestConfig.class)
 @ActiveProfiles("dev")
 @TestPropertySource(properties = {
-        "vnova.platform.environment=prod"
+        "vnova.platform.environment=prod",
+        "vnova.platform.tenant-mode=false",
+        "vnova.platform.max-session-timeout=60"
 })
 class OverrideEnvironmentBindingTest {
 
@@ -69,7 +70,10 @@ class OverrideEnvironmentBindingTest {
     void invalidOverride_failsContextLoad() {
         new ApplicationContextRunner()
                 .withUserConfiguration(TestConfig.class)
-                .withPropertyValues("vnova.platform.environment=banana")
+                .withPropertyValues(
+                        "vnova.platform.environment=banana",
+                        "vnova.platform.tenant-mode=false",
+                        "vnova.platform.max-session-timeout=60")
                 .run(context -> {
                     assertThat(context).hasFailed();
                     Throwable failure = context.getStartupFailure();
@@ -106,7 +110,10 @@ class OverrideEnvironmentBindingTest {
     void caseInsensitiveOverride_worksCorrectly() {
         new ApplicationContextRunner()
                 .withUserConfiguration(TestConfig.class)
-                .withPropertyValues("vnova.platform.environment=Staging")
+                .withPropertyValues(
+                        "vnova.platform.environment=Staging",
+                        "vnova.platform.tenant-mode=false",
+                        "vnova.platform.max-session-timeout=60")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     PlatformProperties props = context.getBean(PlatformProperties.class);

@@ -25,6 +25,9 @@ vnova:
     environment: local
     tenant-mode: true
     max-session-timeout: 3600
+    session:
+      cleanup-rate: PT1H
+      cleanup-initial-delay: PT10M
   memory:
     fail-on-startup: false
   security:

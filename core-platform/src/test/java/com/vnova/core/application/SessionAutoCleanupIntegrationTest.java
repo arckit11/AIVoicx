@@ -16,8 +16,11 @@ import reactor.core.publisher.Mono;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.springframework.test.context.TestPropertySource;
+
 @SpringBootTest
 @ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:cleanup_test;DB_CLOSE_DELAY=-1")
 public class SessionAutoCleanupIntegrationTest {
 
     @Autowired

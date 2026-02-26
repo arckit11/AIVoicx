@@ -4,7 +4,13 @@ import com.vnova.core.CorePlatformApplication;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.reactive.server.WebTestClient;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,11 +27,21 @@ import static org.junit.jupiter.api.Assertions.*;
         "service.version=0.0.1-test",
         "vnova.platform.environment=local"
 })
-@ActiveProfiles("local")
+@ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:lifecycle_test_db;DB_CLOSE_DELAY=-1")
 class LifecycleLoggingTest {
 
     @Autowired
     private CoreStartupOrchestrator startupOrchestrator;
+
+    @MockBean
+    private AiClient aiClient;
+
+    @MockBean
+    private ExecutionClient executionClient;
+
+    @MockBean
+    private RequestValidator requestValidator;
 
     @Test
     void startupDurationIsTracked() {
