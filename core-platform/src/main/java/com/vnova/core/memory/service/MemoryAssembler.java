@@ -45,6 +45,7 @@ public class MemoryAssembler {
                 List<MemorySnapshot.TurnSummary> summaries = turns.stream()
                                 .map(t -> new MemorySnapshot.TurnSummary(
                                                 t.getRole(),
+                                                t.getTurnType(),
                                                 t.getContent(),
                                                 t.getCreatedAt()))
                                 .toList();

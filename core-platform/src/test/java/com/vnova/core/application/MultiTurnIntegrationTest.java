@@ -37,6 +37,20 @@ class MultiTurnIntegrationTest {
 
         @BeforeEach
         void setUp() {
+                var conversationRepo = new InMemoryConversationRepository();
+                var sessionRepo = new InMemorySessionRepository();
+                var memoryRepo = new InMemoryMemoryRepository();
+                var assembler = new MemoryAssembler();
+                var strategy = new SlidingWindowStrategy();
+                int maxTurns = 20;
+
+                com.vnova.core.memory.guard.MemoryAccessValidator accessValidator = org.mockito.Mockito
+                                .mock(com.vnova.core.memory.guard.MemoryAccessValidator.class);
+                com.vnova.core.memory.repository.UserMemoryRepository userMemoryRepository = org.mockito.Mockito
+                                .mock(com.vnova.core.memory.repository.UserMemoryRepository.class);
+                com.vnova.core.memory.policy.ContextPruningTrigger pruningTrigger = org.mockito.Mockito
+                                .mock(com.vnova.core.memory.policy.ContextPruningTrigger.class);
+
                 var sessionMemoryService = org.mockito.Mockito
                                 .mock(com.vnova.core.memory.service.SessionMemoryService.class);
                 org.mockito.Mockito.when(sessionMemoryService.getSession(org.mockito.ArgumentMatchers.anyString()))
@@ -48,8 +62,13 @@ class MultiTurnIntegrationTest {
                 org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
                                 .thenReturn(reactor.core.publisher.Mono.just(true));
 
-                memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
-                                sessionMemoryService, assembler, strategy, maxTurns);
+                com.vnova.core.memory.guard.ProtectedContextValidator protectedContextValidator = new com.vnova.core.memory.guard.ProtectedContextValidator(
+                                new com.vnova.core.memory.policy.ProtectedContextKeys(
+                                                new com.vnova.core.memory.policy.ProtectedContextProperties()));
+
+                memoryService = new MemoryServiceImpl(accessValidator, conversationRepo, sessionRepo, memoryRepo,
+                                userMemoryRepository, sessionMemoryService, assembler, strategy, pruningTrigger,
+                                protectedContextValidator, maxTurns);
 
                 AiClient aiClient = (request, memory) -> {
                         lastMemorySeenByAi = memory;
@@ -60,6 +79,7 @@ class MultiTurnIntegrationTest {
                                                 ActionType.SEARCH_PRODUCT,
                                                 Map.of("query", "shoes"),
                                                 Map.of(),
+                                                Map.of(),
                                                 List.of("Would you like to add any to your cart?"),
                                                 0.95));
                         } else {
@@ -68,6 +88,7 @@ class MultiTurnIntegrationTest {
                                                 ActionType.ADD_TO_CART,
                                                 ActionType.SEARCH_PRODUCT != null ? Map.of("productId", "shoe-42")
                                                                 : Map.of(),
+                                                Map.of(),
                                                 Map.of(),
                                                 List.of(),
                                                 0.90));

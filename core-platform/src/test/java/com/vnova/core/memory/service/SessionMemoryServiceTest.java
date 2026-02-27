@@ -60,7 +60,7 @@ class SessionMemoryServiceTest {
                                 .thenReturn(Mono.just(true));
 
                 StepVerifier.create(withTenant("t1",
-                                service.createSession("t1", "s1", "{\"tenantId\":\"t1\",\"data\":\"test\"}")))
+                                service.createSession("s1", "{\"tenantId\":\"t1\",\"data\":\"test\"}")))
                                 .expectNext(true)
                                 .verifyComplete();
 
@@ -75,7 +75,7 @@ class SessionMemoryServiceTest {
         @DisplayName("createSession should throw TenantAccessDeniedException on tenant mismatch in payload")
         void createSessionShouldThrowOnTenantMismatch() {
                 StepVerifier.create(
-                                withTenant("t1", service.createSession("t1", "s1", "{\"tenantId\":\"attack-tenant\"}")))
+                                withTenant("t1", service.createSession("s1", "{\"tenantId\":\"attack-tenant\"}")))
                                 .expectErrorMatches(ex -> {
                                         TenantAccessDeniedException tade = (TenantAccessDeniedException) ex;
                                         return "t1".equals(tade.getRequestTenantId()) &&
@@ -93,7 +93,7 @@ class SessionMemoryServiceTest {
                 when(valueOps.set(anyString(), anyString(), any(Duration.class)))
                                 .thenReturn(Mono.just(true));
 
-                StepVerifier.create(withTenant("t1", service.createSession("t1", "s1", "{\"tenantId\":\"t1\"}")))
+                StepVerifier.create(withTenant("t1", service.createSession("s1", "{\"tenantId\":\"t1\"}")))
                                 .expectNext(true)
                                 .verifyComplete();
 

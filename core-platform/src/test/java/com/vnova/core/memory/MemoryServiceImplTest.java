@@ -2,6 +2,8 @@ package com.vnova.core.memory;
 
 import com.vnova.contracts.memory.MemorySnapshot;
 import com.vnova.contracts.memory.SessionContext;
+import com.vnova.core.context.TenantContext;
+import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
 import com.vnova.core.memory.repository.InMemoryMemoryRepository;
@@ -9,6 +11,7 @@ import com.vnova.core.memory.repository.InMemorySessionRepository;
 import com.vnova.core.memory.service.MemoryAssembler;
 import com.vnova.core.memory.service.MemoryServiceImpl;
 import com.vnova.core.memory.strategy.SlidingWindowStrategy;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import reactor.test.StepVerifier;
@@ -22,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class MemoryServiceImplTest {
 
+    private static final String DEFAULT_TENANT = "test-tenant";
     private MemoryServiceImpl memoryService;
     private InMemorySessionRepository sessionRepository;
     private InMemoryMemoryRepository memoryRepository;
@@ -46,8 +50,32 @@ class MemoryServiceImplTest {
         org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(reactor.core.publisher.Mono.just(true));
 
-        memoryService = new MemoryServiceImpl(conversationRepo, sessionRepository, memoryRepository,
-                sessionMemoryService, assembler, strategy, maxTurns);
+        com.vnova.core.memory.guard.MemoryAccessValidator accessValidator = org.mockito.Mockito
+                .mock(com.vnova.core.memory.guard.MemoryAccessValidator.class);
+        com.vnova.core.memory.repository.UserMemoryRepository userMemoryRepository = org.mockito.Mockito
+                .mock(com.vnova.core.memory.repository.UserMemoryRepository.class);
+        org.mockito.Mockito.when(userMemoryRepository.findById(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(reactor.core.publisher.Mono.empty());
+        com.vnova.core.memory.policy.ContextPruningTrigger pruningTrigger = org.mockito.Mockito
+                .mock(com.vnova.core.memory.policy.ContextPruningTrigger.class);
+        org.mockito.Mockito.when(pruningTrigger.evaluateAndPrune(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> reactor.core.publisher.Mono.just(invocation.getArgument(0)));
+
+        com.vnova.core.memory.guard.ProtectedContextValidator protectedContextValidator = new com.vnova.core.memory.guard.ProtectedContextValidator(
+                new com.vnova.core.memory.policy.ProtectedContextKeys(
+                        new com.vnova.core.memory.policy.ProtectedContextProperties()));
+
+        memoryService = new MemoryServiceImpl(accessValidator, conversationRepo, sessionRepository, memoryRepository,
+                userMemoryRepository, sessionMemoryService, assembler, strategy, pruningTrigger,
+                protectedContextValidator, maxTurns);
+
+        // Set default tenant context for tests that call saveTurn() directly
+        TenantContextHolder.set(new TenantContext(DEFAULT_TENANT, "default-session"));
+    }
+
+    @AfterEach
+    void tearDown() {
+        TenantContextHolder.clear();
     }
 
     @Test
@@ -65,7 +93,7 @@ class MemoryServiceImplTest {
     void shouldSaveAndLoadTurns() {
         memoryService.saveTurn("s1", "Hello", "Hi there!").block();
 
-        StepVerifier.create(memoryService.loadSnapshot("s1"))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s1")))
                 .assertNext(snapshot -> {
                     assertEquals(2, snapshot.recentTurns().size());
                     assertEquals("user", snapshot.recentTurns().get(0).role());
@@ -81,7 +109,7 @@ class MemoryServiceImplTest {
         memoryService.saveTurn("s2", "Msg1", "Reply1").block();
         memoryService.saveTurn("s2", "Msg2", "Reply2").block();
 
-        StepVerifier.create(memoryService.loadSnapshot("s2"))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s2")))
                 .assertNext(snapshot -> {
                     SessionContext ctx = snapshot.sessionContext();
                     assertNotNull(ctx);
@@ -98,7 +126,7 @@ class MemoryServiceImplTest {
         memoryService.saveTurn("s3", "Msg2", "Reply2").block();
         memoryService.saveTurn("s3", "Msg3", "Reply3").block();
 
-        StepVerifier.create(memoryService.loadSnapshot("s3"))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s3")))
                 .assertNext(snapshot -> {
                     assertEquals(4, snapshot.recentTurns().size());
                     assertEquals("Msg2", snapshot.recentTurns().get(0).content());
@@ -112,14 +140,14 @@ class MemoryServiceImplTest {
         memoryService.saveTurn("session-a", "Hello A", "Reply A").block();
         memoryService.saveTurn("session-b", "Hello B", "Reply B").block();
 
-        StepVerifier.create(memoryService.loadSnapshot("session-a"))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("session-a")))
                 .assertNext(snapA -> {
                     assertEquals(2, snapA.recentTurns().size());
                     assertEquals("Hello A", snapA.recentTurns().get(0).content());
                 })
                 .verifyComplete();
 
-        StepVerifier.create(memoryService.loadSnapshot("session-b"))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("session-b")))
                 .assertNext(snapB -> {
                     assertEquals(2, snapB.recentTurns().size());
                     assertEquals("Hello B", snapB.recentTurns().get(0).content());
@@ -153,6 +181,10 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldEnrichContextWithSessionDataOnLoad() {
+        // Set tenant context to match the session we're about to create
+        TenantContextHolder.clear();
+        TenantContextHolder.set(new TenantContext("tenant-abc", "s8"));
+
         SessionEntity session = new SessionEntity();
         session.setSessionId("s8");
         session.setUserId("user-42");
@@ -161,7 +193,7 @@ class MemoryServiceImplTest {
 
         memoryService.saveTurn("s8", "Hello", "Hi").block();
 
-        StepVerifier.create(memoryService.loadSnapshot("s8"))
+        StepVerifier.create(withTenant("tenant-abc", memoryService.loadSnapshot("s8")))
                 .assertNext(snapshot -> {
                     SessionContext ctx = snapshot.sessionContext();
                     assertEquals("user-42", ctx.userId());
@@ -175,7 +207,7 @@ class MemoryServiceImplTest {
         memoryService.saveTurn("s11", "Hello", "Hi").block();
         memoryService.updateContext("s11", Map.of("currentProductId", "prod-123")).block();
 
-        StepVerifier.create(memoryService.loadSnapshot("s11"))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s11")))
                 .assertNext(snapshot -> {
                     assertEquals("prod-123", snapshot.contextMetadata().get("currentProductId"));
                 })
@@ -184,11 +216,11 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldMergeContextUpdates() {
-        withTenant("t12", memoryService.saveTurn("s12", "Hello", "Hi")).block();
-        withTenant("t12", memoryService.updateContext("s12", Map.of("currentProductId", "prod-1"))).block();
-        withTenant("t12", memoryService.updateContext("s12", Map.of("lastCategory", "shoes"))).block();
+        memoryService.saveTurn("s12", "Hello", "Hi").block();
+        memoryService.updateContext("s12", Map.of("currentProductId", "prod-1")).block();
+        memoryService.updateContext("s12", Map.of("lastCategory", "shoes")).block();
 
-        StepVerifier.create(withTenant("t12", memoryService.loadSnapshot("s12")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s12")))
                 .assertNext(snapshot -> {
                     assertEquals("prod-1", snapshot.contextMetadata().get("currentProductId"));
                     assertEquals("shoes", snapshot.contextMetadata().get("lastCategory"));

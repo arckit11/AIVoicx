@@ -14,11 +14,14 @@ import com.vnova.core.memory.repository.UserMemoryRepository;
 import com.vnova.core.memory.strategy.ContextTruncationStrategy;
 import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.exception.MissingTenantContextException;
+import com.vnova.core.exception.TenantAccessDeniedException;
+import com.vnova.core.memory.policy.ContextPruningTrigger;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
 import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.entity.UserMemoryEntity;
 import com.vnova.core.memory.guard.MemoryAccessValidator;
+import com.vnova.core.memory.guard.ProtectedContextValidator;
 import com.vnova.core.memory.repository.ConversationRepository;
 import com.vnova.core.memory.repository.MemoryRepository;
 import com.vnova.core.memory.repository.SessionRepository;
@@ -55,6 +58,8 @@ public class MemoryServiceImpl implements MemoryService {
     private final SessionMemoryService sessionMemoryService;
     private final MemoryAssembler memoryAssembler;
     private final ContextTruncationStrategy truncationStrategy;
+    private final ContextPruningTrigger pruningTrigger;
+    private final ProtectedContextValidator protectedContextValidator;
     private final int maxTurns;
     private final ObjectMapper objectMapper;
 
@@ -66,6 +71,8 @@ public class MemoryServiceImpl implements MemoryService {
             SessionMemoryService sessionMemoryService,
             MemoryAssembler memoryAssembler,
             ContextTruncationStrategy truncationStrategy,
+            ContextPruningTrigger pruningTrigger,
+            ProtectedContextValidator protectedContextValidator,
             @Value("${memory.maxTurns:20}") int maxTurns) {
         this.accessValidator = accessValidator;
         this.conversationRepository = conversationRepository;
@@ -75,86 +82,12 @@ public class MemoryServiceImpl implements MemoryService {
         this.sessionMemoryService = sessionMemoryService;
         this.memoryAssembler = memoryAssembler;
         this.truncationStrategy = truncationStrategy;
+        this.pruningTrigger = pruningTrigger;
+        this.protectedContextValidator = protectedContextValidator;
         this.maxTurns = maxTurns;
         this.objectMapper = new ObjectMapper();
     }
 
-    @Override
-    public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
-        String tenantId = getRequiredTenantId();
-
-        return Mono.zip(
-                Mono.just(tenantId),
-                conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
-                sessionRepository.findBySessionId(sessionId),
-                loadPersistedContext(tenantId, sessionId))
-                .<MemorySnapshot>flatMap(tuple -> {
-                    String authenticatedTenantId = tuple.getT1();
-                    List<ConversationTurnEntity> turns = tuple.getT2();
-                    SessionEntity session = tuple.getT3();
-                    Map<String, Object> persistedContext = tuple.getT4();
-
-                    // GUARD: Validate session ownership before accessing
-                    validateSessionOwnership(sessionId, session);
-
-                    // GUARD: Validate all conversation turns belong to the authenticated tenant
-                    validateConversationTurnsOwnership(sessionId, turns, authenticatedTenantId);
-
-                    // GUARD: Assemble only after all validations pass
-                    MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, turns, session, persistedContext);
-                    return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
-                })
-                .switchIfEmpty(Mono.defer(() -> {
-                    // Session doesn't exist yet - return empty snapshot for new session
-                    SessionEntity emptySession = createEmptySession(sessionId, tenantId);
-                    return Mono.just(
-                            memoryAssembler.assemble(sessionId, java.util.List.of(), emptySession, Map.of()));
-                }));
-    }
-
-    @Override
-    @Transactional
-    public Mono<Void> saveTurn(String sessionId, String userMessage, String assistantMessage) {
-        String tenantId = getRequiredTenantId();
-        Instant now = Instant.now();
-
-        Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
-                .doOnNext(session -> {
-                    // GUARD: Validate ownership before updating session
-                    validateSessionOwnership(sessionId, session);
-                    session.setLastActiveAt(now);
-    @Override
-    public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
-        String tenantId = getRequiredTenantId();
-
-        return Mono.zip(
-                Mono.just(tenantId),
-                conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
-                sessionRepository.findBySessionId(sessionId),
-                loadPersistedContext(tenantId, sessionId))
-                .<MemorySnapshot>flatMap(tuple -> {
-                    String authenticatedTenantId = tuple.getT1();
-                    List<ConversationTurnEntity> turns = tuple.getT2();
-                    SessionEntity session = tuple.getT3();
-                    Map<String, Object> persistedContext = tuple.getT4();
-
-                    // GUARD: Validate session ownership before accessing
-                    validateSessionOwnership(sessionId, session);
-
-                    // GUARD: Validate all conversation turns belong to the authenticated tenant
-                    validateConversationTurnsOwnership(sessionId, turns, authenticatedTenantId);
-
-                    // GUARD: Assemble only after all validations pass
-                    MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, turns, session, persistedContext);
-                    return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
-                })
-                .switchIfEmpty(Mono.defer(() -> {
-                    // Session doesn't exist yet - return empty snapshot for new session
-                    SessionEntity emptySession = createEmptySession(sessionId, tenantId);
-                    return Mono.just(
-                            memoryAssembler.assemble(sessionId, java.util.List.of(), emptySession, Map.of()));
-                }));
-    }
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
         return sessionMemoryService.getSession(sessionId)
@@ -185,7 +118,8 @@ public class MemoryServiceImpl implements MemoryService {
 
                     MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, tuple.getT2(), session,
                             tuple.getT4(), userMetadata);
-                    return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
+                    MemorySnapshot truncated = truncationStrategy.truncate(snapshot, maxTurns);
+                    return pruningTrigger.evaluateAndPrune(truncated);
                 })
                 .switchIfEmpty(Mono.defer(() -> {
                     // If session missing in DB but Redis passed, return empty snapshot
@@ -232,9 +166,9 @@ public class MemoryServiceImpl implements MemoryService {
 
         // 2. Save turns
         Mono<ConversationTurnEntity> userTurnMono = conversationRepository
-                .save(createTurn(sessionId, "user", userMessage, now));
+                .save(createTurn(tenantId, sessionId, "user", userMessage, now));
         Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
-                .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
+                .save(createTurn(tenantId, sessionId, "assistant", assistantMessage, now.plusMillis(1)));
 
         // 3. Snapshot (carry forward context)
         Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
@@ -242,63 +176,17 @@ public class MemoryServiceImpl implements MemoryService {
 
         return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
     }
-                    newSession.setLastActiveAt(now);
-                    return Mono.just(newSession);
-                }))
-                .flatMap(sessionRepository::save);
-
-        Mono<ConversationTurnEntity> userTurnMono = conversationRepository
-                .save(createTurn(sessionId, "user", userMessage, now));
-        Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
-                .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
-
-        Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
-                .flatMap(ctx -> persistSnapshot(tenantId, sessionId, ctx));
-
-        return Mono.when(sessionMono, userTurnMono, assistantTurnMono, snapshotMono);
-        return ReactiveTenantContext.getTenantId()
-                .flatMap(tenantId -> {
-                    Instant now = Instant.now();
-
-                    // 1. Upsert or touch session
-                    Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
-                            .map(session -> {
-                                session.setTenantId(tenantId);
-                                session.setLastActiveAt(now);
-                                return session;
-                            })
-                            .switchIfEmpty(Mono.defer(() -> {
-                                SessionEntity newSession = new SessionEntity();
-                                newSession.setSessionId(sessionId);
-                                newSession.setTenantId(tenantId);
-                                newSession.setStartedAt(now);
-                                newSession.setLastActiveAt(now);
-                                return Mono.just(newSession);
-                            }))
-                            .flatMap(sessionRepository::save);
-
-                    // 1.1 Sync with Redis (create/update)
-                    Mono<Void> redisSyncMono = sessionMemoryService.createSession(sessionId,
-                            "{\"tenantId\":\"" + tenantId + "\", \"lastActiveAt\":\"" + now + "\"}").then();
-
-                    // 2. Save turns
-                    Mono<ConversationTurnEntity> userTurnMono = conversationRepository
-                            .save(createTurn(tenantId, sessionId, "user", userMessage, now));
-                    Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
-                            .save(createTurn(tenantId, sessionId, "assistant", assistantMessage, now.plusMillis(1)));
-
-                    // 3. Snapshot (carry forward context)
-                    Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
-                            .flatMap(ctx -> persistSnapshot(tenantId, sessionId, ctx));
-
-                    return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
-                });
-    }
 
     @Override
     @Transactional
     public Mono<Void> updateContext(String sessionId, Map<String, Object> contextUpdates) {
         if (contextUpdates == null || contextUpdates.isEmpty()) {
+            return Mono.empty();
+        }
+
+        // GUARD: Sanitize updates — block null-assignment to protected keys
+        Map<String, Object> sanitized = protectedContextValidator.sanitizeUpdates(contextUpdates);
+        if (sanitized.isEmpty()) {
             return Mono.empty();
         }
 
@@ -312,7 +200,7 @@ public class MemoryServiceImpl implements MemoryService {
                 .flatMap(session -> loadPersistedContextWithValidation(tenantId, sessionId))
                 .map(existing -> {
                     Map<String, Object> merged = new HashMap<>(existing);
-                    contextUpdates.forEach((k, v) -> {
+                    sanitized.forEach((k, v) -> {
                         if (v == null) {
                             merged.remove(k);
                         } else {
@@ -324,18 +212,12 @@ public class MemoryServiceImpl implements MemoryService {
                 .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged))
                 .then(sessionMemoryService.refreshTtl(sessionId))
                 .then();
-                    });
-                    return merged;
-                })
-                .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged))
-                .then(sessionMemoryService.refreshTtl(sessionId))
-                .then();
     }
 
     @Override
-    public void updateUserMemory(String userId, Map<String, Object> userUpdates) {
+    public Mono<Void> updateUserMemory(String userId, Map<String, Object> userUpdates) {
         if (userUpdates == null || userUpdates.isEmpty()) {
-            return;
+            return Mono.empty();
         }
 
         Map<String, Object> merged = new HashMap<>(loadUserMetadata(userId));
@@ -350,14 +232,15 @@ public class MemoryServiceImpl implements MemoryService {
         UserMemoryEntity entity = new UserMemoryEntity();
         entity.setUserId(userId);
         entity.setMemoryJson(serializeContext(merged));
+        entity.setUpdatedAt(Instant.now());
         // userMemoryRepository is reactive (R2DBC), block since method returns void
         // (contract dictates it).
-        userMemoryRepository.save(entity).block();
+        return userMemoryRepository.save(entity).then();
     }
 
     @Override
-    public void clearUserMemory(String userId) {
-        userMemoryRepository.deleteById(userId).block();
+    public Mono<Void> clearUserMemory(String userId) {
+        return userMemoryRepository.deleteById(userId);
     }
 
     @Override
@@ -370,7 +253,12 @@ public class MemoryServiceImpl implements MemoryService {
                     // GUARD: Validate session ownership before clearing context
                     validateSessionOwnership(sessionId, session);
                 })
-                .flatMap(session -> persistSnapshot(tenantId, sessionId, Map.of()));
+                .flatMap(session -> loadPersistedContextWithValidation(tenantId, sessionId))
+                .map(existingContext -> {
+                    // GUARD: Preserve protected keys (cart, checkout, payment, etc.)
+                    return protectedContextValidator.preserveProtectedOnClear(existingContext);
+                })
+                .flatMap(preserved -> persistSnapshot(tenantId, sessionId, preserved));
     }
 
     @Override
@@ -386,14 +274,9 @@ public class MemoryServiceImpl implements MemoryService {
                 .flatMap(session -> Mono.when(
                         sessionRepository.deleteBySessionId(sessionId),
                         memoryRepository.deleteByTenantIdAndSessionId(tenantId, sessionId),
-                        conversationRepository.deleteBySessionId(sessionId)));
+                        conversationRepository.deleteByTenantIdAndSessionId(tenantId, sessionId)));
     }
 
-                    return Mono.when(
-                            sessionRepository.deleteBySessionId(sessionId),
-                            memoryRepository.deleteByTenantIdAndSessionId(tenantId, sessionId),
-                            conversationRepository.deleteByTenantIdAndSessionId(tenantId, sessionId));
-                });
     // ── Helpers: Validation ──
 
     /**
@@ -460,7 +343,8 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     /**
-     * Loads persisted context and validates the loaded entity belongs to the authenticated tenant.
+     * Loads persisted context and validates the loaded entity belongs to the
+     * authenticated tenant.
      */
     private Mono<Map<String, Object>> loadPersistedContextWithValidation(String tenantId, String sessionId) {
         return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId)
@@ -524,7 +408,6 @@ public class MemoryServiceImpl implements MemoryService {
 
     private ConversationTurnEntity createTurn(String tenantId, String sessionId, String role, String content,
             Instant createdAt) {
-    private ConversationTurnEntity createTurn(String sessionId, String role, String content, Instant createdAt) {
         // Defensive null checks
         if (sessionId == null || sessionId.isBlank()) {
             throw new IllegalArgumentException("Session ID cannot be null or blank");

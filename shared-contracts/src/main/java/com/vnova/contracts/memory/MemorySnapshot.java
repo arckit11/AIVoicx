@@ -50,6 +50,7 @@ public record MemorySnapshot(
      */
     public record TurnSummary(
             String role,
+            String type,
             String content,
             Instant timestamp) {
     }

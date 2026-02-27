@@ -55,19 +55,19 @@ class UserMemoryIntegrationTest {
         sessionRepository.save(session);
 
         // 2. Update user memory
-        memoryService.updateUserMemory(userId, Map.of("theme", "dark", "language", "en"));
+        memoryService.updateUserMemory(userId, Map.of("theme", "dark", "language", "en")).block();
 
         // 3. Load snapshot and verify user metadata is present
-        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
         assertNotNull(snapshot.userMetadata());
         assertEquals("dark", snapshot.userMetadata().get("theme"));
         assertEquals("en", snapshot.userMetadata().get("language"));
 
         // 4. Update again (merge logic)
-        memoryService.updateUserMemory(userId, Map.of("theme", "light", "fontSize", "14"));
+        memoryService.updateUserMemory(userId, Map.of("theme", "light", "fontSize", "14")).block();
 
         // 5. Verify merge
-        MemorySnapshot snapshot2 = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snapshot2 = memoryService.loadSnapshot(sessionId).block();
         assertEquals("light", snapshot2.userMetadata().get("theme"));
         assertEquals("en", snapshot2.userMetadata().get("language"));
         assertEquals("14", snapshot2.userMetadata().get("fontSize"));
@@ -76,12 +76,12 @@ class UserMemoryIntegrationTest {
     @Test
     void userMemory_shouldBeIsolatedFromSessionClear() {
         String userId = "user-456";
-        memoryService.updateUserMemory(userId, Map.of("permanent", "true"));
+        memoryService.updateUserMemory(userId, Map.of("permanent", "true")).block();
 
         // Clear hypothetical session (not implemented here but logic check)
-        memoryService.clearUserMemory("different-user");
+        memoryService.clearUserMemory("different-user").block();
 
-        MemorySnapshot snapshot = memoryService.loadSnapshot("non-existent");
+        MemorySnapshot snapshot = memoryService.loadSnapshot("non-existent").block();
         // loadSnapshot on non-existent session returns empty snapshot but we can
         // check if user memory still exists by triggering a load if we had a session.
     }
@@ -101,7 +101,7 @@ class UserMemoryIntegrationTest {
         sessionRepository.save(session1);
 
         // Mock AI responding with a user preference discovery
-        when(aiClient.reason(any(), any())).thenReturn(
+        when(aiClient.reason(any(), any())).thenReturn(reactor.core.publisher.Mono.just(
                 new com.vnova.contracts.conversation.AiResponse(
                         "Noted, you prefer vegan food.",
                         com.vnova.contracts.action.ActionType.UNKNOWN,
@@ -109,11 +109,11 @@ class UserMemoryIntegrationTest {
                         Map.of(),
                         Map.of("diet", "vegan"), // AI extracts user preference
                         List.of(),
-                        0.9));
+                        0.9)));
 
         // Simulate turn in Session 1
         conversationOrchestrator.handle(new com.vnova.contracts.conversation.ConversationRequest(
-                session1Id, tenantId, "I'm vegan, please only show vegan options.", Map.of()));
+                session1Id, "I'm vegan, please only show vegan options.", Map.of())).block();
 
         // Create Session 2 for the same user
         com.vnova.core.memory.entity.SessionEntity session2 = new com.vnova.core.memory.entity.SessionEntity();
@@ -123,7 +123,7 @@ class UserMemoryIntegrationTest {
         sessionRepository.save(session2);
 
         // Load memory for Session 2
-        MemorySnapshot snapshot2 = memoryService.loadSnapshot(session2Id);
+        MemorySnapshot snapshot2 = memoryService.loadSnapshot(session2Id).block();
 
         // Verify that the preference from Session 1 is present in Session 2 context
         assertNotNull(snapshot2.userMetadata());
