@@ -1,42 +1,67 @@
 package com.vnova.core.memory.entity;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
-import java.util.UUID;
 
-@Entity
-@Table(name = "memory_snapshots")
+@Table("memory_snapshots")
 public class MemorySnapshotEntity {
 
     @Id
-    @Column(name = "snapshot_id")
+    @Column("snapshot_id")
     private String snapshotId;
 
-    @Column(name = "session_id", nullable = false)
+    @Column("tenant_id")
+    private String tenantId;
+
+    @Column("session_id")
     private String sessionId;
 
-    @Column(name = "context_json", columnDefinition = "TEXT")
+    @Column("context_json")
     private String contextJson;
 
-    @Column(name = "created_at", nullable = false)
+    @Column("created_at")
     private Instant createdAt;
 
-    @PrePersist
-    public void prePersist() {
-        if (snapshotId == null) snapshotId = UUID.randomUUID().toString();
-        if (createdAt == null) createdAt = Instant.now();
+    // ── Getters & Setters ──
+    public String getSnapshotId() {
+        return snapshotId;
     }
 
-    // ── Getters & Setters ──
-    public String getSnapshotId() { return snapshotId; }
-    public void setSnapshotId(String snapshotId) { this.snapshotId = snapshotId; }
+    public void setSnapshotId(String snapshotId) {
+        this.snapshotId = snapshotId;
+    }
 
-    public String getSessionId() { return sessionId; }
-    public void setSessionId(String sessionId) { this.sessionId = sessionId; }
+    public String getTenantId() {
+        return tenantId;
+    }
 
-    public String getContextJson() { return contextJson; }
-    public void setContextJson(String contextJson) { this.contextJson = contextJson; }
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
+    }
 
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public String getContextJson() {
+        return contextJson;
+    }
+
+    public void setContextJson(String contextJson) {
+        this.contextJson = contextJson;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }

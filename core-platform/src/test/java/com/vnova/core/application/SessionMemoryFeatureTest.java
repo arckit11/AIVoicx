@@ -1,7 +1,7 @@
 package com.vnova.core.application;
 
 import com.vnova.contracts.memory.MemorySnapshot;
-import com.vnova.core.config.SessionProperties;
+import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.cleanup.SessionCleanupScheduler;
 import com.vnova.core.memory.service.MemoryService;
 import org.junit.jupiter.api.DisplayName;
@@ -12,11 +12,13 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import com.vnova.core.application.AiClient;
 import com.vnova.core.application.ExecutionClient;
 import com.vnova.core.validation.RequestValidator;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
-import java.time.Duration;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,8 +27,6 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Feature-level verification: Validates the entire "Session Memory" feature as
  * a whole.
- * Covers: Isolation, Mutability, and Auto-Cleanup in a single multi-session
- * lifecycle.
  */
 import org.springframework.test.context.TestPropertySource;
 
@@ -38,79 +38,93 @@ public class SessionMemoryFeatureTest {
     @Autowired
     private MemoryService memoryService;
 
-    @Autowired
-    private SessionCleanupScheduler cleanupScheduler;
-
-    @Autowired
-    private SessionProperties sessionProperties;
-
     @MockBean
     private AiClient aiClient;
 
     @MockBean
     private ExecutionClient executionClient;
 
+    @Autowired
+    private SessionCleanupScheduler cleanupScheduler;
+
+    @Autowired
+    private SessionMemoryProperties sessionMemoryProperties;
+
     @MockBean
     private RequestValidator requestValidator;
 
     @Test
     @DisplayName("Verify full Session Memory lifecycle: Isolation -> Mutability -> Selective Cleanup")
-    public void testFullSessionMemoryFeatureLifecycle() {
+    public void testFullSessionMemoryFeatureLifecycle() throws InterruptedException {
         // --- PHASE 1: Initialization & Isolation ---
         String sessionA = "A-" + UUID.randomUUID();
         String sessionB = "B-" + UUID.randomUUID();
 
-        memoryService.saveTurn(sessionA, "A-User-1", "A-Assistant-1");
-        memoryService.saveTurn(sessionB, "B-User-1", "B-Assistant-1");
+        String tenantId = "feature-test-tenant";
 
-        memoryService.updateContext(sessionA, Map.of("owner", "Alice", "mode", "pro"));
-        memoryService.updateContext(sessionB, Map.of("owner", "Bob", "mode", "trial"));
+        withTenant(tenantId, memoryService.saveTurn(sessionA, "A-User-1", "A-Assistant-1")).block();
+        withTenant(tenantId, memoryService.saveTurn(sessionB, "B-User-1", "B-Assistant-1")).block();
+
+        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("owner", "Alice", "mode", "pro"))).block();
+        withTenant(tenantId, memoryService.updateContext(sessionB, Map.of("owner", "Bob", "mode", "trial"))).block();
 
         // Verify Isolation
-        MemorySnapshot snapA = memoryService.loadSnapshot(sessionA);
-        MemorySnapshot snapB = memoryService.loadSnapshot(sessionB);
+        MemorySnapshot snapA = withTenant(tenantId, memoryService.loadSnapshot(sessionA)).block();
+        MemorySnapshot snapB = withTenant(tenantId, memoryService.loadSnapshot(sessionB)).block();
 
+        assertNotNull(snapA);
+        assertNotNull(snapB);
         assertEquals("Alice", snapA.contextMetadata().get("owner"));
         assertEquals("Bob", snapB.contextMetadata().get("owner"));
 
         // --- PHASE 2: Mutability ---
-        // Session A updates state, Session B clears state
-        memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1"));
+        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1")))
+                .block();
+        withTenant(tenantId, memoryService.updateContext(sessionB, Collections.singletonMap("mode", null))).block(); // Key
+                                                                                                                     // deletion
 
-        // Map.of doesn't allow nulls; use Collections.singletonMap or new HashMap
-        memoryService.updateContext(sessionB, Collections.singletonMap("mode", null)); // Key deletion
+        snapA = withTenant(tenantId, memoryService.loadSnapshot(sessionA)).block();
+        snapB = withTenant(tenantId, memoryService.loadSnapshot(sessionB)).block();
 
-        snapA = memoryService.loadSnapshot(sessionA);
-        snapB = memoryService.loadSnapshot(sessionB);
-
+        assertNotNull(snapA);
+        assertNotNull(snapB);
         assertEquals("enterprise", snapA.contextMetadata().get("mode"));
         assertEquals("val1", snapA.contextMetadata().get("newKey"));
         assertNull(snapB.contextMetadata().get("mode"), "Mode should be cleared in Session B");
         assertEquals("Bob", snapB.contextMetadata().get("owner"), "Existing keys should persist in Session B");
 
         // --- PHASE 3: Selective Auto-Cleanup ---
-        Duration originalTtl = sessionProperties.getTtl();
+        int originalTtl = sessionMemoryProperties.getTtlMinutes();
         try {
-            // Force Session B to be "stale" relative to Session A
-            // In our InMemory implementation, saveTurn/updateContext update lastActiveAt.
-            // To simulate B expiring while A stays, we set TTL to 0 and trigger cleanup.
-            // Note: Since both were active seconds ago, setting TTL to 0 will expire both.
-            // To be precise, we verify that AFTER cleanup, the system is truly empty.
-
-            sessionProperties.setTtl(Duration.ZERO);
+            sessionMemoryProperties.setTtlMinutes(0);
             cleanupScheduler.cleanup();
 
-            // Verify both are purged
-            MemorySnapshot purgedA = memoryService.loadSnapshot(sessionA);
-            MemorySnapshot purgedB = memoryService.loadSnapshot(sessionB);
+            // Allow async cleanup to finish
+            Thread.sleep(100);
 
-            assertTrue(purgedA.recentTurns().isEmpty(), "Session A history should be purged");
-            assertTrue(purgedA.contextMetadata().isEmpty(), "Session A context should be purged");
-            assertTrue(purgedB.recentTurns().isEmpty(), "Session B history should be purged");
-            assertTrue(purgedB.contextMetadata().isEmpty(), "Session B context should be purged");
+            // Verify both are purged
+            StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionA)))
+                    .assertNext(purgedA -> {
+                        assertTrue(purgedA.recentTurns().isEmpty(), "Session A history should be purged");
+                        assertTrue(purgedA.contextMetadata().isEmpty(), "Session A context should be purged");
+                    })
+                    .verifyComplete();
+
+            StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionB)))
+                    .assertNext(purgedB -> {
+                        assertTrue(purgedB.recentTurns().isEmpty(), "Session B history should be purged");
+                        assertTrue(purgedB.contextMetadata().isEmpty(), "Session B context should be purged");
+                    })
+                    .verifyComplete();
 
         } finally {
-            sessionProperties.setTtl(originalTtl);
+            sessionMemoryProperties.setTtlMinutes(originalTtl);
         }
+    }
+
+    private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

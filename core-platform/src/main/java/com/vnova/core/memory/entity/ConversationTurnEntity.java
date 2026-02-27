@@ -1,41 +1,31 @@
 package com.vnova.core.memory.entity;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
-import java.util.UUID;
 
-@Entity
-@Table(name = "conversation_turns", indexes = {
-        @Index(name = "idx_ct_session_id", columnList = "session_id")
-})
+@Table("conversation_turns")
 public class ConversationTurnEntity {
 
     @Id
-    @Column(name = "turn_id")
+    @Column("turn_id")
     private String turnId;
 
-    @Column(name = "session_id", nullable = false)
+    @Column("session_id")
     private String sessionId;
 
-    @Column(name = "turn_number", nullable = false)
-    private int turnNumber;
+    @Column("tenant_id")
+    private String tenantId;
 
-    @Column(name = "role", nullable = false)
+    @Column("role")
     private String role;
 
-    @Column(name = "content", columnDefinition = "TEXT")
+    @Column("content")
     private String content;
 
-    @Column(name = "created_at", nullable = false)
+    @Column("created_at")
     private Instant createdAt;
-
-    @PrePersist
-    public void prePersist() {
-        if (turnId == null)
-            turnId = UUID.randomUUID().toString();
-        if (createdAt == null)
-            createdAt = Instant.now();
-    }
 
     // ── Getters & Setters ──
     public String getTurnId() {
@@ -54,12 +44,12 @@ public class ConversationTurnEntity {
         this.sessionId = sessionId;
     }
 
-    public int getTurnNumber() {
-        return turnNumber;
+    public String getTenantId() {
+        return tenantId;
     }
 
-    public void setTurnNumber(int turnNumber) {
-        this.turnNumber = turnNumber;
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getRole() {

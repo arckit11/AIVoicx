@@ -1,7 +1,7 @@
 package com.vnova.core.application;
 
 import com.vnova.contracts.memory.MemorySnapshot;
-import com.vnova.core.config.SessionProperties;
+import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.cleanup.SessionCleanupScheduler;
 import com.vnova.core.memory.service.MemoryService;
 import org.junit.jupiter.api.Test;
@@ -9,8 +9,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
-
-import java.time.Duration;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import reactor.test.StepVerifier;
+import reactor.core.publisher.Mono;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,7 +36,7 @@ public class SessionAutoCleanupIntegrationTest {
     private SessionCleanupScheduler cleanupScheduler;
 
     @Autowired
-    private SessionProperties sessionProperties;
+    private SessionMemoryProperties sessionMemoryProperties;
 
     @Test
     public void testAutomaticCleanupLifecycle() throws InterruptedException {
@@ -42,39 +44,42 @@ public class SessionAutoCleanupIntegrationTest {
         String tenantId = "test-tenant";
 
         // 1. Create session data
-        memoryService.saveTurn(sessionId, "Hello", "Hi there", tenantId);
-        memoryService.updateContext(sessionId, java.util.Map.of("key1", "val1"));
+        withTenant(tenantId, memoryService.saveTurn(sessionId, "Hello", "Hi there")).block();
+        memoryService.updateContext(sessionId, java.util.Map.of("key1", "val1")).block();
 
         // Verify it exists
-        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
         assertNotNull(snapshot);
         assertEquals("val1", snapshot.contextMetadata().get("key1"));
         assertFalse(snapshot.recentTurns().isEmpty());
 
-        // 2. Adjust TTL for testing (simulated inactivity)
-        // Since we can't easily mock Instant.now() in the scheduler without refactoring
-        // to a Clock,
-        // we'll set the TTL to a negative value or zero to force expiration,
-        // OR we wait if the duration is small.
-
-        Duration originalTtl = sessionProperties.getTtl();
+        int originalTtl = sessionMemoryProperties.getTtlMinutes();
         try {
-            // Force immediate expiration by setting TTL to 0
-            sessionProperties.setTtl(Duration.ZERO);
+            // Force immediate expiration by setting TTL to minimum
+            sessionMemoryProperties.setTtlMinutes(0);
 
-            // 3. Trigger cleanup manually (since @Scheduled is async/periodic)
+            // 3. Trigger cleanup manually
             cleanupScheduler.cleanup();
 
-            // 4. Verify data is purged
-            MemorySnapshot purgedSnapshot = memoryService.loadSnapshot(sessionId);
+            // Wait a bit for the async cleanup to complete
+            Thread.sleep(100);
 
-            // In our system, loadSnapshot returns a NEW snapshot if it doesn't exist
-            // but recentTurns and contextMetadata should be empty.
-            assertTrue(purgedSnapshot.recentTurns().isEmpty(), "Conversation history should be purged");
-            assertTrue(purgedSnapshot.contextMetadata().isEmpty(), "Context metadata should be purged");
+            // 4. Verify data is purged
+            StepVerifier.create(memoryService.loadSnapshot(sessionId))
+                    .assertNext(purgedSnapshot -> {
+                        assertTrue(purgedSnapshot.recentTurns().isEmpty(), "Conversation history should be purged");
+                        assertTrue(purgedSnapshot.contextMetadata().isEmpty(), "Context metadata should be purged");
+                    })
+                    .verifyComplete();
 
         } finally {
-            sessionProperties.setTtl(originalTtl);
+            sessionMemoryProperties.setTtlMinutes(originalTtl);
         }
+    }
+
+    private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                tenantId, null, java.util.List.of());
+        return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

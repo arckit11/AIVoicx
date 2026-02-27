@@ -12,21 +12,15 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   
-  datasource:
-    url: jdbc:postgresql://localhost:5432/vnova
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/vnova
     username: vnova_user
     password: vnova_pass
-    driver-class-name: org.postgresql.Driver
 
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: false
-    open-in-view: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
   jackson:
     serialization:
@@ -48,7 +42,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,loggers
+        include: health,info,metrics,loggers,prometheus
   endpoint:
     health:
       show-details: never
@@ -60,7 +54,15 @@ service:
   version: ${SERVICE_VERSION:1.0.0-SNAPSHOT}
 
 # -----------------------------------------------------------------------------
-# Session Management
+# Session Memory TTL Policy
+# -----------------------------------------------------------------------------
+memory:
+  session:
+    ttl-minutes: 15
+    cleanup-rate-minutes: 5
+
+# -----------------------------------------------------------------------------
+# Platform Settings
 # -----------------------------------------------------------------------------
 vnova:
   platform:
@@ -69,9 +71,6 @@ vnova:
     max-session-timeout: 3600
   memory:
     fail-on-startup: false
-  session:
-    ttl: PT30M
-    cleanup-rate: PT5M
   rest:
     base-url: ${AI_PLATFORM_URL:http://localhost:8082}
     execution-layer-url: ${EXECUTION_LAYER_URL:http://localhost:8083}

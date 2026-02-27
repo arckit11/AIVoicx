@@ -36,8 +36,7 @@ public class ReadinessGatedFilter implements WebFilter {
             @org.springframework.lang.NonNull WebFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
 
-        // Bypass readiness check for actuator health endpoints
-        if (path.startsWith("/actuator/health") || path.startsWith("/health")) {
+        if (isBypassPath(path)) {
             return chain.filter(exchange);
         }
 
@@ -47,5 +46,16 @@ public class ReadinessGatedFilter implements WebFilter {
         }
 
         return chain.filter(exchange);
+    }
+
+    private boolean isBypassPath(String path) {
+        return path.startsWith("/actuator/health")
+                || path.startsWith("/actuator/info")
+                || path.startsWith("/api/v1/health")
+                || path.startsWith("/api/v1/live")
+                || path.startsWith("/api/v1/ready")
+                || path.startsWith("/internal/readiness")
+                || path.startsWith("/api/system/version")
+                || path.startsWith("/api/system/status");
     }
 }

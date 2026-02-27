@@ -1,19 +1,19 @@
 package com.vnova.core.memory.cleanup;
 
-import com.vnova.core.config.SessionProperties;
+import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.memory.service.MemoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Mono;
 
 import java.time.Instant;
-import java.util.Collection;
 
 /**
- * Background scheduler that purges expired sessions based on inactivity.
+ * Reactive background scheduler that purges expired sessions based on
+ * the configured inactivity TTL from {@link SessionMemoryProperties}.
  */
 @Component
 public class SessionCleanupScheduler {
@@ -22,42 +22,33 @@ public class SessionCleanupScheduler {
 
     private final SessionRepository sessionRepository;
     private final MemoryService memoryService;
-    private final SessionProperties sessionProperties;
+    private final SessionMemoryProperties sessionMemoryProperties;
 
     public SessionCleanupScheduler(SessionRepository sessionRepository,
             MemoryService memoryService,
-            SessionProperties sessionProperties) {
+            SessionMemoryProperties sessionMemoryProperties) {
         this.sessionRepository = sessionRepository;
         this.memoryService = memoryService;
-        this.sessionProperties = sessionProperties;
+        this.sessionMemoryProperties = sessionMemoryProperties;
     }
 
     /**
      * Periodically cleanup expired sessions.
-     * Rate is configurable via vnova.session.cleanup-rate (default 5m).
+     * Rate is driven by {@code memory.session.cleanup-rate-minutes}.
      */
-    @Scheduled(fixedRateString = "${vnova.session.cleanup-rate:PT5M}", initialDelayString = "${vnova.session.cleanup-initial-delay:PT10S}")
-    @Transactional
+    @Scheduled(fixedDelayString = "${memory.session.cleanup-rate-ms:300000}")
     public void cleanup() {
         log.debug("Starting background session cleanup...");
 
-        Instant threshold = Instant.now().minus(sessionProperties.getTtl());
-        Collection<String> expiredSessionIds = sessionRepository.findExpiredSessionIds(threshold);
+        Instant threshold = Instant.now().minus(sessionMemoryProperties.getTtlDuration());
 
-        if (expiredSessionIds.isEmpty()) {
-            return;
-        }
-
-        log.info("Found {} expired sessions to purge", expiredSessionIds.size());
-
-        for (String sessionId : expiredSessionIds) {
-            try {
-                memoryService.purgeSession(sessionId);
-            } catch (Exception e) {
-                log.error("Failed to purge session {}: {}", sessionId, e.getMessage());
-            }
-        }
-
-        log.info("Session cleanup completed successfully");
+        sessionRepository.findExpiredSessionIds(threshold)
+                .flatMap(sessionId -> memoryService.purgeSession(sessionId)
+                        .doOnError(e -> log.error("Failed to purge session {}: {}", sessionId, e.getMessage()))
+                        .onErrorResume(e -> Mono.empty()))
+                .collectList()
+                .filter(list -> !list.isEmpty())
+                .doOnNext(list -> log.info("Session cleanup completed for {} sessions", list.size()))
+                .subscribe();
     }
 }
