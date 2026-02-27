@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class MemoryServiceImplTest {
@@ -120,6 +121,7 @@ class MemoryServiceImplTest {
         // Mock assembler (4-arg version)
         MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
         when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap(), anyMap())).thenReturn(mockSnapshot);
+        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
 
         // Mock truncation strategy
         when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
@@ -132,6 +134,7 @@ class MemoryServiceImplTest {
         verify(memoryAssembler).assemble(eq(sessionId), argThat(list -> list.size() == 2 &&
                 list.get(0).getTurnNumber() == 1 &&
                 list.get(1).getTurnNumber() == 2), any(), anyMap(), anyMap());
+                list.get(1).getTurnNumber() == 2), any(), anyMap());
     }
 
     @Test
@@ -140,6 +143,7 @@ class MemoryServiceImplTest {
         MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
         when(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(anyString())).thenReturn(Optional.empty());
         when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap(), anyMap())).thenReturn(mockSnapshot);
+        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
         when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
 
         MemorySnapshot result = memoryService.loadSnapshot(sessionId);

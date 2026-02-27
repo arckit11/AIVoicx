@@ -71,6 +71,26 @@ vnova:
     max-session-timeout: 3600
   memory:
     fail-on-startup: false
+    record:
+      enabled: true
+      default-ttl-seconds: 3600
+      min-ttl-seconds: 60
+      max-ttl-seconds: 604800
+      cache-ttl-seconds: 60
+      cache-max-entries: 1000
+      max-history-per-key: 100
+      expiry-scan-ms: 60000
+      write-retry-attempts: 1
+      require-user-in-namespace: false
+      encryption-key: ${VNOVA_MEMORY_ENCRYPTION_KEY:vnova-memory-default-key-change-me}
+      allowed-namespace-prefixes: []
+      read-roles:
+        - ROLE_MEMORY_READ
+        - ROLE_MEMORY_WRITE
+        - ROLE_MEMORY_ADMIN
+      write-roles:
+        - ROLE_MEMORY_WRITE
+        - ROLE_MEMORY_ADMIN
   rest:
     base-url: ${AI_PLATFORM_URL:http://localhost:8082}
     execution-layer-url: ${EXECUTION_LAYER_URL:http://localhost:8083}

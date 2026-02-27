@@ -39,5 +39,6 @@ public class MemoryController {
 
         return Mono.fromCallable(() -> memoryService.loadSnapshot(sessionId))
                 .subscribeOn(Schedulers.boundedElastic());
+        return memoryService.loadSnapshot(sessionId);
     }
 }

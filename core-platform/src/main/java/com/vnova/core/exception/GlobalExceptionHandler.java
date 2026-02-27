@@ -25,6 +25,7 @@ public class GlobalExceptionHandler {
 
         private static final String TENANT_CONTEXT_ERROR_CODE = "TENANT_CONTEXT_MISSING";
         private static final String TENANT_CONTEXT_ERROR_MESSAGE = "Tenant context is required";
+        private static final String TENANT_ACCESS_ERROR_MESSAGE = "Access denied";
 
         private final EventPublisher eventPublisher;
 
@@ -68,11 +69,31 @@ public class GlobalExceptionHandler {
                                 "timestamp", Instant.now().toString()));
         }
 
+        @ExceptionHandler(TenantAccessViolationException.class)
+        public ResponseEntity<Map<String, Object>> handleTenantAccessViolation(
+                        TenantAccessViolationException ex, ServerWebExchange exchange) {
+
+                log.warn("Tenant access violation detected: {}", ex.getMessage());
+
+                String correlationId = exchange.getRequest().getHeaders()
+                                .getFirst(CORRELATION_HEADER);
+
+                eventPublisher.publish(new TenantAccessViolationEvent(
+                                ex.getSessionId(),
+                                ex.getRequestTenantId(),
+                                ex.getResourceTenantId(),
+                                correlationId));
+
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                                "error", ErrorCodes.TENANT_ACCESS_DENIED,
+                                "message", TENANT_ACCESS_ERROR_MESSAGE,
+                                "timestamp", Instant.now().toString()));
+        }
+
         @ExceptionHandler(TenantAccessDeniedException.class)
         public ResponseEntity<Map<String, Object>> handleTenantAccessDenied(
                         TenantAccessDeniedException ex, ServerWebExchange exchange) {
-
-                log.warn("Tenant access violation detected: {}", ex.getMessage());
+                log.warn("Tenant access denied detected: {}", ex.getMessage());
 
                 String correlationId = exchange.getRequest().getHeaders()
                                 .getFirst(CORRELATION_HEADER);
@@ -83,9 +104,9 @@ public class GlobalExceptionHandler {
                                 ex.getSessionTenantId(),
                                 correlationId));
 
-                return ResponseEntity.status(ex.getStatus()).body(Map.of(
-                                "error", ex.getErrorCode(),
-                                "message", ex.getMessage(),
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                                "error", ErrorCodes.TENANT_ACCESS_DENIED,
+                                "message", TENANT_ACCESS_ERROR_MESSAGE,
                                 "timestamp", Instant.now().toString()));
         }
 
