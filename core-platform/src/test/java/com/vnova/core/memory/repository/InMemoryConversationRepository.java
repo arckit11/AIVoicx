@@ -15,24 +15,37 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
  * Reactive in-memory implementation for testing.
  */
 public class InMemoryConversationRepository implements ConversationRepository {
 
-    private final List<ConversationTurnEntity> store = new ArrayList<>();
+    private final List<ConversationTurnEntity> store = new CopyOnWriteArrayList<>();
 
     @Override
-    public Flux<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId) {
+    public Flux<ConversationTurnEntity> findByTenantIdAndSessionIdOrderByCreatedAtAsc(String tenantId,
+            String sessionId) {
         return Flux.fromIterable(store.stream()
-                .filter(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId))
-                .sorted(Comparator.comparing(ConversationTurnEntity::getCreatedAt))
+                .filter(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId) &&
+                        t.getTenantId() != null && t.getTenantId().equals(tenantId))
+                .sorted((t1, t2) -> {
+                    if (t1.getCreatedAt() == null && t2.getCreatedAt() == null)
+                        return 0;
+                    if (t1.getCreatedAt() == null)
+                        return 1;
+                    if (t2.getCreatedAt() == null)
+                        return -1;
+                    return t1.getCreatedAt().compareTo(t2.getCreatedAt());
+                })
                 .collect(Collectors.toList()));
     }
 
     @Override
-    public Mono<Void> deleteBySessionId(String sessionId) {
-        store.removeIf(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId));
+    public Mono<Void> deleteByTenantIdAndSessionId(String tenantId, String sessionId) {
+        store.removeIf(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId) &&
+                t.getTenantId() != null && t.getTenantId().equals(tenantId));
         return Mono.empty();
     }
 
@@ -111,8 +124,10 @@ public class InMemoryConversationRepository implements ConversationRepository {
     }
 
     @Override
-    public Flux<ConversationTurnEntity> findAllById(Iterable<String> strings) {
-        return Flux.fromIterable(store);
+    public Flux<ConversationTurnEntity> findAllById(Iterable<String> ids) {
+        List<String> idList = new ArrayList<>();
+        ids.forEach(idList::add);
+        return Flux.fromIterable(store).filter(t -> idList.contains(t.getTurnId()));
     }
 
     @Override

@@ -25,6 +25,7 @@ public class SlidingWindowStrategy implements ContextTruncationStrategy {
                 snapshot.sessionId(),
                 trimmed,
                 snapshot.contextMetadata(),
+                snapshot.userMetadata(),
                 snapshot.snapshotTimestamp(),
                 snapshot.sessionContext());
     }

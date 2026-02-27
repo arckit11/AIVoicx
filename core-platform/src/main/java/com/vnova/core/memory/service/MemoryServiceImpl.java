@@ -4,12 +4,20 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.contracts.memory.MemorySnapshot;
+import com.vnova.core.authorization.ReactiveTenantContext;
+import com.vnova.core.authorization.ReactiveTenantContext;
 import com.vnova.core.context.TenantContext;
+import com.vnova.core.memory.repository.ConversationRepository;
+import com.vnova.core.memory.repository.MemoryRepository;
+import com.vnova.core.memory.repository.SessionRepository;
+import com.vnova.core.memory.repository.UserMemoryRepository;
+import com.vnova.core.memory.strategy.ContextTruncationStrategy;
 import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import com.vnova.core.memory.entity.MemorySnapshotEntity;
 import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.entity.UserMemoryEntity;
 import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.ConversationRepository;
 import com.vnova.core.memory.repository.MemoryRepository;
@@ -43,6 +51,7 @@ public class MemoryServiceImpl implements MemoryService {
     private final ConversationRepository conversationRepository;
     private final SessionRepository sessionRepository;
     private final MemoryRepository memoryRepository;
+    private final UserMemoryRepository userMemoryRepository;
     private final SessionMemoryService sessionMemoryService;
     private final MemoryAssembler memoryAssembler;
     private final ContextTruncationStrategy truncationStrategy;
@@ -53,6 +62,7 @@ public class MemoryServiceImpl implements MemoryService {
             ConversationRepository conversationRepository,
             SessionRepository sessionRepository,
             MemoryRepository memoryRepository,
+            UserMemoryRepository userMemoryRepository,
             SessionMemoryService sessionMemoryService,
             MemoryAssembler memoryAssembler,
             ContextTruncationStrategy truncationStrategy,
@@ -61,6 +71,7 @@ public class MemoryServiceImpl implements MemoryService {
         this.conversationRepository = conversationRepository;
         this.sessionRepository = sessionRepository;
         this.memoryRepository = memoryRepository;
+        this.userMemoryRepository = userMemoryRepository;
         this.sessionMemoryService = sessionMemoryService;
         this.memoryAssembler = memoryAssembler;
         this.truncationStrategy = truncationStrategy;
@@ -68,7 +79,6 @@ public class MemoryServiceImpl implements MemoryService {
         this.objectMapper = new ObjectMapper();
     }
 
-<<<<<<< HEAD
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
         String tenantId = getRequiredTenantId();
@@ -113,7 +123,6 @@ public class MemoryServiceImpl implements MemoryService {
                     // GUARD: Validate ownership before updating session
                     validateSessionOwnership(sessionId, session);
                     session.setLastActiveAt(now);
-=======
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
         String tenantId = getRequiredTenantId();
@@ -149,11 +158,14 @@ public class MemoryServiceImpl implements MemoryService {
     @Override
     public Mono<MemorySnapshot> loadSnapshot(String sessionId) {
         return sessionMemoryService.getSession(sessionId)
-                .then(Mono.zip(
-                        ReactiveTenantContext.getTenantId(),
-                        conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).collectList(),
-                        sessionRepository.findBySessionId(sessionId),
-                        loadPersistedContext(sessionId)))
+                .then(ReactiveTenantContext.getTenantId())
+                .flatMap(tenantId -> Mono.zip(
+                        Mono.just(tenantId),
+                        conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId)
+                                .collectList(),
+                        sessionRepository.findBySessionId(sessionId)
+                                .defaultIfEmpty(createEmptySession(sessionId, tenantId)),
+                        loadPersistedContext(tenantId, sessionId)))
                 .<MemorySnapshot>flatMap(tuple -> {
                     String authenticatedTenantId = tuple.getT1();
                     SessionEntity session = tuple.getT3();
@@ -165,16 +177,30 @@ public class MemoryServiceImpl implements MemoryService {
                                 session.getTenantId()));
                     }
 
+                    // Load persistent user-level context if userId is known
+                    Map<String, Object> userMetadata = Map.of();
+                    if (session != null && session.getUserId() != null) {
+                        userMetadata = loadUserMetadata(session.getUserId());
+                    }
+
                     MemorySnapshot snapshot = memoryAssembler.assemble(sessionId, tuple.getT2(), session,
-                            tuple.getT4());
+                            tuple.getT4(), userMetadata);
                     return Mono.just(truncationStrategy.truncate(snapshot, maxTurns));
                 })
                 .switchIfEmpty(Mono.defer(() -> {
                     // If session missing in DB but Redis passed, return empty snapshot
                     return ReactiveTenantContext.getTenantId()
                             .map(tenantId -> memoryAssembler.assemble(sessionId, java.util.List.of(),
-                                    createEmptySession(sessionId, tenantId), Map.of()));
+                                    createEmptySession(sessionId, tenantId), Map.of(), Map.of()));
                 }));
+    }
+
+    private Map<String, Object> loadUserMetadata(String userId) {
+        return userMemoryRepository.findById(userId)
+                .map(entity -> deserializeContext(entity.getMemoryJson()))
+                .defaultIfEmpty(Map.of())
+                .blockOptional()
+                .orElse(Map.of());
     }
 
     @Override
@@ -188,7 +214,6 @@ public class MemoryServiceImpl implements MemoryService {
                     // GUARD: Validate ownership before updating session
                     validateSessionOwnership(sessionId, session);
                     session.setLastActiveAt(now);
->>>>>>> origin/dev
                 })
                 .switchIfEmpty(Mono.defer(() -> {
                     // New session - create with authenticated tenant
@@ -196,7 +221,6 @@ public class MemoryServiceImpl implements MemoryService {
                     newSession.setSessionId(sessionId);
                     newSession.setTenantId(tenantId);
                     newSession.setStartedAt(now);
-<<<<<<< HEAD
                     newSession.setLastActiveAt(now);
                     return Mono.just(newSession);
                 }))
@@ -218,7 +242,6 @@ public class MemoryServiceImpl implements MemoryService {
 
         return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
     }
-=======
                     newSession.setLastActiveAt(now);
                     return Mono.just(newSession);
                 }))
@@ -260,18 +283,17 @@ public class MemoryServiceImpl implements MemoryService {
 
                     // 2. Save turns
                     Mono<ConversationTurnEntity> userTurnMono = conversationRepository
-                            .save(createTurn(sessionId, "user", userMessage, now));
+                            .save(createTurn(tenantId, sessionId, "user", userMessage, now));
                     Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
-                            .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
+                            .save(createTurn(tenantId, sessionId, "assistant", assistantMessage, now.plusMillis(1)));
 
                     // 3. Snapshot (carry forward context)
-                    Mono<Void> snapshotMono = loadPersistedContext(sessionId)
-                            .flatMap(ctx -> persistSnapshot(sessionId, ctx));
+                    Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
+                            .flatMap(ctx -> persistSnapshot(tenantId, sessionId, ctx));
 
                     return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
                 });
     }
->>>>>>> origin/dev
 
     @Override
     @Transactional
@@ -302,6 +324,40 @@ public class MemoryServiceImpl implements MemoryService {
                 .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged))
                 .then(sessionMemoryService.refreshTtl(sessionId))
                 .then();
+                    });
+                    return merged;
+                })
+                .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged))
+                .then(sessionMemoryService.refreshTtl(sessionId))
+                .then();
+    }
+
+    @Override
+    public void updateUserMemory(String userId, Map<String, Object> userUpdates) {
+        if (userUpdates == null || userUpdates.isEmpty()) {
+            return;
+        }
+
+        Map<String, Object> merged = new HashMap<>(loadUserMetadata(userId));
+        userUpdates.forEach((key, value) -> {
+            if (value == null) {
+                merged.remove(key);
+            } else {
+                merged.put(key, value);
+            }
+        });
+
+        UserMemoryEntity entity = new UserMemoryEntity();
+        entity.setUserId(userId);
+        entity.setMemoryJson(serializeContext(merged));
+        // userMemoryRepository is reactive (R2DBC), block since method returns void
+        // (contract dictates it).
+        userMemoryRepository.save(entity).block();
+    }
+
+    @Override
+    public void clearUserMemory(String userId) {
+        userMemoryRepository.deleteById(userId).block();
     }
 
     @Override
@@ -333,6 +389,11 @@ public class MemoryServiceImpl implements MemoryService {
                         conversationRepository.deleteBySessionId(sessionId)));
     }
 
+                    return Mono.when(
+                            sessionRepository.deleteBySessionId(sessionId),
+                            memoryRepository.deleteByTenantIdAndSessionId(tenantId, sessionId),
+                            conversationRepository.deleteByTenantIdAndSessionId(tenantId, sessionId));
+                });
     // ── Helpers: Validation ──
 
     /**
@@ -461,6 +522,8 @@ public class MemoryServiceImpl implements MemoryService {
         return memoryRepository.save(snapshot).then();
     }
 
+    private ConversationTurnEntity createTurn(String tenantId, String sessionId, String role, String content,
+            Instant createdAt) {
     private ConversationTurnEntity createTurn(String sessionId, String role, String content, Instant createdAt) {
         // Defensive null checks
         if (sessionId == null || sessionId.isBlank()) {
@@ -472,6 +535,7 @@ public class MemoryServiceImpl implements MemoryService {
 
         ConversationTurnEntity turn = new ConversationTurnEntity();
         turn.setTurnId(UUID.randomUUID().toString());
+        turn.setTenantId(tenantId);
         turn.setSessionId(sessionId);
         turn.setRole(role);
         turn.setContent(content);

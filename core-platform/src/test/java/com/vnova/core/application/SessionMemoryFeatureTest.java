@@ -10,6 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
@@ -28,8 +31,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Feature-level verification: validates the session memory lifecycle end-to-end.
  */
+import org.springframework.test.context.TestPropertySource;
+
 @SpringBootTest
 @ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:feature_test;DB_CLOSE_DELAY=-1")
 public class SessionMemoryFeatureTest {
 
     @Autowired
@@ -46,6 +52,9 @@ public class SessionMemoryFeatureTest {
 
     @MockBean
     private ExecutionClient executionClient;
+
+    @MockBean
+    private RequestValidator requestValidator;
 
     @MockBean
     private RequestValidator requestValidator;
