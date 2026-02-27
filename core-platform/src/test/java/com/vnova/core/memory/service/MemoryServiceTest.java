@@ -8,6 +8,8 @@ import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.memory.repository.UserMemoryRepository;
 import com.vnova.core.memory.strategy.ContextTruncationStrategy;
 import com.vnova.core.memory.event.MemoryEventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
+import com.vnova.core.memory.policy.ContextPruningTrigger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,12 +42,21 @@ class MemoryServiceTest {
         private UserMemoryRepository userMemoryRepository;
         @Mock
         private SessionMemoryService sessionMemoryService;
+        @Mock
+        private MemoryAccessValidator accessValidator;
+        @Mock
+        private ContextPruningTrigger pruningTrigger;
 
         private MemoryServiceImpl memoryService;
 
         @BeforeEach
         void setUp() {
+                com.vnova.core.memory.guard.ProtectedContextValidator protectedContextValidator = new com.vnova.core.memory.guard.ProtectedContextValidator(
+                                new com.vnova.core.memory.policy.ProtectedContextKeys(
+                                                new com.vnova.core.memory.policy.ProtectedContextProperties()));
+
                 memoryService = new MemoryServiceImpl(
+                                accessValidator,
                                 conversationRepository,
                                 sessionRepository,
                                 memoryRepository,
@@ -53,6 +64,8 @@ class MemoryServiceTest {
                                 sessionMemoryService,
                                 memoryAssembler,
                                 truncationStrategy,
+                                pruningTrigger,
+                                protectedContextValidator,
                                 20);
 
                 lenient().when(sessionMemoryService.refreshTtl(anyString())).thenReturn(Mono.empty());

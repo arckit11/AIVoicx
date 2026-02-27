@@ -214,10 +214,6 @@ public class SessionMemoryService {
             JsonNode node = objectMapper.readTree(sessionData);
             String payloadTenantId = node.path("tenantId").asText();
             if (payloadTenantId.isBlank() || !payloadTenantId.equals(expectedTenantId)) {
-<<<<<<< HEAD
-=======
-                return Mono.error(new TenantAccessViolationException("N/A", expectedTenantId, payloadTenantId));
->>>>>>> origin/dev
                 log.warn("Security Alert: Tenant mismatch. Expected={}, Found={}",
                         expectedTenantId, payloadTenantId);
                 return Mono.error(new TenantAccessDeniedException("N/A", expectedTenantId, payloadTenantId));
@@ -228,23 +224,4 @@ public class SessionMemoryService {
             return Mono.error(new IllegalArgumentException("Invalid session data format"));
         }
     }
-<<<<<<< HEAD
-=======
-
-    private Mono<String> checkTenantMismatch(String sessionId, String expectedTenantId, String sessionData) {
-        try {
-            JsonNode node = objectMapper.readTree(sessionData);
-            String payloadTenantId = node.path("tenantId").asText();
-            if (!payloadTenantId.equals(expectedTenantId)) {
-                log.warn("Security Alert: Tenant mismatch for session {}. Expected={}, Found={}",
-                        sessionId, expectedTenantId, payloadTenantId);
-                return Mono.error(new TenantAccessViolationException(sessionId, expectedTenantId, payloadTenantId));
-            }
-            return Mono.just(sessionData);
-        } catch (Exception e) {
-            log.error("Failed to parse session data for tenant validation: {}", e.getMessage());
-            return Mono.error(new InternalError("Session corruption detected"));
-        }
-    }
->>>>>>> origin/dev
 }

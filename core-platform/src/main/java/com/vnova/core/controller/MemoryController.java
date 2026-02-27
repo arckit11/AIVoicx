@@ -37,8 +37,6 @@ public class MemoryController {
     public Mono<MemorySnapshot> getMemorySnapshot(@PathVariable String sessionId) {
         log.info("Retrieving memory snapshot for session: {}", sessionId);
 
-        return Mono.fromCallable(() -> memoryService.loadSnapshot(sessionId))
-                .subscribeOn(Schedulers.boundedElastic());
         return memoryService.loadSnapshot(sessionId);
     }
 }

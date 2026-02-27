@@ -56,9 +56,6 @@ public class SessionMemoryFeatureTest {
     @MockBean
     private RequestValidator requestValidator;
 
-    @MockBean
-    private RequestValidator requestValidator;
-
     @Test
     @DisplayName("Verify full Session Memory lifecycle: Isolation -> Mutability -> Selective Cleanup")
     public void testFullSessionMemoryFeatureLifecycle() throws InterruptedException {
@@ -80,7 +77,8 @@ public class SessionMemoryFeatureTest {
         assertEquals("Alice", snapA.contextMetadata().get("owner"));
         assertEquals("Bob", snapB.contextMetadata().get("owner"));
 
-        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1"))).block();
+        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1")))
+                .block();
         withTenant(tenantId, memoryService.updateContext(sessionB, Collections.singletonMap("mode", null))).block();
 
         snapA = withTenant(tenantId, memoryService.loadSnapshot(sessionA)).block();
@@ -119,8 +117,8 @@ public class SessionMemoryFeatureTest {
     }
 
     private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(tenantId, null, java.util.List.of());
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(tenantId, null,
+                java.util.List.of());
         return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

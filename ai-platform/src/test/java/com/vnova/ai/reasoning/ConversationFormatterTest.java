@@ -35,7 +35,7 @@ class ConversationFormatterTest {
     @Test
     void shouldFormatSingleTurn() {
         var turns = List.of(
-                new MemorySnapshot.TurnSummary("user", "Hello", Instant.now()));
+                new MemorySnapshot.TurnSummary("user", "message", "Hello", Instant.now()));
 
         MemorySnapshot memory = MemorySnapshot.of("s2", turns, null, null);
         String result = formatter.format(memory);
@@ -46,8 +46,8 @@ class ConversationFormatterTest {
     @Test
     void shouldFormatMultipleTurns() {
         var turns = List.of(
-                new MemorySnapshot.TurnSummary("user", "Hi", Instant.now()),
-                new MemorySnapshot.TurnSummary("assistant", "Hello!", Instant.now()));
+                new MemorySnapshot.TurnSummary("user", "message", "Hi", Instant.now()),
+                new MemorySnapshot.TurnSummary("assistant", "message", "Hello!", Instant.now()));
 
         MemorySnapshot memory = MemorySnapshot.of("s3", turns, null, null);
         String result = formatter.format(memory);

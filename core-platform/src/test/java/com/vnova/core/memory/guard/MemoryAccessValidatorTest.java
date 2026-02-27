@@ -3,7 +3,7 @@ package com.vnova.core.memory.guard;
 import com.vnova.core.context.TenantContext;
 import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.exception.MissingTenantContextException;
-import com.vnova.core.exception.TenantAccessDeniedException;
+import com.vnova.core.exception.TenantAccessViolationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -91,12 +91,12 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
 
         // Act & Assert
-        TenantAccessDeniedException exception = assertThrows(
-                TenantAccessDeniedException.class,
+        TenantAccessViolationException exception = assertThrows(
+                TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess(entityTenantId));
 
         assertEquals(currentTenantId, exception.getRequestTenantId());
-        assertEquals(entityTenantId, exception.getSessionTenantId());
+        assertEquals(entityTenantId, exception.getResourceTenantId());
     }
 
     @Test
@@ -109,12 +109,12 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
 
         // Act & Assert
-        TenantAccessDeniedException exception = assertThrows(
-                TenantAccessDeniedException.class,
+        TenantAccessViolationException exception = assertThrows(
+                TenantAccessViolationException.class,
                 () -> validator.validateTenantAccessForSession(sessionId, entityTenantId));
 
         assertEquals(currentTenantId, exception.getRequestTenantId());
-        assertEquals(entityTenantId, exception.getSessionTenantId());
+        assertEquals(entityTenantId, exception.getResourceTenantId());
         assertEquals(sessionId, exception.getSessionId());
     }
 
@@ -126,7 +126,7 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
 
         // Act & Assert
-        assertThrows(TenantAccessDeniedException.class,
+        assertThrows(TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess(null));
     }
 
@@ -138,7 +138,7 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
 
         // Act & Assert
-        assertThrows(TenantAccessDeniedException.class,
+        assertThrows(TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess(""));
     }
 
@@ -151,7 +151,7 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
 
         // Act & Assert
-        assertThrows(TenantAccessDeniedException.class,
+        assertThrows(TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess(lowerCaseId),
                 "Tenant ID comparison should be case-sensitive");
     }
@@ -193,7 +193,7 @@ class MemoryAccessValidatorTest {
         assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId));
 
         // Different whitespace should fail
-        assertThrows(TenantAccessDeniedException.class,
+        assertThrows(TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess("tenant-123"));
     }
 
@@ -207,9 +207,9 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
 
         // Act & Assert - all attempts should be rejected
-        assertThrows(TenantAccessDeniedException.class,
+        assertThrows(TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess(wrongTenantId1));
-        assertThrows(TenantAccessDeniedException.class,
+        assertThrows(TenantAccessViolationException.class,
                 () -> validator.validateTenantAccess(wrongTenantId2));
 
         // Correct tenant should still be allowed
@@ -250,14 +250,14 @@ class MemoryAccessValidatorTest {
         TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
 
         // Act
-        TenantAccessDeniedException exception = assertThrows(
-                TenantAccessDeniedException.class,
+        TenantAccessViolationException exception = assertThrows(
+                TenantAccessViolationException.class,
                 () -> validator.validateTenantAccessForSession(sessionId, entityTenantId));
 
         // Assert
         assertEquals(currentTenantId, exception.getRequestTenantId(),
                 "Exception should contain current tenant ID");
-        assertEquals(entityTenantId, exception.getSessionTenantId(),
+        assertEquals(entityTenantId, exception.getResourceTenantId(),
                 "Exception should contain entity tenant ID");
         assertEquals(sessionId, exception.getSessionId(),
                 "Exception should contain session ID");

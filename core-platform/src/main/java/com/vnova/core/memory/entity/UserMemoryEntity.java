@@ -1,31 +1,26 @@
 package com.vnova.core.memory.entity;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 
 /**
  * Entity for storing long-term, user-level memory context.
  * This memory persists independently of session lifecycles.
  */
-@Entity
-@Table(name = "user_memory")
+@Table("user_memory")
 public class UserMemoryEntity {
 
     @Id
-    @Column(name = "user_id")
+    @Column("user_id")
     private String userId;
 
-    @Column(name = "memory_json", columnDefinition = "TEXT")
+    @Column("memory_json")
     private String memoryJson;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column("updated_at")
     private Instant updatedAt;
-
-    @PrePersist
-    @PreUpdate
-    public void preUpdate() {
-        updatedAt = Instant.now();
-    }
 
     // ── Getters & Setters ──
     public String getUserId() {

@@ -76,8 +76,8 @@ class PromptBuilderTest {
                 SessionContext ctx = SessionContext.of("s1", null, null, Instant.now(), 2);
 
                 var turns = List.of(
-                                new MemorySnapshot.TurnSummary("user", "Hi", Instant.now()),
-                                new MemorySnapshot.TurnSummary("assistant", "Hello!", Instant.now()));
+                                new MemorySnapshot.TurnSummary("user", "message", "Hi", Instant.now()),
+                                new MemorySnapshot.TurnSummary("assistant", "message", "Hello!", Instant.now()));
 
                 MemorySnapshot memory = new MemorySnapshot("s1", turns, Map.of(), Map.of(), null, ctx);
 
@@ -96,7 +96,7 @@ class PromptBuilderTest {
                 SessionContext ctx = SessionContext.of("s2", null, "t1", Instant.now(), 1);
 
                 var turns = List.of(
-                                new MemorySnapshot.TurnSummary("user", "Hello", Instant.now()));
+                                new MemorySnapshot.TurnSummary("user", "message", "Hello", Instant.now()));
 
                 MemorySnapshot memory = new MemorySnapshot("s2", turns, Map.of(), Map.of(), null, ctx);
 
@@ -133,7 +133,7 @@ class PromptBuilderTest {
                 SessionContext ctx = SessionContext.of("s4", null, "t1", Instant.now(), 1);
 
                 var turns = List.of(
-                                new MemorySnapshot.TurnSummary("user", "Hello", Instant.now()));
+                                new MemorySnapshot.TurnSummary("user", "message", "Hello", Instant.now()));
 
                 Map<String, Object> contextMetadata = Map.of("currentProductId", "prod-789");
 

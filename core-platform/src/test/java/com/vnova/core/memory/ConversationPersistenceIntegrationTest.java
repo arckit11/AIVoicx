@@ -58,27 +58,21 @@ class ConversationPersistenceIntegrationTest {
         sessionRepository.save(session);
 
         // 2. Save multiple turns
-        memoryService.saveTurn(sessionId, "User 1", "Asst 1");
-        memoryService.saveTurn(sessionId, "User 2", "Asst 2");
+        memoryService.saveTurn(sessionId, "User 1", "Asst 1").block();
+        memoryService.saveTurn(sessionId, "User 2", "Asst 2").block();
 
         // 3. Verify in repository
-        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
+        List<ConversationTurnEntity> turns = conversationRepository
+                .findByTenantIdAndSessionIdOrderByCreatedAtAsc("t1", sessionId).collectList().block();
         assertEquals(4, turns.size(), "Should have 4 turns total");
 
-        assertEquals(1, turns.get(0).getTurnNumber());
         assertEquals("User 1", turns.get(0).getContent());
-
-        assertEquals(2, turns.get(1).getTurnNumber());
         assertEquals("Asst 1", turns.get(1).getContent());
-
-        assertEquals(3, turns.get(2).getTurnNumber());
         assertEquals("User 2", turns.get(2).getContent());
-
-        assertEquals(4, turns.get(3).getTurnNumber());
         assertEquals("Asst 2", turns.get(3).getContent());
 
         // 4. Load snapshot and verify history
-        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId);
+        MemorySnapshot snapshot = memoryService.loadSnapshot(sessionId).block();
         assertNotNull(snapshot);
         assertEquals(4, snapshot.recentTurns().size());
         assertEquals("User 1", snapshot.recentTurns().get(0).content());
