@@ -3,7 +3,7 @@ package com.vnova.core.memory.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.core.exception.SessionExpiredException;
-import com.vnova.core.exception.TenantAccessViolationException;
+import com.vnova.core.exception.TenantAccessDeniedException;
 import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.metrics.SessionMetrics;
 import org.slf4j.Logger;
@@ -214,7 +214,10 @@ public class SessionMemoryService {
             JsonNode node = objectMapper.readTree(sessionData);
             String payloadTenantId = node.path("tenantId").asText();
             if (payloadTenantId.isBlank() || !payloadTenantId.equals(expectedTenantId)) {
+<<<<<<< HEAD
+=======
                 return Mono.error(new TenantAccessViolationException("N/A", expectedTenantId, payloadTenantId));
+>>>>>>> origin/dev
                 log.warn("Security Alert: Tenant mismatch. Expected={}, Found={}",
                         expectedTenantId, payloadTenantId);
                 return Mono.error(new TenantAccessDeniedException("N/A", expectedTenantId, payloadTenantId));
@@ -225,6 +228,8 @@ public class SessionMemoryService {
             return Mono.error(new IllegalArgumentException("Invalid session data format"));
         }
     }
+<<<<<<< HEAD
+=======
 
     private Mono<String> checkTenantMismatch(String sessionId, String expectedTenantId, String sessionData) {
         try {
@@ -241,4 +246,5 @@ public class SessionMemoryService {
             return Mono.error(new InternalError("Session corruption detected"));
         }
     }
+>>>>>>> origin/dev
 }
