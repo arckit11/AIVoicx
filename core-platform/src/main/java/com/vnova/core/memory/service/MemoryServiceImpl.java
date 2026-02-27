@@ -43,6 +43,7 @@ public class MemoryServiceImpl implements MemoryService {
     private final ConversationRepository conversationRepository;
     private final SessionRepository sessionRepository;
     private final MemoryRepository memoryRepository;
+    private final SessionMemoryService sessionMemoryService;
     private final MemoryAssembler memoryAssembler;
     private final ContextTruncationStrategy truncationStrategy;
     private final int maxTurns;
@@ -52,6 +53,7 @@ public class MemoryServiceImpl implements MemoryService {
             ConversationRepository conversationRepository,
             SessionRepository sessionRepository,
             MemoryRepository memoryRepository,
+            SessionMemoryService sessionMemoryService,
             MemoryAssembler memoryAssembler,
             ContextTruncationStrategy truncationStrategy,
             @Value("${memory.maxTurns:20}") int maxTurns) {
@@ -59,6 +61,7 @@ public class MemoryServiceImpl implements MemoryService {
         this.conversationRepository = conversationRepository;
         this.sessionRepository = sessionRepository;
         this.memoryRepository = memoryRepository;
+        this.sessionMemoryService = sessionMemoryService;
         this.memoryAssembler = memoryAssembler;
         this.truncationStrategy = truncationStrategy;
         this.maxTurns = maxTurns;
@@ -121,15 +124,21 @@ public class MemoryServiceImpl implements MemoryService {
                 }))
                 .flatMap(sessionRepository::save);
 
+        // 1.1 Sync with Redis (create/update)
+        Mono<Void> redisSyncMono = sessionMemoryService.createSession(sessionId,
+                "{\"tenantId\":\"" + tenantId + "\", \"lastActiveAt\":\"" + now + "\"}").then();
+
+        // 2. Save turns
         Mono<ConversationTurnEntity> userTurnMono = conversationRepository
                 .save(createTurn(sessionId, "user", userMessage, now));
         Mono<ConversationTurnEntity> assistantTurnMono = conversationRepository
                 .save(createTurn(sessionId, "assistant", assistantMessage, now.plusMillis(1)));
 
+        // 3. Snapshot (carry forward context)
         Mono<Void> snapshotMono = loadPersistedContext(tenantId, sessionId)
                 .flatMap(ctx -> persistSnapshot(tenantId, sessionId, ctx));
 
-        return Mono.when(sessionMono, userTurnMono, assistantTurnMono, snapshotMono);
+        return Mono.when(sessionMono, redisSyncMono, userTurnMono, assistantTurnMono, snapshotMono);
     }
 
     @Override
@@ -158,7 +167,9 @@ public class MemoryServiceImpl implements MemoryService {
                     });
                     return merged;
                 })
-                .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged));
+                .flatMap(merged -> persistSnapshot(tenantId, sessionId, merged))
+                .then(sessionMemoryService.refreshTtl(sessionId))
+                .then();
     }
 
     @Override

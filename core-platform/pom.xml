@@ -14,6 +14,11 @@
     <name>Core Platform</name>
     <description>Control Plane — DB-connected orchestration layer</description>
 
+    <properties>
+        <build.metadata.environment>unknown</build.metadata.environment>
+        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ssXXX</maven.build.timestamp.format>
+    </properties>
+
     <dependencies>
         <!-- Internal shared modules -->
         <dependency>
@@ -136,10 +141,35 @@
                 </executions>
             </plugin>
             <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>generate-build-info-json</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>src/main/versioning</directory>
+                                    <includes>
+                                        <include>build-info.json</include>
+                                    </includes>
+                                    <filtering>true</filtering>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>io.github.git-commit-id</groupId>
                 <artifactId>git-commit-id-maven-plugin</artifactId>
                 <executions>
                     <execution>
+                        <phase>initialize</phase>
                         <goals>
                             <goal>revision</goal>
                         </goals>
