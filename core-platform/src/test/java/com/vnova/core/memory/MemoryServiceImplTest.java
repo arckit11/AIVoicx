@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import reactor.test.StepVerifier;
 
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,7 +26,22 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class MemoryServiceImplTest {
 
-    private static final String DEFAULT_TENANT = "test-tenant";
+    // Valid UUIDs for test identities
+    private static final String DEFAULT_TENANT = "00000000-0000-0000-0000-000000000001";
+    private static final String SESSION_1 = "10000000-0000-0000-0000-000000000001";
+    private static final String SESSION_2 = "10000000-0000-0000-0000-000000000002";
+    private static final String SESSION_3 = "10000000-0000-0000-0000-000000000003";
+    private static final String SESSION_A = "10000000-0000-0000-0000-00000000000a";
+    private static final String SESSION_B = "10000000-0000-0000-0000-00000000000b";
+    private static final String SESSION_5 = "10000000-0000-0000-0000-000000000005";
+    private static final String SESSION_7 = "10000000-0000-0000-0000-000000000007";
+    private static final String SESSION_8 = "10000000-0000-0000-0000-000000000008";
+    private static final String SESSION_11 = "10000000-0000-0000-0000-000000000011";
+    private static final String SESSION_12 = "10000000-0000-0000-0000-000000000012";
+    private static final String SESSION_NEW = "10000000-0000-0000-0000-ffffffffffff";
+    private static final String TENANT_ABC = "00000000-0000-0000-0000-abcdefabcdef";
+    private static final String USER_42 = "20000000-0000-0000-0000-000000000042";
+
     private MemoryServiceImpl memoryService;
     private InMemorySessionRepository sessionRepository;
     private InMemoryMemoryRepository memoryRepository;
@@ -54,7 +70,7 @@ class MemoryServiceImplTest {
                 .mock(com.vnova.core.memory.guard.MemoryAccessValidator.class);
         com.vnova.core.memory.repository.UserMemoryRepository userMemoryRepository = org.mockito.Mockito
                 .mock(com.vnova.core.memory.repository.UserMemoryRepository.class);
-        org.mockito.Mockito.when(userMemoryRepository.findById(org.mockito.ArgumentMatchers.anyString()))
+        org.mockito.Mockito.when(userMemoryRepository.findById(org.mockito.ArgumentMatchers.any(UUID.class)))
                 .thenReturn(reactor.core.publisher.Mono.empty());
         com.vnova.core.memory.policy.ContextPruningTrigger pruningTrigger = org.mockito.Mockito
                 .mock(com.vnova.core.memory.policy.ContextPruningTrigger.class);
@@ -70,7 +86,7 @@ class MemoryServiceImplTest {
                 protectedContextValidator, maxTurns);
 
         // Set default tenant context for tests that call saveTurn() directly
-        TenantContextHolder.set(new TenantContext(DEFAULT_TENANT, "default-session"));
+        TenantContextHolder.set(new TenantContext(DEFAULT_TENANT, SESSION_1));
     }
 
     @AfterEach
@@ -80,7 +96,7 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldReturnEmptySnapshotForNewSession() {
-        StepVerifier.create(withTenant("t1", memoryService.loadSnapshot("new-session")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_NEW)))
                 .assertNext(snapshot -> {
                     assertTrue(snapshot.recentTurns().isEmpty());
                     assertNotNull(snapshot.sessionContext());
@@ -91,9 +107,9 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldSaveAndLoadTurns() {
-        memoryService.saveTurn("s1", "Hello", "Hi there!").block();
+        memoryService.saveTurn(SESSION_1, "Hello", "Hi there!").block();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s1")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_1)))
                 .assertNext(snapshot -> {
                     assertEquals(2, snapshot.recentTurns().size());
                     assertEquals("user", snapshot.recentTurns().get(0).role());
@@ -106,14 +122,14 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldPopulateSessionContextAfterSave() {
-        memoryService.saveTurn("s2", "Msg1", "Reply1").block();
-        memoryService.saveTurn("s2", "Msg2", "Reply2").block();
+        memoryService.saveTurn(SESSION_2, "Msg1", "Reply1").block();
+        memoryService.saveTurn(SESSION_2, "Msg2", "Reply2").block();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s2")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_2)))
                 .assertNext(snapshot -> {
                     SessionContext ctx = snapshot.sessionContext();
                     assertNotNull(ctx);
-                    assertEquals("s2", ctx.sessionId());
+                    assertEquals(SESSION_2, ctx.sessionId());
                     assertEquals(4, ctx.turnCount());
                     assertNotNull(ctx.sessionStartedAt());
                 })
@@ -122,11 +138,11 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldTruncateWhenExceedingMaxTurns() {
-        memoryService.saveTurn("s3", "Msg1", "Reply1").block();
-        memoryService.saveTurn("s3", "Msg2", "Reply2").block();
-        memoryService.saveTurn("s3", "Msg3", "Reply3").block();
+        memoryService.saveTurn(SESSION_3, "Msg1", "Reply1").block();
+        memoryService.saveTurn(SESSION_3, "Msg2", "Reply2").block();
+        memoryService.saveTurn(SESSION_3, "Msg3", "Reply3").block();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s3")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_3)))
                 .assertNext(snapshot -> {
                     assertEquals(4, snapshot.recentTurns().size());
                     assertEquals("Msg2", snapshot.recentTurns().get(0).content());
@@ -137,17 +153,17 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldIsolateSessions() {
-        memoryService.saveTurn("session-a", "Hello A", "Reply A").block();
-        memoryService.saveTurn("session-b", "Hello B", "Reply B").block();
+        memoryService.saveTurn(SESSION_A, "Hello A", "Reply A").block();
+        memoryService.saveTurn(SESSION_B, "Hello B", "Reply B").block();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("session-a")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_A)))
                 .assertNext(snapA -> {
                     assertEquals(2, snapA.recentTurns().size());
                     assertEquals("Hello A", snapA.recentTurns().get(0).content());
                 })
                 .verifyComplete();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("session-b")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_B)))
                 .assertNext(snapB -> {
                     assertEquals(2, snapB.recentTurns().size());
                     assertEquals("Hello B", snapB.recentTurns().get(0).content());
@@ -157,9 +173,9 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldUpsertSessionOnSaveTurn() {
-        memoryService.saveTurn("s5", "Hello", "Hi").block();
+        memoryService.saveTurn(SESSION_5, "Hello", "Hi").block();
 
-        StepVerifier.create(sessionRepository.findBySessionId("s5"))
+        StepVerifier.create(sessionRepository.findById(UUID.fromString(SESSION_5)))
                 .assertNext(session -> {
                     assertNotNull(session.getStartedAt());
                     assertNotNull(session.getLastActiveAt());
@@ -169,12 +185,12 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldPersistSnapshotOnSaveTurn() {
-        memoryService.saveTurn("s7", "Hello", "Hi").block();
+        memoryService.saveTurn(SESSION_7, "Hello", "Hi").block();
 
-        StepVerifier.create(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc("s7"))
+        StepVerifier.create(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(UUID.fromString(SESSION_7)))
                 .assertNext(snapshot -> {
-                    assertEquals("s7", snapshot.getSessionId());
-                    assertNotNull(snapshot.getContextJson());
+                    assertEquals(UUID.fromString(SESSION_7), snapshot.getSessionId());
+                    assertNotNull(snapshot.getContext());
                 })
                 .verifyComplete();
     }
@@ -183,31 +199,31 @@ class MemoryServiceImplTest {
     void shouldEnrichContextWithSessionDataOnLoad() {
         // Set tenant context to match the session we're about to create
         TenantContextHolder.clear();
-        TenantContextHolder.set(new TenantContext("tenant-abc", "s8"));
+        TenantContextHolder.set(new TenantContext(TENANT_ABC, SESSION_8));
 
         SessionEntity session = new SessionEntity();
-        session.setSessionId("s8");
-        session.setUserId("user-42");
-        session.setTenantId("tenant-abc");
+        session.setId(UUID.fromString(SESSION_8));
+        session.setUserId(UUID.fromString(USER_42));
+        session.setTenantId(UUID.fromString(TENANT_ABC));
         sessionRepository.save(session).block();
 
-        memoryService.saveTurn("s8", "Hello", "Hi").block();
+        memoryService.saveTurn(SESSION_8, "Hello", "Hi").block();
 
-        StepVerifier.create(withTenant("tenant-abc", memoryService.loadSnapshot("s8")))
+        StepVerifier.create(withTenant(TENANT_ABC, memoryService.loadSnapshot(SESSION_8)))
                 .assertNext(snapshot -> {
                     SessionContext ctx = snapshot.sessionContext();
-                    assertEquals("user-42", ctx.userId());
-                    assertEquals("tenant-abc", ctx.tenantId());
+                    assertEquals(USER_42, ctx.userId());
+                    assertEquals(TENANT_ABC, ctx.tenantId());
                 })
                 .verifyComplete();
     }
 
     @Test
     void shouldUpdateContextAndSurfaceOnLoad() {
-        memoryService.saveTurn("s11", "Hello", "Hi").block();
-        memoryService.updateContext("s11", Map.of("currentProductId", "prod-123")).block();
+        memoryService.saveTurn(SESSION_11, "Hello", "Hi").block();
+        memoryService.updateContext(SESSION_11, Map.of("currentProductId", "prod-123")).block();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s11")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_11)))
                 .assertNext(snapshot -> {
                     assertEquals("prod-123", snapshot.contextMetadata().get("currentProductId"));
                 })
@@ -216,11 +232,11 @@ class MemoryServiceImplTest {
 
     @Test
     void shouldMergeContextUpdates() {
-        memoryService.saveTurn("s12", "Hello", "Hi").block();
-        memoryService.updateContext("s12", Map.of("currentProductId", "prod-1")).block();
-        memoryService.updateContext("s12", Map.of("lastCategory", "shoes")).block();
+        memoryService.saveTurn(SESSION_12, "Hello", "Hi").block();
+        memoryService.updateContext(SESSION_12, Map.of("currentProductId", "prod-1")).block();
+        memoryService.updateContext(SESSION_12, Map.of("lastCategory", "shoes")).block();
 
-        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot("s12")))
+        StepVerifier.create(withTenant(DEFAULT_TENANT, memoryService.loadSnapshot(SESSION_12)))
                 .assertNext(snapshot -> {
                     assertEquals("prod-1", snapshot.contextMetadata().get("currentProductId"));
                     assertEquals("shoes", snapshot.contextMetadata().get("lastCategory"));

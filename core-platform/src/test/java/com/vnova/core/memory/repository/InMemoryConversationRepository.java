@@ -9,7 +9,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
@@ -25,8 +24,8 @@ public class InMemoryConversationRepository implements ConversationRepository {
     private final List<ConversationTurnEntity> store = new CopyOnWriteArrayList<>();
 
     @Override
-    public Flux<ConversationTurnEntity> findByTenantIdAndSessionIdOrderByCreatedAtAsc(String tenantId,
-            String sessionId) {
+    public Flux<ConversationTurnEntity> findByTenantIdAndSessionIdOrderByCreatedAtAsc(UUID tenantId,
+            UUID sessionId) {
         return Flux.fromIterable(store.stream()
                 .filter(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId) &&
                         t.getTenantId() != null && t.getTenantId().equals(tenantId))
@@ -43,7 +42,7 @@ public class InMemoryConversationRepository implements ConversationRepository {
     }
 
     @Override
-    public Mono<Void> deleteByTenantIdAndSessionId(String tenantId, String sessionId) {
+    public Mono<Void> deleteByTenantIdAndSessionId(UUID tenantId, UUID sessionId) {
         store.removeIf(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId) &&
                 t.getTenantId() != null && t.getTenantId().equals(tenantId));
         return Mono.empty();
@@ -51,8 +50,8 @@ public class InMemoryConversationRepository implements ConversationRepository {
 
     @Override
     public <S extends ConversationTurnEntity> Mono<S> save(S entity) {
-        if (entity.getTurnId() == null) {
-            entity.setTurnId(UUID.randomUUID().toString());
+        if (entity.getId() == null) {
+            entity.setId(UUID.randomUUID());
         }
         store.add(entity);
         return Mono.just(entity);
@@ -87,29 +86,29 @@ public class InMemoryConversationRepository implements ConversationRepository {
     }
 
     @Override
-    public Mono<Void> deleteAllById(Iterable<? extends String> ids) {
+    public Mono<Void> deleteAllById(Iterable<? extends UUID> ids) {
         ids.forEach(this::deleteById);
         return Mono.empty();
     }
 
     @Override
-    public Mono<Void> deleteById(String s) {
-        store.removeIf(t -> t.getTurnId().equals(s));
+    public Mono<Void> deleteById(UUID id) {
+        store.removeIf(t -> t.getId() != null && t.getId().equals(id));
         return Mono.empty();
     }
 
     @Override
-    public Mono<Void> deleteById(Publisher<String> id) {
+    public Mono<Void> deleteById(Publisher<UUID> id) {
         return Mono.from(id).flatMap(this::deleteById);
     }
 
     @Override
-    public Mono<Boolean> existsById(String s) {
-        return Mono.just(store.stream().anyMatch(t -> t.getTurnId().equals(s)));
+    public Mono<Boolean> existsById(UUID id) {
+        return Mono.just(store.stream().anyMatch(t -> t.getId() != null && t.getId().equals(id)));
     }
 
     @Override
-    public Mono<Boolean> existsById(Publisher<String> id) {
+    public Mono<Boolean> existsById(Publisher<UUID> id) {
         return Mono.from(id).flatMap(this::existsById);
     }
 
@@ -124,24 +123,24 @@ public class InMemoryConversationRepository implements ConversationRepository {
     }
 
     @Override
-    public Flux<ConversationTurnEntity> findAllById(Iterable<String> ids) {
-        List<String> idList = new ArrayList<>();
+    public Flux<ConversationTurnEntity> findAllById(Iterable<UUID> ids) {
+        List<UUID> idList = new ArrayList<>();
         ids.forEach(idList::add);
-        return Flux.fromIterable(store).filter(t -> idList.contains(t.getTurnId()));
+        return Flux.fromIterable(store).filter(t -> idList.contains(t.getId()));
     }
 
     @Override
-    public Flux<ConversationTurnEntity> findAllById(Publisher<String> idStream) {
+    public Flux<ConversationTurnEntity> findAllById(Publisher<UUID> idStream) {
         return Flux.from(idStream).flatMap(this::findById);
     }
 
     @Override
-    public Mono<ConversationTurnEntity> findById(String s) {
-        return Mono.justOrEmpty(store.stream().filter(t -> t.getTurnId().equals(s)).findFirst());
+    public Mono<ConversationTurnEntity> findById(UUID id) {
+        return Mono.justOrEmpty(store.stream().filter(t -> t.getId() != null && t.getId().equals(id)).findFirst());
     }
 
     @Override
-    public Mono<ConversationTurnEntity> findById(Publisher<String> id) {
+    public Mono<ConversationTurnEntity> findById(Publisher<UUID> id) {
         return Mono.from(id).flatMap(this::findById);
     }
 

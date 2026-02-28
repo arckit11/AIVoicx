@@ -9,14 +9,15 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Repository
-public interface SessionRepository extends R2dbcRepository<SessionEntity, String> {
+public interface SessionRepository extends R2dbcRepository<SessionEntity, UUID> {
 
-    Mono<SessionEntity> findBySessionId(String sessionId);
+    Mono<SessionEntity> findById(UUID id);
 
-    @Query("SELECT s.session_id FROM sessions s WHERE s.last_active_at < :threshold")
-    Flux<String> findExpiredSessionIds(@Param("threshold") Instant threshold);
+    @Query("SELECT s.id FROM sessions s WHERE s.last_active_at < :threshold")
+    Flux<UUID> findExpiredSessionIds(@Param("threshold") Instant threshold);
 
-    Mono<Void> deleteBySessionId(String sessionId);
+    Mono<Void> deleteById(UUID id);
 }

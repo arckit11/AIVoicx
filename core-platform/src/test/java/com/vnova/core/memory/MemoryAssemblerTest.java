@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,26 +28,28 @@ class MemoryAssemblerTest {
 
     @Test
     void shouldReturnEmptySnapshotForNoTurns() {
-        MemorySnapshot snapshot = assembler.assemble("session-1", List.of());
+        String sid = "10000000-0000-0000-0000-000000000001";
+        MemorySnapshot snapshot = assembler.assemble(sid, List.of());
 
-        assertEquals("session-1", snapshot.sessionId());
+        assertEquals(sid, snapshot.sessionId());
         assertTrue(snapshot.recentTurns().isEmpty());
 
         SessionContext ctx = snapshot.sessionContext();
         assertNotNull(ctx, "SessionContext should never be null");
-        assertEquals("session-1", ctx.sessionId());
+        assertEquals(sid, ctx.sessionId());
         assertEquals(0, ctx.turnCount());
     }
 
     @Test
     void shouldMapTurnsToSummaries() {
+        String sid = "10000000-0000-0000-0000-000000000002";
         Instant t1 = Instant.parse("2026-01-01T10:00:00Z");
         Instant t2 = Instant.parse("2026-01-01T10:01:00Z");
 
-        ConversationTurnEntity turn1 = createTurn("session-2", "user", "Hello", t1);
-        ConversationTurnEntity turn2 = createTurn("session-2", "assistant", "Hi there!", t2);
+        ConversationTurnEntity turn1 = createTurn(sid, "user", "Hello", t1);
+        ConversationTurnEntity turn2 = createTurn(sid, "assistant", "Hi there!", t2);
 
-        MemorySnapshot snapshot = assembler.assemble("session-2", List.of(turn1, turn2));
+        MemorySnapshot snapshot = assembler.assemble(sid, List.of(turn1, turn2));
 
         assertEquals(2, snapshot.recentTurns().size());
         assertEquals("user", snapshot.recentTurns().get(0).role());
@@ -58,25 +61,27 @@ class MemoryAssemblerTest {
 
     @Test
     void shouldPopulateSessionContextFromTurns() {
+        String sid = "10000000-0000-0000-0000-000000000003";
         Instant earliest = Instant.parse("2026-01-01T09:00:00Z");
         Instant later = Instant.parse("2026-01-01T09:05:00Z");
 
-        ConversationTurnEntity turn1 = createTurn("session-3", "user", "First", earliest);
-        ConversationTurnEntity turn2 = createTurn("session-3", "assistant", "Reply", later);
+        ConversationTurnEntity turn1 = createTurn(sid, "user", "First", earliest);
+        ConversationTurnEntity turn2 = createTurn(sid, "assistant", "Reply", later);
 
-        MemorySnapshot snapshot = assembler.assemble("session-3", List.of(turn1, turn2));
+        MemorySnapshot snapshot = assembler.assemble(sid, List.of(turn1, turn2));
 
         SessionContext ctx = snapshot.sessionContext();
         assertNotNull(ctx);
-        assertEquals("session-3", ctx.sessionId());
+        assertEquals(sid, ctx.sessionId());
         assertEquals(earliest, ctx.sessionStartedAt(), "sessionStartedAt should be the earliest turn timestamp");
         assertEquals(2, ctx.turnCount());
     }
 
     @Test
     void shouldLeaveUserIdAndTenantIdNullForNow() {
-        ConversationTurnEntity turn = createTurn("session-4", "user", "Test", Instant.now());
-        MemorySnapshot snapshot = assembler.assemble("session-4", List.of(turn));
+        String sid = "10000000-0000-0000-0000-000000000004";
+        ConversationTurnEntity turn = createTurn(sid, "user", "Test", Instant.now());
+        MemorySnapshot snapshot = assembler.assemble(sid, List.of(turn));
 
         SessionContext ctx = snapshot.sessionContext();
         assertNull(ctx.userId(), "userId should be null until session management is wired");
@@ -87,7 +92,7 @@ class MemoryAssemblerTest {
 
     private ConversationTurnEntity createTurn(String sessionId, String role, String content, Instant createdAt) {
         ConversationTurnEntity entity = new ConversationTurnEntity();
-        entity.setSessionId(sessionId);
+        entity.setSessionId(UUID.fromString(sessionId));
         entity.setRole(role);
         entity.setContent(content);
         entity.setCreatedAt(createdAt);

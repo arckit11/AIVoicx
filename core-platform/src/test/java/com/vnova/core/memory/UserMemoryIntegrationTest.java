@@ -43,15 +43,14 @@ class UserMemoryIntegrationTest {
 
     @Test
     void userMemory_shouldPersistAcrossSessions() {
-        String userId = "user-123";
-        String sessionId = "session-1";
+        String userId = "20000000-0000-0000-0000-000000000123";
+        String sessionId = "10000000-0000-0000-0000-000000000001";
 
         // 1. Prepare session data
         com.vnova.core.memory.entity.SessionEntity session = new com.vnova.core.memory.entity.SessionEntity();
-        session.setSessionId(sessionId);
-        session.setUserId(userId);
-        session.setTenantId("tenant-1");
-        session.setStartedAt(java.time.Instant.now());
+        session.setId(java.util.UUID.fromString(sessionId));
+        session.setUserId(java.util.UUID.fromString(userId));
+        session.setTenantId(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"));
         sessionRepository.save(session);
 
         // 2. Update user memory
@@ -75,30 +74,29 @@ class UserMemoryIntegrationTest {
 
     @Test
     void userMemory_shouldBeIsolatedFromSessionClear() {
-        String userId = "user-456";
+        String userId = "20000000-0000-0000-0000-000000000456";
         memoryService.updateUserMemory(userId, Map.of("permanent", "true")).block();
 
         // Clear hypothetical session (not implemented here but logic check)
-        memoryService.clearUserMemory("different-user").block();
+        memoryService.clearUserMemory("20000000-0000-0000-0000-000000000999").block();
 
-        MemorySnapshot snapshot = memoryService.loadSnapshot("non-existent").block();
+        MemorySnapshot snapshot = memoryService.loadSnapshot("10000000-0000-0000-0000-ffffffffffff").block();
         // loadSnapshot on non-existent session returns empty snapshot but we can
         // check if user memory still exists by triggering a load if we had a session.
     }
 
     @Test
     void userPreferences_shouldPersistAcrossMultipleSessions() {
-        String userId = "preferential-user";
-        String session1Id = "session-a";
-        String session2Id = "session-b";
-        String tenantId = "tenant-test";
+        String userId = "20000000-0000-0000-0000-000000000abc";
+        String session1Id = "10000000-0000-0000-0000-00000000000a";
+        String session2Id = "10000000-0000-0000-0000-00000000000b";
+        String tenantId = "00000000-0000-0000-0000-000000000099";
 
         // Create Session 1
         com.vnova.core.memory.entity.SessionEntity session1 = new com.vnova.core.memory.entity.SessionEntity();
-        session1.setSessionId(session1Id);
-        session1.setUserId(userId);
-        session1.setTenantId(tenantId);
-        sessionRepository.save(session1);
+        session1.setId(java.util.UUID.fromString(session1Id));
+        session1.setUserId(java.util.UUID.fromString(userId));
+        session1.setTenantId(java.util.UUID.fromString(tenantId));
 
         // Mock AI responding with a user preference discovery
         when(aiClient.reason(any(), any())).thenReturn(reactor.core.publisher.Mono.just(
@@ -117,9 +115,9 @@ class UserMemoryIntegrationTest {
 
         // Create Session 2 for the same user
         com.vnova.core.memory.entity.SessionEntity session2 = new com.vnova.core.memory.entity.SessionEntity();
-        session2.setSessionId(session2Id);
-        session2.setUserId(userId);
-        session2.setTenantId(tenantId);
+        session2.setId(java.util.UUID.fromString(session2Id));
+        session2.setUserId(java.util.UUID.fromString(userId));
+        session2.setTenantId(java.util.UUID.fromString(tenantId));
         sessionRepository.save(session2);
 
         // Load memory for Session 2

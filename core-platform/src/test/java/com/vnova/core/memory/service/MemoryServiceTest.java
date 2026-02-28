@@ -21,10 +21,16 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.UUID;
+
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
 
 @ExtendWith(MockitoExtension.class)
 class MemoryServiceTest {
+
+        private static final String TENANT_SECURED = "00000000-0000-0000-0000-000000000099";
+        private static final String SESSION_S1 = "10000000-0000-0000-0000-000000000001";
 
         @Mock
         private ConversationRepository conversationRepository;
@@ -80,30 +86,32 @@ class MemoryServiceTest {
 
         @Test
         void shouldThrowWhenTenantContextIsMissing() {
-                StepVerifier.create(memoryService.loadSnapshot("s1"))
+                StepVerifier.create(memoryService.loadSnapshot(SESSION_S1))
                                 .expectErrorMessage("Tenant authentication missing from context")
                                 .verify();
 
-                verify(conversationRepository, never()).findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(),
-                                anyString());
+                verify(conversationRepository, never()).findByTenantIdAndSessionIdOrderByCreatedAtAsc(any(UUID.class),
+                                any(UUID.class));
         }
 
         @Test
         void shouldQueryWithEnforcedTenantId() {
-                TenantContextHolder.set(new TenantContext("tenant_secured", "s1"));
+                TenantContextHolder.set(new TenantContext(TENANT_SECURED, SESSION_S1));
 
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant_secured", "s1"))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_SECURED), UUID.fromString(SESSION_S1)))
                                 .thenReturn(Flux.empty());
-                when(sessionRepository.findBySessionId("s1"))
+                when(sessionRepository.findById(UUID.fromString(SESSION_S1)))
                                 .thenReturn(Mono.empty());
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc("tenant_secured", "s1"))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(
+                                UUID.fromString(TENANT_SECURED), UUID.fromString(SESSION_S1)))
                                 .thenReturn(Mono.empty());
                 when(memoryAssembler.assemble(any(), any(), any(), any(), any())).thenReturn(null);
 
-                StepVerifier.create(memoryService.loadSnapshot("s1"))
+                StepVerifier.create(memoryService.loadSnapshot(SESSION_S1))
                                 .verifyComplete();
 
-                verify(conversationRepository, times(1)).findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant_secured",
-                                "s1");
+                verify(conversationRepository, times(1)).findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_SECURED), UUID.fromString(SESSION_S1));
         }
 }

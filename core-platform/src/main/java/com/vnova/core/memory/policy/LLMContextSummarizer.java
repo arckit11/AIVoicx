@@ -39,7 +39,8 @@ public class LLMContextSummarizer implements ContextPruner {
     public Mono<Void> prune(String sessionId, MemorySnapshot currentSnapshot, int excessTokens) {
         return ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> conversationRepository
-                        .findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId)
+                        .findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(tenantId), UUID.fromString(sessionId))
                         .collectList()
                         .flatMap(turns -> summarizeAndPrune(tenantId, sessionId, turns, excessTokens)));
     }
@@ -79,8 +80,8 @@ public class LLMContextSummarizer implements ContextPruner {
 
         // Sublist is exclusive on the right, so we add 1
         List<ConversationTurnEntity> turnsToSummarize = turns.subList(0, endIndex + 1);
-        List<String> idsToDelete = turnsToSummarize.stream()
-                .map(ConversationTurnEntity::getTurnId)
+        List<UUID> idsToDelete = turnsToSummarize.stream()
+                .map(ConversationTurnEntity::getId)
                 .toList();
 
         // Convert the turns to be summarized into a compact format to give to the LLM
@@ -121,9 +122,8 @@ public class LLMContextSummarizer implements ContextPruner {
     private Mono<ConversationTurnEntity> createAndSaveSummaryTurn(String tenantId, String sessionId,
             String summaryContent, Instant timestamp) {
         ConversationTurnEntity summarySummary = new ConversationTurnEntity();
-        summarySummary.setTurnId(UUID.randomUUID().toString());
-        summarySummary.setSessionId(sessionId);
-        summarySummary.setTenantId(tenantId);
+        summarySummary.setTenantId(UUID.fromString(tenantId));
+        summarySummary.setSessionId(UUID.fromString(sessionId));
         summarySummary.setRole(SYSTEM_ROLE);
         summarySummary.setTurnType("summary");
         summarySummary.setContent(summaryContent);

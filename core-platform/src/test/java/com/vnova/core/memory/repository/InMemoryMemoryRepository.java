@@ -19,8 +19,8 @@ public class InMemoryMemoryRepository implements MemoryRepository {
 
     @Override
     public Mono<MemorySnapshotEntity> save(MemorySnapshotEntity entity) {
-        if (entity.getSnapshotId() == null || entity.getSnapshotId().isBlank()) {
-            entity.setSnapshotId(UUID.randomUUID().toString());
+        if (entity.getId() == null) {
+            entity.setId(UUID.randomUUID());
         }
         if (entity.getCreatedAt() == null) {
             entity.setCreatedAt(Instant.now());
@@ -30,16 +30,16 @@ public class InMemoryMemoryRepository implements MemoryRepository {
     }
 
     @Override
-    public Mono<MemorySnapshotEntity> findByIdAndTenantId(String id, String tenantId) {
+    public Mono<MemorySnapshotEntity> findByIdAndTenantId(UUID id, UUID tenantId) {
         return Mono.justOrEmpty(store.stream()
-                .filter(snapshot -> id != null && id.equals(snapshot.getSnapshotId()))
+                .filter(snapshot -> id != null && id.equals(snapshot.getId()))
                 .filter(snapshot -> tenantId != null && tenantId.equals(snapshot.getTenantId()))
                 .findFirst());
     }
 
     @Override
-    public Mono<MemorySnapshotEntity> findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(String tenantId,
-            String sessionId) {
+    public Mono<MemorySnapshotEntity> findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(UUID tenantId,
+            UUID sessionId) {
         return Mono.justOrEmpty(store.stream()
                 .filter(snapshot -> tenantId != null && tenantId.equals(snapshot.getTenantId()))
                 .filter(snapshot -> sessionId != null && sessionId.equals(snapshot.getSessionId()))
@@ -50,13 +50,13 @@ public class InMemoryMemoryRepository implements MemoryRepository {
     }
 
     @Override
-    public Flux<MemorySnapshotEntity> findAllByTenantId(String tenantId) {
+    public Flux<MemorySnapshotEntity> findAllByTenantId(UUID tenantId) {
         return Flux.fromIterable(store)
                 .filter(snapshot -> tenantId != null && tenantId.equals(snapshot.getTenantId()));
     }
 
     @Override
-    public Mono<Void> deleteByTenantIdAndSessionId(String tenantId, String sessionId) {
+    public Mono<Void> deleteByTenantIdAndSessionId(UUID tenantId, UUID sessionId) {
         store.removeIf(snapshot -> tenantId != null
                 && tenantId.equals(snapshot.getTenantId())
                 && sessionId != null
@@ -64,8 +64,8 @@ public class InMemoryMemoryRepository implements MemoryRepository {
         return Mono.empty();
     }
 
-    // Compatibility helpers used by older test fixtures.
-    public Mono<MemorySnapshotEntity> findTopBySessionIdOrderByCreatedAtDesc(String sessionId) {
+    // Compatibility helper for tests
+    public Mono<MemorySnapshotEntity> findTopBySessionIdOrderByCreatedAtDesc(UUID sessionId) {
         return Mono.justOrEmpty(store.stream()
                 .filter(snapshot -> sessionId != null && sessionId.equals(snapshot.getSessionId()))
                 .sorted(Comparator.comparing(
@@ -74,7 +74,7 @@ public class InMemoryMemoryRepository implements MemoryRepository {
                 .findFirst());
     }
 
-    public Mono<Void> deleteBySessionId(String sessionId) {
+    public Mono<Void> deleteBySessionId(UUID sessionId) {
         store.removeIf(snapshot -> sessionId != null && sessionId.equals(snapshot.getSessionId()));
         return Mono.empty();
     }

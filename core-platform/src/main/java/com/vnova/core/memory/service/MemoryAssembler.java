@@ -67,8 +67,8 @@ public class MemoryAssembler {
 
                 if (sessionEntity != null) {
                         sessionStartedAt = sessionEntity.getStartedAt();
-                        userId = sessionEntity.getUserId();
-                        tenantId = sessionEntity.getTenantId();
+                        userId = sessionEntity.getUserId() != null ? sessionEntity.getUserId().toString() : null;
+                        tenantId = sessionEntity.getTenantId() != null ? sessionEntity.getTenantId().toString() : null;
                 } else {
                         sessionStartedAt = turns.isEmpty() ? Instant.now() : turns.get(0).getCreatedAt();
                 }

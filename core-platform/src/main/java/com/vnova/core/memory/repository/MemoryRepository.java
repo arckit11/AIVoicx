@@ -8,20 +8,22 @@ import org.springframework.data.repository.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-public interface MemoryRepository extends Repository<MemorySnapshotEntity, String> {
+import java.util.UUID;
+
+public interface MemoryRepository extends Repository<MemorySnapshotEntity, UUID> {
 
     Mono<MemorySnapshotEntity> save(MemorySnapshotEntity entity);
 
-    @Query("SELECT * FROM memory_snapshots WHERE snapshot_id = :id AND tenant_id = :tenantId LIMIT 1")
-    Mono<MemorySnapshotEntity> findByIdAndTenantId(String id, String tenantId);
+    @Query("SELECT * FROM memory_snapshots WHERE id = :id AND tenant_id = :tenantId LIMIT 1")
+    Mono<MemorySnapshotEntity> findByIdAndTenantId(UUID id, UUID tenantId);
 
     @Query("SELECT * FROM memory_snapshots WHERE tenant_id = :tenantId AND session_id = :sessionId ORDER BY created_at DESC LIMIT 1")
-    Mono<MemorySnapshotEntity> findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(String tenantId, String sessionId);
+    Mono<MemorySnapshotEntity> findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(UUID tenantId, UUID sessionId);
 
     @Query("SELECT * FROM memory_snapshots WHERE tenant_id = :tenantId")
-    Flux<MemorySnapshotEntity> findAllByTenantId(String tenantId);
+    Flux<MemorySnapshotEntity> findAllByTenantId(UUID tenantId);
 
-    Mono<Void> deleteByTenantIdAndSessionId(String tenantId, String sessionId);
+    Mono<Void> deleteByTenantIdAndSessionId(UUID tenantId, UUID sessionId);
 
     default Flux<MemorySnapshotEntity> findAll() {
         TenantContext context = TenantContextHolder.get();
@@ -29,6 +31,6 @@ public interface MemoryRepository extends Repository<MemorySnapshotEntity, Strin
         if (tenantId == null || tenantId.isBlank()) {
             throw new IllegalStateException("Tenant id is null or blank");
         }
-        return findAllByTenantId(tenantId);
+        return findAllByTenantId(UUID.fromString(tenantId));
     }
 }

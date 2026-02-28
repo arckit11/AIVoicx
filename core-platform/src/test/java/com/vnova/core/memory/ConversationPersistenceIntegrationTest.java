@@ -51,10 +51,12 @@ class ConversationPersistenceIntegrationTest {
     void shouldPersistAndOrderTurnsCorrectly() {
         // 1. Create a session
         String sessionId = UUID.randomUUID().toString();
+        String tenantId = UUID.randomUUID().toString();
+        String userId = UUID.randomUUID().toString();
         SessionEntity session = new SessionEntity();
-        session.setSessionId(sessionId);
-        session.setTenantId("t1");
-        session.setUserId("u1");
+        session.setId(UUID.fromString(sessionId));
+        session.setTenantId(UUID.fromString(tenantId));
+        session.setUserId(UUID.fromString(userId));
         sessionRepository.save(session);
 
         // 2. Save multiple turns
@@ -63,7 +65,8 @@ class ConversationPersistenceIntegrationTest {
 
         // 3. Verify in repository
         List<ConversationTurnEntity> turns = conversationRepository
-                .findByTenantIdAndSessionIdOrderByCreatedAtAsc("t1", sessionId).collectList().block();
+                .findByTenantIdAndSessionIdOrderByCreatedAtAsc(UUID.fromString(tenantId), UUID.fromString(sessionId))
+                .collectList().block();
         assertEquals(4, turns.size(), "Should have 4 turns total");
 
         assertEquals("User 1", turns.get(0).getContent());

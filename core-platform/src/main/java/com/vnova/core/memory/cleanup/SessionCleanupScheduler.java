@@ -45,7 +45,7 @@ public class SessionCleanupScheduler {
         Instant threshold = Instant.now().minus(sessionMemoryProperties.getTtlDuration());
 
         sessionRepository.findExpiredSessionIds(threshold)
-                .flatMap(sessionId -> memoryService.purgeSession(sessionId)
+                .flatMap(sessionId -> memoryService.purgeSession(sessionId.toString())
                         .doOnError(e -> log.error("Failed to purge session {}: {}", sessionId, e.getMessage()))
                         .onErrorResume(e -> Mono.empty()))
                 .collectList()
