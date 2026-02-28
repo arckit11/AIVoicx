@@ -60,6 +60,10 @@ memory:
   session:
     ttl-minutes: 15
     cleanup-rate-minutes: 5
+  pruning:
+    enabled: true
+    max-tokens: 4000
+    trigger-percentage: 80
 
 # -----------------------------------------------------------------------------
 # Platform Settings

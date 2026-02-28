@@ -30,7 +30,7 @@
 **Decision:** Use `ThreadLocal` for tenant/session context
 **Rationale:** Simple, well-understood pattern for request-scoped context in synchronous Spring MVC applications.
 
-## DR-007: Java 21 Records for DTOs
+## DR-007: Java 25 Records for DTOs
 **Date:** 2026-02-20
 **Decision:** Use Java records for all contract types
 **Rationale:** Immutability by default, compact syntax, built-in equals/hashCode/toString.
