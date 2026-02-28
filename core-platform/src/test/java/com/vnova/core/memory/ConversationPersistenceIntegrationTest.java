@@ -1,6 +1,8 @@
 package com.vnova.core.memory;
 
 import com.vnova.contracts.memory.MemorySnapshot;
+import com.vnova.core.context.TenantContext;
+import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.ConversationRepository;
@@ -16,6 +18,7 @@ import com.vnova.core.validation.RequestValidator;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.UUID;
@@ -47,15 +50,22 @@ class ConversationPersistenceIntegrationTest {
     @Autowired
     private SessionRepository sessionRepository;
 
+    @org.junit.jupiter.api.AfterEach
+    void clearTenant() {
+        TenantContextHolder.clear();
+    }
+
     @Test
     void shouldPersistAndOrderTurnsCorrectly() {
         // 1. Create a session
         String sessionId = UUID.randomUUID().toString();
+        String tenantId = "t1";
+        TenantContextHolder.set(new TenantContext(tenantId, sessionId));
         SessionEntity session = new SessionEntity();
         session.setSessionId(sessionId);
-        session.setTenantId("t1");
+        session.setTenantId(tenantId);
         session.setUserId("u1");
-        sessionRepository.save(session);
+        sessionRepository.save(session).block();
 
         // 2. Save multiple turns
         memoryService.saveTurn(sessionId, "User 1", "Asst 1").block();

@@ -29,3 +29,9 @@ logging:
     org.springframework: INFO
     org.hibernate.SQL: DEBUG
     reactor.netty.http.server: DEBUG
+
+memory:
+  pruning:
+    enabled: true
+    max-tokens: 2000
+    trigger-percentage: 70

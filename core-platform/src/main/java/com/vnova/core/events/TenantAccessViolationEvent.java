@@ -3,29 +3,34 @@ package com.vnova.core.events;
 import com.vnova.observability.event.BaseEvent;
 
 /**
- * Emitted when a tenant attempts to access a session that belongs to another
- * tenant.
+ * Emitted when a tenant attempts to access data that belongs to another tenant.
  *
- * <p>
- * Carries requesting tenant, session owner tenant, session ID, and correlation
- * ID for structured audit logging and potential alerting.
+ * Carries both requested and actual tenant IDs, a target entity ID, and
+ * tenant context for audit trails.
  */
 public class TenantAccessViolationEvent extends BaseEvent {
 
     private static final String EVENT_TYPE = "TENANT_ACCESS_VIOLATION";
     private static final String SOURCE = "TenantSecurityScanner";
 
-    private final String sessionId;
-    private final String requestTenantId;
-    private final String sessionTenantId;
+    private final String entityId;
+    private final String requestedTenantId;
+    private final String actualTenantId;
+    private final String tenantId;
     private final String correlationId;
 
-    public TenantAccessViolationEvent(String sessionId, String requestTenantId, String sessionTenantId,
+    public TenantAccessViolationEvent(String entityId, String requestedTenantId, String actualTenantId,
             String correlationId) {
+        this(entityId, requestedTenantId, actualTenantId, requestedTenantId, correlationId);
+    }
+
+    public TenantAccessViolationEvent(String entityId, String requestedTenantId, String actualTenantId,
+            String tenantId, String correlationId) {
         super(SOURCE);
-        this.sessionId = sessionId;
-        this.requestTenantId = requestTenantId;
-        this.sessionTenantId = sessionTenantId;
+        this.entityId = entityId;
+        this.requestedTenantId = requestedTenantId;
+        this.actualTenantId = actualTenantId;
+        this.tenantId = tenantId;
         this.correlationId = correlationId;
     }
 
@@ -34,19 +39,47 @@ public class TenantAccessViolationEvent extends BaseEvent {
         return EVENT_TYPE;
     }
 
-    public String getSessionId() {
-        return sessionId;
+    public String getEntityId() {
+        return entityId;
     }
 
-    public String getRequestTenantId() {
-        return requestTenantId;
+    public String getRequestedTenantId() {
+        return requestedTenantId;
     }
 
-    public String getSessionTenantId() {
-        return sessionTenantId;
+    public String getActualTenantId() {
+        return actualTenantId;
+    }
+
+    public String getTenantId() {
+        return tenantId;
     }
 
     public String getCorrelationId() {
         return correlationId;
+    }
+
+    /**
+     * @deprecated use {@link #getEntityId()}
+     */
+    @Deprecated
+    public String getSessionId() {
+        return entityId;
+    }
+
+    /**
+     * @deprecated use {@link #getRequestedTenantId()}
+     */
+    @Deprecated
+    public String getRequestTenantId() {
+        return requestedTenantId;
+    }
+
+    /**
+     * @deprecated use {@link #getActualTenantId()}
+     */
+    @Deprecated
+    public String getSessionTenantId() {
+        return actualTenantId;
     }
 }
