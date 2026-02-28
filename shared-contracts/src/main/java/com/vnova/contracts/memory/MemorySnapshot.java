@@ -11,6 +11,7 @@ public record MemorySnapshot(
         String sessionId,
         List<TurnSummary> recentTurns,
         Map<String, Object> contextMetadata,
+        Map<String, Object> userMetadata,
         Instant snapshotTimestamp,
         SessionContext sessionContext) {
 
@@ -23,6 +24,9 @@ public record MemorySnapshot(
         }
         if (contextMetadata == null) {
             contextMetadata = Map.of();
+        }
+        if (userMetadata == null) {
+            userMetadata = Map.of();
         }
         if (snapshotTimestamp == null) {
             snapshotTimestamp = Instant.now();
@@ -38,7 +42,7 @@ public record MemorySnapshot(
             List<TurnSummary> recentTurns,
             Map<String, Object> contextMetadata,
             Instant snapshotTimestamp) {
-        return new MemorySnapshot(sessionId, recentTurns, contextMetadata, snapshotTimestamp, null);
+        return new MemorySnapshot(sessionId, recentTurns, contextMetadata, Map.of(), snapshotTimestamp, null);
     }
 
     /**
@@ -46,6 +50,7 @@ public record MemorySnapshot(
      */
     public record TurnSummary(
             String role,
+            String type,
             String content,
             Instant timestamp) {
     }

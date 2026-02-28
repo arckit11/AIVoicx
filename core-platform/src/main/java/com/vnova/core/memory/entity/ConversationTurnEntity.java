@@ -3,10 +3,7 @@ package com.vnova.core.memory.entity;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
-
 import java.time.Instant;
-import java.util.Objects;
-import java.util.UUID;
 
 @Table("conversation_turns")
 public class ConversationTurnEntity {
@@ -21,11 +18,11 @@ public class ConversationTurnEntity {
     @Column("tenant_id")
     private String tenantId;
 
-    @Column("turn_number")
-    private int turnNumber;
-
     @Column("role")
     private String role;
+
+    @Column("turn_type")
+    private String turnType = "message";
 
     @Column("content")
     private String content;
@@ -33,32 +30,7 @@ public class ConversationTurnEntity {
     @Column("created_at")
     private Instant createdAt;
 
-    public ConversationTurnEntity() {
-    }
-
-    public ConversationTurnEntity(String turnId, String tenantId, String sessionId, int turnNumber, String role, String content,
-            Instant createdAt) {
-        this.turnId = turnId;
-        this.tenantId = Objects.requireNonNull(tenantId, "tenantId cannot be null");
-        this.sessionId = sessionId;
-        this.turnNumber = turnNumber;
-        this.role = role;
-        this.content = content;
-        this.createdAt = createdAt;
-    }
-
-    public void prePersist() {
-        if (turnId == null || turnId.isBlank()) {
-            turnId = UUID.randomUUID().toString();
-        }
-        if (tenantId == null || tenantId.isBlank()) {
-            throw new IllegalStateException("tenantId cannot be null or blank");
-        }
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
-    }
-
+    // ── Getters & Setters ──
     public String getTurnId() {
         return turnId;
     }
@@ -80,18 +52,7 @@ public class ConversationTurnEntity {
     }
 
     public void setTenantId(String tenantId) {
-        if (tenantId == null || tenantId.isBlank()) {
-            throw new IllegalArgumentException("tenantId cannot be null or blank");
-        }
         this.tenantId = tenantId;
-    }
-
-    public int getTurnNumber() {
-        return turnNumber;
-    }
-
-    public void setTurnNumber(int turnNumber) {
-        this.turnNumber = turnNumber;
     }
 
     public String getRole() {
@@ -100,6 +61,14 @@ public class ConversationTurnEntity {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getTurnType() {
+        return turnType;
+    }
+
+    public void setTurnType(String turnType) {
+        this.turnType = turnType;
     }
 
     public String getContent() {

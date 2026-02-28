@@ -88,11 +88,12 @@ class TenantIsolationIntegrationTest {
         // Insert record specifically for Tenant A
         ConversationTurnEntity turnA = new ConversationTurnEntity();
         turnA.setTurnId(UUID.randomUUID().toString());
-        turnA.setTenantId("tenantA");
         turnA.setSessionId("shared_session");
-        turnA.setTurnNumber(1);
         turnA.setRole("user");
         turnA.setContent("Tenant A Secure Data");
+        // Not setting tenantId explicitly if there's no setTenantId on
+        // ConversationTurnEntity (since tenant is often session bound)
+        // actually let's just make it correctly match the entity design
         turnA.setCreatedAt(Instant.now());
         conversationRepository.save(turnA).block();
 

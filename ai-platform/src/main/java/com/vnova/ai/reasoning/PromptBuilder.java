@@ -30,6 +30,11 @@ public class PromptBuilder {
             sb.append(formatSessionContext(memory.sessionContext()));
         }
 
+        // Inject long-term user context
+        if (memory != null && memory.userMetadata() != null && !memory.userMetadata().isEmpty()) {
+            sb.append(formatUserContext(memory.userMetadata()));
+        }
+
         // Inject active context from execution results
         if (memory != null && memory.contextMetadata() != null && !memory.contextMetadata().isEmpty()) {
             sb.append(formatActiveContext(memory.contextMetadata()));
@@ -43,8 +48,13 @@ public class PromptBuilder {
         }
 
         sb.append("User: ").append(userMessage).append("\n");
+        sb.append("\nINSTRUCTIONS:\n");
         sb.append(
-                "\nRespond with a JSON object containing: message, actionType, actionPayload, suggestedFollowUps, confidence.\n");
+                "1. Respond with a JSON object containing: message, actionType, actionPayload, suggestedFollowUps, confidence, userContextUpdates.\n");
+        sb.append(
+                "2. If the user states a preference, dietary restriction, or fact about themselves (e.g., 'I am vegan', 'My favorite brand is Nike'), ");
+        sb.append(
+                "extract it and include it in the `userContextUpdates` map. Use simple key-value pairs (e.g., \"diet\": \"vegan\").\n");
         return sb.toString();
     }
 
@@ -87,6 +97,16 @@ public class PromptBuilder {
         StringBuilder sb = new StringBuilder();
         sb.append("Active context:\n");
         for (var entry : contextMetadata.entrySet()) {
+            sb.append("- ").append(entry.getKey()).append(": ").append(entry.getValue()).append("\n");
+        }
+        sb.append("\n");
+        return sb.toString();
+    }
+
+    private String formatUserContext(Map<String, Object> userMetadata) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Long-term user preferences & history:\n");
+        for (var entry : userMetadata.entrySet()) {
             sb.append("- ").append(entry.getKey()).append(": ").append(entry.getValue()).append("\n");
         }
         sb.append("\n");

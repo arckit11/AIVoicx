@@ -22,7 +22,7 @@ public class MemoryAssembler {
          * Assembles a snapshot without session entity data or persisted context.
          */
         public MemorySnapshot assemble(String sessionId, List<ConversationTurnEntity> turns) {
-                return assemble(sessionId, turns, null, Map.of());
+                return assemble(sessionId, turns, null, Map.of(), Map.of());
         }
 
         /**
@@ -30,7 +30,7 @@ public class MemoryAssembler {
          */
         public MemorySnapshot assemble(String sessionId, List<ConversationTurnEntity> turns,
                         SessionEntity sessionEntity) {
-                return assemble(sessionId, turns, sessionEntity, Map.of());
+                return assemble(sessionId, turns, sessionEntity, Map.of(), Map.of());
         }
 
         /**
@@ -40,10 +40,12 @@ public class MemoryAssembler {
          * the persisted context map.
          */
         public MemorySnapshot assemble(String sessionId, List<ConversationTurnEntity> turns,
-                        SessionEntity sessionEntity, Map<String, Object> persistedContext) {
+                        SessionEntity sessionEntity, Map<String, Object> persistedContext,
+                        Map<String, Object> userMetadata) {
                 List<MemorySnapshot.TurnSummary> summaries = turns.stream()
                                 .map(t -> new MemorySnapshot.TurnSummary(
                                                 t.getRole(),
+                                                t.getTurnType(),
                                                 t.getContent(),
                                                 t.getCreatedAt()))
                                 .toList();
@@ -51,8 +53,9 @@ public class MemoryAssembler {
                 SessionContext context = buildSessionContext(sessionId, turns, sessionEntity);
 
                 Map<String, Object> contextMetadata = persistedContext != null ? persistedContext : Map.of();
+                Map<String, Object> resultUserMetadata = userMetadata != null ? userMetadata : Map.of();
 
-                return new MemorySnapshot(sessionId, summaries, contextMetadata, null, context);
+                return new MemorySnapshot(sessionId, summaries, contextMetadata, resultUserMetadata, null, context);
         }
 
         private SessionContext buildSessionContext(String sessionId,

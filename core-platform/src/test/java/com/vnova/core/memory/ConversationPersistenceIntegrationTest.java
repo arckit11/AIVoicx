@@ -73,12 +73,7 @@ class ConversationPersistenceIntegrationTest {
 
         // 3. Verify in repository
         List<ConversationTurnEntity> turns = conversationRepository
-                .findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId)
-                .collectList()
-                .block();
-        if (turns == null) {
-            turns = List.of();
-        }
+                .findByTenantIdAndSessionIdOrderByCreatedAtAsc("t1", sessionId).collectList().block();
         assertEquals(4, turns.size(), "Should have 4 turns total");
 
         assertEquals("User 1", turns.get(0).getContent());

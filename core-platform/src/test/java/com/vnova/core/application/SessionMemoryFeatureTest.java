@@ -10,6 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import com.vnova.core.application.AiClient;
+import com.vnova.core.application.ExecutionClient;
+import com.vnova.core.validation.RequestValidator;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
@@ -28,8 +31,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Feature-level verification: validates the session memory lifecycle end-to-end.
  */
+import org.springframework.test.context.TestPropertySource;
+
 @SpringBootTest
 @ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:feature_test;DB_CLOSE_DELAY=-1")
 public class SessionMemoryFeatureTest {
 
     @Autowired
@@ -71,7 +77,8 @@ public class SessionMemoryFeatureTest {
         assertEquals("Alice", snapA.contextMetadata().get("owner"));
         assertEquals("Bob", snapB.contextMetadata().get("owner"));
 
-        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1"))).block();
+        withTenant(tenantId, memoryService.updateContext(sessionA, Map.of("mode", "enterprise", "newKey", "val1")))
+                .block();
         withTenant(tenantId, memoryService.updateContext(sessionB, Collections.singletonMap("mode", null))).block();
 
         snapA = withTenant(tenantId, memoryService.loadSnapshot(sessionA)).block();
@@ -110,8 +117,8 @@ public class SessionMemoryFeatureTest {
     }
 
     private <T> Mono<T> withTenant(String tenantId, Mono<T> publisher) {
-        UsernamePasswordAuthenticationToken auth =
-                new UsernamePasswordAuthenticationToken(tenantId, null, java.util.List.of());
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(tenantId, null,
+                java.util.List.of());
         return publisher.contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth));
     }
 }

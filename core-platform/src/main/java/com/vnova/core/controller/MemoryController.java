@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Controller for retrieving conversation memory snapshots.
@@ -35,6 +36,7 @@ public class MemoryController {
     @GetMapping("/{sessionId}")
     public Mono<MemorySnapshot> getMemorySnapshot(@PathVariable String sessionId) {
         log.info("Retrieving memory snapshot for session: {}", sessionId);
+
         return memoryService.loadSnapshot(sessionId);
     }
 }

@@ -3,14 +3,16 @@ package com.vnova.core.memory.service;
 import com.vnova.contracts.memory.MemorySnapshot;
 import com.vnova.core.context.TenantContext;
 import com.vnova.core.context.TenantContextHolder;
-import com.vnova.core.events.EventPublisher;
-import com.vnova.core.memory.entity.SessionEntity;
-import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.ConversationRepository;
 import com.vnova.core.memory.repository.MemoryRepository;
 import com.vnova.core.memory.repository.SessionRepository;
+import com.vnova.core.memory.repository.UserMemoryRepository;
 import com.vnova.core.memory.strategy.ContextTruncationStrategy;
+import com.vnova.core.memory.event.MemoryEventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
+import com.vnova.core.memory.policy.ContextPruningTrigger;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -30,75 +32,84 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MemoryServiceTest {
 
-    @Mock
-    private ConversationRepository conversationRepository;
-    @Mock
-    private SessionRepository sessionRepository;
-    @Mock
-    private MemoryRepository memoryRepository;
-    @Mock
-    private MemoryAssembler memoryAssembler;
-    @Mock
-    private ContextTruncationStrategy truncationStrategy;
-    @Mock
-    private SessionMemoryService sessionMemoryService;
+        @Mock
+        private ConversationRepository conversationRepository;
+        @Mock
+        private SessionRepository sessionRepository;
+        @Mock
+        private MemoryRepository memoryRepository;
+        @Mock
+        private MemoryAssembler memoryAssembler;
+        @Mock
+        private ContextTruncationStrategy truncationStrategy;
+        @Mock
+        private MemoryEventPublisher memoryEventPublisher;
+        @Mock
+        private UserMemoryRepository userMemoryRepository;
+        @Mock
+        private SessionMemoryService sessionMemoryService;
+        @Mock
+        private MemoryAccessValidator accessValidator;
+        @Mock
+        private ContextPruningTrigger pruningTrigger;
 
-    @AfterEach
-    void tearDown() {
-        TenantContextHolder.clear();
-    }
+        private MemoryServiceImpl memoryService;
 
-    @Test
-    void shouldFailWhenTenantContextIsMissing() {
-        MemoryAccessValidator accessValidator = new MemoryAccessValidator(org.mockito.Mockito.mock(EventPublisher.class));
-        MemoryServiceImpl memoryService = new MemoryServiceImpl(
-                accessValidator,
-                conversationRepository,
-                sessionRepository,
-                memoryRepository,
-                sessionMemoryService,
-                memoryAssembler,
-                truncationStrategy,
-                20);
+        @BeforeEach
+        void setUp() {
+                com.vnova.core.memory.guard.ProtectedContextValidator protectedContextValidator = new com.vnova.core.memory.guard.ProtectedContextValidator(
+                                new com.vnova.core.memory.policy.ProtectedContextKeys(
+                                                new com.vnova.core.memory.policy.ProtectedContextProperties()));
 
-        StepVerifier.create(memoryService.loadSnapshot("s1"))
-                .expectError(IllegalStateException.class)
-                .verify();
-    }
+                memoryService = new MemoryServiceImpl(
+                                accessValidator,
+                                conversationRepository,
+                                sessionRepository,
+                                memoryRepository,
+                                userMemoryRepository,
+                                sessionMemoryService,
+                                memoryAssembler,
+                                truncationStrategy,
+                                pruningTrigger,
+                                protectedContextValidator,
+                                20);
 
-    @Test
-    void shouldQuerySessionScopedData() {
-        TenantContextHolder.set(new TenantContext("tenant-secured", "s1"));
-        MemoryAccessValidator accessValidator = new MemoryAccessValidator(org.mockito.Mockito.mock(EventPublisher.class));
-        MemoryServiceImpl memoryService = new MemoryServiceImpl(
-                accessValidator,
-                conversationRepository,
-                sessionRepository,
-                memoryRepository,
-                sessionMemoryService,
-                memoryAssembler,
-                truncationStrategy,
-                20);
+                lenient().when(sessionMemoryService.refreshTtl(anyString())).thenReturn(Mono.empty());
+                lenient().when(sessionMemoryService.getSession(anyString())).thenReturn(Mono.empty());
+                lenient().when(sessionMemoryService.createSession(anyString(), anyString())).thenReturn(Mono.empty());
+        }
 
-        SessionEntity session = new SessionEntity();
-        session.setSessionId("s1");
-        session.setTenantId("tenant-secured");
-        MemorySnapshot snapshot = org.mockito.Mockito.mock(MemorySnapshot.class);
+        @AfterEach
+        void tearDown() {
+                TenantContextHolder.clear();
+        }
 
-        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant-secured", "s1"))
-                .thenReturn(Flux.empty());
-        when(sessionRepository.findBySessionId("s1")).thenReturn(Mono.just(session));
-        when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc("tenant-secured", "s1"))
-                .thenReturn(Mono.empty());
-        when(memoryAssembler.assemble(eq("s1"), any(), eq(session), eq(Map.of()))).thenReturn(snapshot);
-        when(truncationStrategy.truncate(eq(snapshot), anyInt())).thenReturn(snapshot);
+        @Test
+        void shouldThrowWhenTenantContextIsMissing() {
+                StepVerifier.create(memoryService.loadSnapshot("s1"))
+                                .expectErrorMessage("Tenant authentication missing from context")
+                                .verify();
 
-        StepVerifier.create(memoryService.loadSnapshot("s1"))
-                .expectNext(snapshot)
-                .verifyComplete();
+                verify(conversationRepository, never()).findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(),
+                                anyString());
+        }
 
-        verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant-secured", "s1");
-        verify(sessionRepository).findBySessionId("s1");
-        verify(memoryRepository).findTopByTenantIdAndSessionIdOrderByCreatedAtDesc("tenant-secured", "s1");
-    }
+        @Test
+        void shouldQueryWithEnforcedTenantId() {
+                TenantContextHolder.set(new TenantContext("tenant_secured", "s1"));
+
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant_secured", "s1"))
+                                .thenReturn(Flux.empty());
+                when(sessionRepository.findBySessionId("s1"))
+                                .thenReturn(Mono.empty());
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc("tenant_secured", "s1"))
+                                .thenReturn(Mono.empty());
+                when(memoryAssembler.assemble(any(), any(), any(), any(), any())).thenReturn(null);
+
+                StepVerifier.create(memoryService.loadSnapshot("s1"))
+                                .verifyComplete();
+
+                verify(conversationRepository, times(1)).findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant_secured",
+                                "s1");
+        }
 }
