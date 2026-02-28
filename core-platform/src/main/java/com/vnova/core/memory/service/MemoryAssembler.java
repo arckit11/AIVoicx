@@ -48,7 +48,7 @@ public class MemoryAssembler {
                                                 t.getTurnType(),
                                                 t.getContent(),
                                                 t.getCreatedAt()))
-                                .toList();
+                                .collect(java.util.stream.Collectors.toList());
 
                 SessionContext context = buildSessionContext(sessionId, turns, sessionEntity);
 

@@ -4,8 +4,7 @@ import com.vnova.core.context.TenantContext;
 import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.events.EventPublisher;
 import com.vnova.core.events.TenantAccessViolationEvent;
-import com.vnova.core.exception.MissingTenantContextException;
-import com.vnova.core.exception.TenantAccessViolationException;
+import com.vnova.core.exception.TenantAccessDeniedException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,270 +25,237 @@ import static org.mockito.Mockito.verify;
  * - Denies access when tenant IDs don't match
  * - Throws appropriate exceptions for missing context
  * - Validates both generic and session-specific access checks
+ * - Publishes security events on violations
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MemoryAccessValidator Tests")
 class MemoryAccessValidatorTest {
 
-    @Mock
-    private EventPublisher eventPublisher;
+        @Mock
+        private EventPublisher eventPublisher;
 
-    private MemoryAccessValidator validator;
+        private MemoryAccessValidator validator;
 
-    @BeforeEach
-    void setUp() {
-        validator = new MemoryAccessValidator(eventPublisher);
-        TenantContextHolder.clear();
-    }
-
-    @AfterEach
-    void tearDown() {
-        TenantContextHolder.clear();
-    }
-
-    // ========== Positive Scenarios: Success Cases ==========
-
-    @Test
-    @DisplayName("Should allow access when tenant IDs match")
-    void testValidateTenantAccess_MatchingTenantIds() {
-        // Arrange
-        String tenantId = "tenant-123";
-        TenantContextHolder.set(new TenantContext(tenantId, "session-456"));
-
-        // Act & Assert - should not throw exception
-        assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId));
-    }
-
-    @Test
-    @DisplayName("Should allow session access when tenant IDs match")
-    void testValidateTenantAccessForSession_MatchingTenantIds() {
-        // Arrange
-        String tenantId = "tenant-123";
-        String sessionId = "session-456";
-        TenantContextHolder.set(new TenantContext(tenantId, sessionId));
-
-        // Act & Assert - should not throw exception
-        assertDoesNotThrow(() -> validator.validateTenantAccessForSession(sessionId, tenantId));
-    }
-
-    @Test
-    @DisplayName("Should allow access with various tenant ID formats")
-    void testValidateTenantAccess_VariousTenantFormats() {
-        String[] tenantIds = { "tenant-123", "TENANT-ABC", "t_123_xyz", "999" };
-
-        for (String tenantId : tenantIds) {
-            // Arrange
-            TenantContextHolder.clear();
-            TenantContextHolder.set(new TenantContext(tenantId, "session-test"));
-
-            // Act & Assert
-            assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId),
-                    "Should allow access for tenant: " + tenantId);
+        @BeforeEach
+        void setUp() {
+                validator = new MemoryAccessValidator(eventPublisher);
         }
-    }
 
-    // ========== Negative Scenarios: Access Denial ==========
+        @AfterEach
+        void tearDown() {
+        }
 
-    @Test
-    @DisplayName("Should deny access when tenant IDs don't match")
-    void testValidateTenantAccess_MismatchedTenantIds() {
-        // Arrange
-        String currentTenantId = "tenant-123";
-        String entityTenantId = "tenant-999";
-        TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
+        // ========== Positive Scenarios: Success Cases ==========
 
-        // Act & Assert
-        TenantAccessViolationException exception = assertThrows(
-                TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess(entityTenantId));
+        @Test
+        @DisplayName("Should allow access when tenant IDs match")
+        void testValidateTenantAccess_MatchingTenantIds() {
+                // Arrange
+                String tenantId = "tenant-123";
 
-        assertEquals(currentTenantId, exception.getRequestTenantId());
-        assertEquals(entityTenantId, exception.getResourceTenantId());
-    }
+                // Act & Assert - should not throw exception
+                assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId, tenantId));
+        }
 
-    @Test
-    @DisplayName("Should deny session access when tenant IDs don't match")
-    void testValidateTenantAccessForSession_MismatchedTenantIds() {
-        // Arrange
-        String currentTenantId = "tenant-alice";
-        String entityTenantId = "tenant-bob";
-        String sessionId = "session-xyz";
-        TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+        @Test
+        @DisplayName("Should allow session access when tenant IDs match")
+        void testValidateTenantAccessForSession_MatchingTenantIds() {
+                // Arrange
+                String tenantId = "tenant-123";
+                String sessionId = "session-456";
 
-        // Act & Assert
-        TenantAccessViolationException exception = assertThrows(
-                TenantAccessViolationException.class,
-                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId));
+                // Act & Assert - should not throw exception
+                assertDoesNotThrow(() -> validator.validateTenantAccessForSession(sessionId, tenantId, tenantId));
+        }
 
-        assertEquals(currentTenantId, exception.getRequestTenantId());
-        assertEquals(entityTenantId, exception.getResourceTenantId());
-        assertEquals(sessionId, exception.getSessionId());
-    }
+        @Test
+        @DisplayName("Should allow access with various tenant ID formats")
+        void testValidateTenantAccess_VariousTenantFormats() {
+                String[] tenantIds = { "tenant-123", "TENANT-ABC", "t_123_xyz", "999" };
 
-    @Test
-    @DisplayName("Should emit security event when session tenant validation fails")
-    void testValidateTenantAccessForSession_EmitsSecurityEvent() {
-        String currentTenantId = "tenant-alice";
-        String entityTenantId = "tenant-bob";
-        String sessionId = "session-xyz";
-        TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                for (String tenantId : tenantIds) {
+                        // Act & Assert
+                        assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId, tenantId),
+                                        "Should allow access for tenant: " + tenantId);
+                }
+        }
 
-        assertThrows(TenantAccessDeniedException.class,
-                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId));
+        // ========== Negative Scenarios: Access Denial ==========
 
-        verify(eventPublisher).publish(argThat(event -> {
-            if (event instanceof TenantAccessViolationEvent tv) {
-                return sessionId.equals(tv.getEntityId())
-                        && currentTenantId.equals(tv.getRequestedTenantId())
-                        && entityTenantId.equals(tv.getActualTenantId())
-                        && currentTenantId.equals(tv.getTenantId());
-            }
-            return false;
-        }));
-    }
+        @Test
+        @DisplayName("Should deny access when tenant IDs don't match")
+        void testValidateTenantAccess_MismatchedTenantIds() {
+                // Arrange
+                String currentTenantId = "tenant-123";
+                String entityTenantId = "tenant-999";
 
-    @Test
-    @DisplayName("Should deny access when entity tenant ID is null")
-    void testValidateTenantAccess_NullEntityTenantId() {
-        // Arrange
-        String currentTenantId = "tenant-123";
-        TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
+                // Act & Assert
+                TenantAccessDeniedException exception = assertThrows(
+                                TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess(entityTenantId, currentTenantId));
 
-        // Act & Assert
-        assertThrows(TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess(null));
-    }
+                assertEquals(currentTenantId, exception.getRequestTenantId());
+                assertEquals(entityTenantId, exception.getSessionTenantId());
+        }
 
-    @Test
-    @DisplayName("Should deny access when entity tenant ID is empty string")
-    void testValidateTenantAccess_EmptyEntityTenantId() {
-        // Arrange
-        String currentTenantId = "tenant-123";
-        TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
+        @Test
+        @DisplayName("Should deny session access when tenant IDs don't match")
+        void testValidateTenantAccessForSession_MismatchedTenantIds() {
+                // Arrange
+                String currentTenantId = "tenant-alice";
+                String entityTenantId = "tenant-bob";
+                String sessionId = "session-xyz";
 
-        // Act & Assert
-        assertThrows(TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess(""));
-    }
+                // Act & Assert
+                TenantAccessDeniedException exception = assertThrows(
+                                TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId,
+                                                currentTenantId));
 
-    @Test
-    @DisplayName("Should deny access with case-sensitive comparison")
-    void testValidateTenantAccess_CaseSensitiveComparison() {
-        // Arrange
-        String currentTenantId = "tenant-ABC";
-        String lowerCaseId = "tenant-abc";
-        TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
+                assertEquals(currentTenantId, exception.getRequestTenantId());
+                assertEquals(entityTenantId, exception.getSessionTenantId());
+                assertEquals(sessionId, exception.getSessionId());
+        }
 
-        // Act & Assert
-        assertThrows(TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess(lowerCaseId),
-                "Tenant ID comparison should be case-sensitive");
-    }
+        @Test
+        @DisplayName("Should emit security event when session tenant validation fails")
+        void testValidateTenantAccessForSession_EmitsSecurityEvent() {
+                String currentTenantId = "tenant-alice";
+                String entityTenantId = "tenant-bob";
+                String sessionId = "session-xyz";
 
-    // ========== Negative Scenarios: Missing Context ==========
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId,
+                                                currentTenantId));
 
-    @Test
-    @DisplayName("Should throw MissingTenantContextException when context is not set")
-    void testValidateTenantAccess_MissingContext() {
-        // Arrange
-        TenantContextHolder.clear();
+                verify(eventPublisher).publish(argThat(event -> {
+                        if (event instanceof TenantAccessViolationEvent tv) {
+                                return sessionId.equals(tv.getEntityId())
+                                                && currentTenantId.equals(tv.getRequestedTenantId())
+                                                && entityTenantId.equals(tv.getActualTenantId())
+                                                && currentTenantId.equals(tv.getTenantId());
+                        }
+                        return false;
+                }));
+        }
 
-        // Act & Assert
-        assertThrows(MissingTenantContextException.class,
-                () -> validator.validateTenantAccess("tenant-123"));
-    }
+        @Test
+        @DisplayName("Should deny access when entity tenant ID is null")
+        void testValidateTenantAccess_NullEntityTenantId() {
+                // Arrange
+                String currentTenantId = "tenant-123";
 
-    @Test
-    @DisplayName("Should throw MissingTenantContextException for session access when context is not set")
-    void testValidateTenantAccessForSession_MissingContext() {
-        // Arrange
-        TenantContextHolder.clear();
+                // Act & Assert
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess(null, currentTenantId));
+        }
 
-        // Act & Assert
-        assertThrows(MissingTenantContextException.class,
-                () -> validator.validateTenantAccessForSession("session-456", "tenant-123"));
-    }
+        @Test
+        @DisplayName("Should deny access when entity tenant ID is empty string")
+        void testValidateTenantAccess_EmptyEntityTenantId() {
+                // Arrange
+                String currentTenantId = "tenant-123";
 
-    // ========== Edge Cases ==========
+                // Act & Assert
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess("", currentTenantId));
+        }
 
-    @Test
-    @DisplayName("Should handle whitespace in tenant IDs correctly")
-    void testValidateTenantAccess_WhespaceInTenantId() {
-        // Arrange
-        String tenantId = "  tenant-123  ";
-        TenantContextHolder.set(new TenantContext(tenantId, "session-456"));
+        @Test
+        @DisplayName("Should deny access with case-sensitive comparison")
+        void testValidateTenantAccess_CaseSensitiveComparison() {
+                // Arrange
+                String currentTenantId = "tenant-ABC";
+                String lowerCaseId = "tenant-abc";
 
-        // Act & Assert - exact match including whitespace should succeed
-        assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId));
+                // Act & Assert
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess(lowerCaseId, currentTenantId),
+                                "Tenant ID comparison should be case-sensitive");
+        }
 
-        // Different whitespace should fail
-        assertThrows(TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess("tenant-123"));
-    }
+        @Test
+        @DisplayName("Should throw IllegalArgumentException when authenticated tenant is not provided")
+        void testValidateTenantAccess_MissingAuthenticatedTenant() {
+                // Act & Assert
+                assertThrows(IllegalArgumentException.class,
+                                () -> validator.validateTenantAccess("tenant-123", null));
+                assertThrows(IllegalArgumentException.class,
+                                () -> validator.validateTenantAccessForSession("session-456", "tenant-123", ""));
+        }
 
-    @Test
-    @DisplayName("Should reject access with multiple consecutive failed attempts")
-    void testValidateTenantAccess_MultipleFailedAttempts() {
-        // Arrange
-        String currentTenantId = "tenant-123";
-        String wrongTenantId1 = "tenant-999";
-        String wrongTenantId2 = "tenant-888";
-        TenantContextHolder.set(new TenantContext(currentTenantId, "session-456"));
+        // ========== Edge Cases ==========
 
-        // Act & Assert - all attempts should be rejected
-        assertThrows(TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess(wrongTenantId1));
-        assertThrows(TenantAccessViolationException.class,
-                () -> validator.validateTenantAccess(wrongTenantId2));
+        @Test
+        @DisplayName("Should handle whitespace in tenant IDs correctly")
+        void testValidateTenantAccess_WhespaceInTenantId() {
+                // Arrange
+                String tenantId = "  tenant-123  ";
 
-        // Correct tenant should still be allowed
-        assertDoesNotThrow(() -> validator.validateTenantAccess(currentTenantId));
-    }
+                // Act & Assert - exact match including whitespace should succeed
+                assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId, tenantId));
 
-    @Test
-    @DisplayName("Should be stateless across multiple invocations")
-    void testValidateTenantAccess_Stateless() {
-        // Arrange
-        String tenantId1 = "tenant-1";
-        String tenantId2 = "tenant-2";
+                // Different whitespace should fail
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess("tenant-123", tenantId));
+        }
 
-        // Act & Assert - First validation
-        TenantContextHolder.set(new TenantContext(tenantId1, "session-1"));
-        assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId1));
+        @Test
+        @DisplayName("Should reject access with multiple consecutive failed attempts")
+        void testValidateTenantAccess_MultipleFailedAttempts() {
+                // Arrange
+                String currentTenantId = "tenant-123";
+                String wrongTenantId1 = "tenant-999";
+                String wrongTenantId2 = "tenant-888";
 
-        // Switch context and validate again
-        TenantContextHolder.clear();
-        TenantContextHolder.set(new TenantContext(tenantId2, "session-2"));
-        assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId2));
+                // Act & Assert - all attempts should be rejected
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess(wrongTenantId1, currentTenantId));
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess(wrongTenantId2, currentTenantId));
 
-        // Back to first tenant
-        TenantContextHolder.clear();
-        TenantContextHolder.set(new TenantContext(tenantId1, "session-1"));
-        assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId1));
+                // Correct tenant should still be allowed
+                assertDoesNotThrow(() -> validator.validateTenantAccess(currentTenantId, currentTenantId));
+        }
 
-        // Validator should work correctly without any state issues
-    }
+        @Test
+        @DisplayName("Should be stateless across multiple invocations")
+        void testValidateTenantAccess_Stateless() {
+                // Arrange
+                String tenantId1 = "tenant-1";
+                String tenantId2 = "tenant-2";
 
-    @Test
-    @DisplayName("Should provide correct tenant IDs in exception details")
-    void testValidateTenantAccess_ExceptionContainsCorrectDetails() {
-        // Arrange
-        String currentTenantId = "current-tenant";
-        String entityTenantId = "entity-tenant";
-        String sessionId = "session-123";
-        TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                // Act & Assert - First validation
+                assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId1, tenantId1));
 
-        // Act
-        TenantAccessViolationException exception = assertThrows(
-                TenantAccessViolationException.class,
-                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId));
+                // Switch context and validate again
+                assertDoesNotThrow(() -> validator.validateTenantAccess(tenantId2, tenantId2));
 
-        // Assert
-        assertEquals(currentTenantId, exception.getRequestTenantId(),
-                "Exception should contain current tenant ID");
-        assertEquals(entityTenantId, exception.getResourceTenantId(),
-                "Exception should contain entity tenant ID");
-        assertEquals(sessionId, exception.getSessionId(),
-                "Exception should contain session ID");
-    }
+                // Contrast
+                assertThrows(TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccess(tenantId1, tenantId2));
+        }
+
+        @Test
+        @DisplayName("Should provide correct tenant IDs in exception details")
+        void testValidateTenantAccess_ExceptionContainsCorrectDetails() {
+                // Arrange
+                String currentTenantId = "current-tenant";
+                String entityTenantId = "entity-tenant";
+                String sessionId = "session-123";
+
+                // Act
+                TenantAccessDeniedException exception = assertThrows(
+                                TenantAccessDeniedException.class,
+                                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId,
+                                                currentTenantId));
+
+                // Assert
+                assertEquals(currentTenantId, exception.getRequestTenantId(),
+                                "Exception should contain current tenant ID");
+                assertEquals(entityTenantId, exception.getSessionTenantId(),
+                                "Exception should contain entity tenant ID");
+                assertEquals(sessionId, exception.getSessionId(),
+                                "Exception should contain session ID");
+        }
 }

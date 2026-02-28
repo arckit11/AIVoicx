@@ -1,5 +1,7 @@
 package com.vnova.core.events;
 
+import com.vnova.core.memory.event.MemoryOperationEvent;
+import com.vnova.core.memory.event.MemoryOperationOutcome;
 import com.vnova.observability.event.BaseEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +32,26 @@ public class LoggingEventPublisher implements EventPublisher {
                     se.getEventType(), se.getEventId(), se.getSource(),
                     se.getTimestamp(), se.getSessionId(), se.getTenantId(),
                     se.getCorrelationId());
+        } else if (event instanceof MemoryOperationEvent me) {
+            if (me.getOutcome() == MemoryOperationOutcome.FAILURE) {
+                log.warn("[MEMORY] {{\"eventType\":\"{}\", \"eventId\":\"{}\", \"source\":\"{}\", "
+                        + "\"timestamp\":\"{}\", \"operation\":\"{}\", \"outcome\":\"{}\", "
+                        + "\"tenantId\":\"{}\", \"sessionId\":\"{}\", \"correlationId\":\"{}\", "
+                        + "\"contextEntries\":{}, \"errorType\":\"{}\", \"errorMessage\":\"{}\"}}",
+                        me.getEventType(), me.getEventId(), me.getSource(),
+                        me.getTimestamp(), me.getOperation(), me.getOutcome(),
+                        me.getTenantId(), me.getSessionId(), me.getCorrelationId(),
+                        me.getContextEntries(), me.getErrorType(), me.getErrorMessage());
+            } else {
+                log.info("[MEMORY] {{\"eventType\":\"{}\", \"eventId\":\"{}\", \"source\":\"{}\", "
+                        + "\"timestamp\":\"{}\", \"operation\":\"{}\", \"outcome\":\"{}\", "
+                        + "\"tenantId\":\"{}\", \"sessionId\":\"{}\", \"correlationId\":\"{}\", "
+                        + "\"contextEntries\":{}}}",
+                        me.getEventType(), me.getEventId(), me.getSource(),
+                        me.getTimestamp(), me.getOperation(), me.getOutcome(),
+                        me.getTenantId(), me.getSessionId(), me.getCorrelationId(),
+                        me.getContextEntries());
+            }
         } else if (event instanceof TenantAccessViolationEvent tv) {
             log.warn("[AUDIT] {{\"eventType\":\"{}\", \"eventId\":\"{}\", \"source\":\"{}\", "
                     + "\"timestamp\":\"{}\", \"entityId\":\"{}\", \"requestedTenantId\":\"{}\", "
