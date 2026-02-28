@@ -1,0 +1,48 @@
+﻿groups:
+  - name: memory-observability
+    interval: 30s
+    rules:
+      - alert: MemoryOperationFailureRateHigh
+        expr: |
+          (
+            sum(rate(vnova_memory_operations_total{outcome="failure"}[10m]))
+            /
+            sum(rate(vnova_memory_operations_total[10m]))
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+          service: core-platform
+        annotations:
+          summary: "Memory operation failure ratio is above 5%"
+          description: "Failure ratio for memory operations has been >5% for 10m. Check structured MEMORY events and downstream dependencies."
+
+      - alert: MemoryEventPublishFailuresDetected
+        expr: increase(vnova_memory_event_publish_failures_total[10m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: core-platform
+        annotations:
+          summary: "Memory event publishing failures detected"
+          description: "At least one memory event publish failure occurred in the last 10 minutes."
+
+      - alert: MemoryContextEntriesTooHigh
+        expr: vnova_memory_context_entries_current > 500
+        for: 15m
+        labels:
+          severity: warning
+          service: core-platform
+        annotations:
+          summary: "Memory context size is high"
+          description: "Latest observed memory context entry count is above threshold (500)."
+
+      - alert: ActiveSessionsSpike
+        expr: delta(vnova_sessions_active_current[15m]) > 200
+        for: 10m
+        labels:
+          severity: info
+          service: core-platform
+        annotations:
+          summary: "Active sessions increased rapidly"
+          description: "Active session count increased by more than 200 in the last 15 minutes."
