@@ -21,7 +21,7 @@ chmod +x ./scripts/verify-bootstrap.sh
 
 | Step | Command | Expected Output | Failure Reason | Action |
 | :--- | :--- | :--- | :--- | :--- |
-| **Java** | `java -version` | `openjdk version "21"` or higher | JDK not in PATH or wrong version | Install OpenJDK 21+ and update PATH |
+| **Java** | `java -version` | `openjdk version "25"` or higher | JDK not in PATH or wrong version | Install OpenJDK 25+ and update PATH |
 | **Git** | `git status` | `On branch ...` | Not a git repository | Run `git init` or clone the project |
 | **Port** | `netstat -ano | findstr :8080` | (Empty if port is free) | Port 8080 already in use | Stop other services or change `server.port` |
 

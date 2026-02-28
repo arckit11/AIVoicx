@@ -3,6 +3,7 @@ package com.vnova.core.memory.policy;
 import com.vnova.contracts.memory.MemorySnapshot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -11,8 +12,12 @@ import java.util.Map;
 /**
  * Service responsible for evaluating the context token size
  * against the configured policy and invoking the pruning sequence if necessary.
+ * <p>
+ * This bean is only registered when {@code memory.pruning.enabled=true}
+ * (default).
  */
 @Service
+@ConditionalOnProperty(name = "memory.pruning.enabled", havingValue = "true", matchIfMissing = true)
 public class ContextPruningTrigger {
 
     private static final Logger log = LoggerFactory.getLogger(ContextPruningTrigger.class);

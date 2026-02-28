@@ -30,3 +30,9 @@ logging:
     format:
       console: ecs
       file: ecs
+
+memory:
+  pruning:
+    enabled: true
+    max-tokens: 4000
+    trigger-percentage: 80

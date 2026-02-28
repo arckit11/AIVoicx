@@ -18,11 +18,8 @@ Write-Info "Checking Java version..."
 $javaVersion = java -version 2>&1 | Out-String
 if ($javaVersion -match 'version "25') {
     Write-Success "Java 25 detected."
-} elseif ($javaVersion -match 'version "21') {
-    Write-Host "[WARN] Java 21 detected. Project standard is 21+, but 25 is recommended for this audit." -ForegroundColor Yellow
-    Write-Success "Java 21 detected."
 } else {
-    Write-Error "Java 25 or 21 not found. Output: $javaVersion"
+    Write-Error "Java 25 not found. Output: $javaVersion"
 }
 
 # 2. Verify Maven
