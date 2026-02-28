@@ -1,8 +1,9 @@
 package com.vnova.core.bootstrap.properties;
 
-import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * Fail-fast configuration for outbound REST clients.
@@ -28,6 +29,9 @@ public class RestClientProperties {
     }
 
     public void setBaseUrl(String baseUrl) {
+        if (baseUrl == null || !baseUrl.trim().toLowerCase().startsWith("https://")) {
+            throw new IllegalArgumentException("AI Platform base URL must use HTTPS (vnova.rest.base-url)");
+        }
         this.baseUrl = baseUrl;
     }
 
@@ -36,6 +40,9 @@ public class RestClientProperties {
     }
 
     public void setExecutionLayerUrl(String executionLayerUrl) {
+        if (executionLayerUrl == null || !executionLayerUrl.trim().toLowerCase().startsWith("https://")) {
+            throw new IllegalArgumentException("Execution Layer base URL must use HTTPS (vnova.rest.execution-layer-url)");
+        }
         this.executionLayerUrl = executionLayerUrl;
     }
 }

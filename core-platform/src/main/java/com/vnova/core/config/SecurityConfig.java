@@ -24,7 +24,10 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
         return http
-                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                // ✅ ADD SECURITY HEADERS
+                .headers(headers -> headers
+                        .contentSecurityPolicy("script-src 'self'")
+                )
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/api/v1/health/**", "/api/v1/readiness/**", "/api/system/version",
                                 "/api/system/status")
