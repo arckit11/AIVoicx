@@ -24,17 +24,10 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
         return http
-                // ✅ ENFORCE HTTPS - Redirect HTTP to HTTPS
-                .requiresChannel(channel ->
-                        channel.anyExchange().requiresSecure())
-                .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 // ✅ ADD SECURITY HEADERS
                 .headers(headers -> headers
                         .contentSecurityPolicy("script-src 'self'")
-                        .and()
-                        .xssProtection()
-                        .and()
-                        .frameOptions().deny())
+                )
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/api/v1/health/**", "/api/v1/readiness/**", "/api/system/version",
                                 "/api/system/status")

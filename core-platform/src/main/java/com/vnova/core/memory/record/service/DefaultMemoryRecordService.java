@@ -1,5 +1,20 @@
 package com.vnova.core.memory.record.service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.MapperFeature;
@@ -24,25 +39,12 @@ import com.vnova.core.memory.record.repository.MemoryRecordRepository;
 import com.vnova.core.memory.record.repository.StoredMemoryRecord;
 import com.vnova.core.memory.record.security.MemoryAuthorizationService;
 import com.vnova.core.memory.record.validation.MemoryRecordRequestValidator;
+
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.time.Instant;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Default implementation for deterministic memory-record operations.
@@ -94,12 +96,12 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
     public Mono<MemoryRecordResponse> create(CreateMemoryRecordRequest request) {
         MemoryNamespace namespace = resolveNamespace(
                 request.namespace(), request.service(), request.agent(), request.session(), request.user());
-        namespace = requireTenantScopedNamespace(namespace);
-        validator.validateCreate(request, namespace);
+        final MemoryNamespace tenantNamespace = requireTenantScopedNamespace(namespace);
+        validator.validateCreate(request, tenantNamespace);
 
-        return authorizationService.assertWriteAccess(namespace)
+        return authorizationService.assertWriteAccess(tenantNamespace)
                 .flatMap(actor -> observe("memory.create",
-                        doCreate(namespace, request, actor)))
+                        doCreate(tenantNamespace, request, actor)))
                 .map(MemoryRecordResponse::from);
     }
 

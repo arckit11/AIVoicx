@@ -1,16 +1,17 @@
 package com.vnova.core.config;
 
+import java.time.Duration;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.client.reactive.ReactorNettyHttpClient;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.reactive.function.client.WebClient;
+
 import reactor.netty.http.client.HttpClient;
 import reactor.netty.resources.ConnectionProvider;
 import reactor.util.retry.Retry;
-
-import java.time.Duration;
 
 /**
  * ✅ OUTBOUND CLIENT HARDENING
@@ -37,20 +38,21 @@ public class ClientHardeningConfig {
 
         // ✅ Enforce HTTPS only, add timeouts and retry
         HttpClient httpClient = HttpClient.create(provider)
-                // Enforce HTTPS only
-                .protocol(io.netty.handler.codec.http.HttpVersion.HTTP_2_0)
-                .secure(spec -> spec
-                        .sslContext(io.netty.handler.ssl.SslContextBuilder.forClient()
+                .secure(spec -> {
+                    try {
+                        spec.sslContext(io.netty.handler.ssl.SslContextBuilder.forClient()
                             .protocols("TLSv1.2", "TLSv1.3")
-                            .build()))
-                // ✅ Connect timeout
+                            .build());
+                    } catch (javax.net.ssl.SSLException e) {
+                        throw new RuntimeException("Failed to build SSL context for outbound client", e);
+                    }
+                })
                 .responseTimeout(Duration.ofSeconds(properties.getReadTimeoutSeconds()))
-                // ✅ Connection timeout
                 .option(io.netty.channel.ChannelOption.CONNECT_TIMEOUT_MILLIS,
                         (int) Duration.ofSeconds(properties.getConnectTimeoutSeconds()).toMillis());
 
         return WebClient.builder()
-                .clientConnector(new ReactorNettyHttpClient(httpClient))
+                .clientConnector(new ReactorClientHttpConnector(httpClient))
                 // ✅ Add retry with exponential backoff
                 .filter((request, next) ->
                         next.exchange(request)
