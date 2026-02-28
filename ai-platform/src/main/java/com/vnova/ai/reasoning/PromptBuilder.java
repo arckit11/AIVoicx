@@ -52,9 +52,11 @@ public class PromptBuilder {
         sb.append(
                 "1. Respond with a JSON object containing: message, actionType, actionPayload, suggestedFollowUps, confidence, userContextUpdates.\n");
         sb.append(
-                "2. If the user states a preference, dietary restriction, or fact about themselves (e.g., 'I am vegan', 'My favorite brand is Nike'), ");
+                "2. ALWAYS extract user preferences, dietary restrictions, favorite brands, or personal facts (e.g., 'I am vegan', 'I prefer Nike', 'My size is Large').\n");
         sb.append(
-                "extract it and include it in the `userContextUpdates` map. Use simple key-value pairs (e.g., \"diet\": \"vegan\").\n");
+                "3. Include these in the `userContextUpdates` map using clean, descriptive keys (e.g., {\"diet\": \"vegan\", \"preferred_brand\": \"Nike\", \"size\": \"Large\"}).\n");
+        sb.append(
+                "4. These updates are PERSISTED across sessions. If the user changes a preference, update it in the map.\n");
         return sb.toString();
     }
 
