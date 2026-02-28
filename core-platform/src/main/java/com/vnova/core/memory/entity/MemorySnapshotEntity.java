@@ -19,6 +19,7 @@ public class MemorySnapshotEntity {
     private String sessionId;
 
     @Column("context_json")
+    @javax.persistence.Convert(converter = com.vnova.core.security.EncryptedStringConverter.class)
     private String contextJson;
 
     @Column("created_at")

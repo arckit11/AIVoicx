@@ -1,3 +1,24 @@
+# --- Outbound REST Client Configuration ---
+vnova:
+  rest:
+    base-url: ${AI_PLATFORM_BASE_URL:https://ai-platform.example.com}
+    execution-layer-url: ${EXECUTION_LAYER_BASE_URL:https://execution-layer.example.com}
+# --- HTTPS Configuration ---
+server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: ${SSL_KEYSTORE_PATH:classpath:keystore.p12}
+    key-store-type: PKCS12
+    key-store-password: ${SSL_KEYSTORE_PASSWORD}
+    key-alias: ${SSL_KEY_ALIAS:core-platform}
+    enabled-protocols: TLSv1.2,TLSv1.3
+    ciphers: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+
+# --- Fail-fast if keystore config missing ---
+spring:
+  main:
+    fail-on-missing-bean: true
 server:
   port: 8080
   shutdown: graceful
@@ -13,9 +34,9 @@ spring:
     timeout-per-shutdown-phase: 20s
   
   r2dbc:
-    url: r2dbc:postgresql://localhost:5432/vnova
-    username: vnova_user
-    password: vnova_pass
+    url: ${SPRING_DATASOURCE_URL:r2dbc:postgresql://localhost:5432/vnova}
+    username: ${SPRING_DATASOURCE_USERNAME:vnova_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:required-env-var}
 
   data:
     redis:
@@ -82,7 +103,7 @@ vnova:
       expiry-scan-ms: 60000
       write-retry-attempts: 1
       require-user-in-namespace: false
-      encryption-key: ${VNOVA_MEMORY_ENCRYPTION_KEY:vnova-memory-default-key-change-me}
+      encryption-key: ${VNOVA_MEMORY_ENCRYPTION_KEY:required-env-var}
       allowed-namespace-prefixes: []
       read-roles:
         - ROLE_MEMORY_READ

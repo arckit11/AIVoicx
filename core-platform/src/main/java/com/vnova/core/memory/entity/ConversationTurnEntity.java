@@ -25,6 +25,7 @@ public class ConversationTurnEntity {
     private String turnType = "message";
 
     @Column("content")
+    @javax.persistence.Convert(converter = com.vnova.core.security.EncryptedStringConverter.class)
     private String content;
 
     @Column("created_at")
