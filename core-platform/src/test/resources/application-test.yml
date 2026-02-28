@@ -2,6 +2,10 @@ memory:
   session:
     ttl-minutes: 15
     cleanup-rate-minutes: 5
+  pruning:
+    enabled: true
+    max-tokens: 100
+    trigger-percentage: 80
 
 spring:
   data:

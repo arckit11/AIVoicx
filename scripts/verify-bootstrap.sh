@@ -23,11 +23,8 @@ info "Checking Java version..."
 JAVA_VER=$(java -version 2>&1 | head -n 1)
 if [[ "$JAVA_VER" == *"version \"25"* ]]; then
     success "Java 25 detected."
-elif [[ "$JAVA_VER" == *"version \"21"* ]]; then
-    warn "Java 21 detected. Project standard is 21+, but 25 is recommended for this audit."
-    success "Java 21 detected."
 else
-    error "Java 25 or 21 not found. Output: $JAVA_VER"
+    error "Java 25 not found. Output: $JAVA_VER"
 fi
 
 # 2. Verify Maven

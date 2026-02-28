@@ -1,5 +1,6 @@
 package com.vnova.core.memory.policy;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
@@ -8,13 +9,17 @@ import org.springframework.stereotype.Component;
  * <p>
  * Ensures the system operates within a safe token margin to avoid
  * exceeding the LLM's maximum context window.
+ * <p>
+ * This bean is only registered when {@code memory.pruning.enabled=true}
+ * (default).
  */
 @Component
+@ConditionalOnProperty(name = "memory.pruning.enabled", havingValue = "true", matchIfMissing = true)
 public class ContextSizePolicy {
 
-    private final ContextSizePolicyProperties properties;
+    private final PruningProperties properties;
 
-    public ContextSizePolicy(ContextSizePolicyProperties properties) {
+    public ContextSizePolicy(PruningProperties properties) {
         this.properties = properties;
     }
 
@@ -22,7 +27,7 @@ public class ContextSizePolicy {
      * @return the maximum number of tokens allowed per session context.
      */
     public int getMaxTokensPerSession() {
-        return properties.getMaxTokensPerSession();
+        return properties.getMaxTokens();
     }
 
     /**
@@ -32,7 +37,7 @@ public class ContextSizePolicy {
      * @return token count threshold representing the safe boundary.
      */
     public int getSafeMarginTokenThreshold() {
-        return (int) (properties.getMaxTokensPerSession() * (properties.getSafeMarginPercentage() / 100.0));
+        return (int) (properties.getMaxTokens() * (properties.getTriggerPercentage() / 100.0));
     }
 
     /**

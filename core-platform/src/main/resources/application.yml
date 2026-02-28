@@ -1,4 +1,3 @@
-# --- Outbound REST Client Configuration ---
 vnova:
   rest:
     base-url: ${AI_PLATFORM_BASE_URL:https://ai-platform.example.com}
@@ -15,13 +14,10 @@ server:
     enabled-protocols: TLSv1.2,TLSv1.3
     ciphers: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
 
-# --- Fail-fast if keystore config missing ---
+
 spring:
   main:
     fail-on-missing-bean: true
-server:
-  port: 8080
-  shutdown: graceful
 
 spring:
   application:
@@ -81,6 +77,10 @@ memory:
   session:
     ttl-minutes: 15
     cleanup-rate-minutes: 5
+  pruning:
+    enabled: true
+    max-tokens: 4000
+    trigger-percentage: 80
 
 # -----------------------------------------------------------------------------
 # Platform Settings
@@ -112,6 +112,5 @@ vnova:
       write-roles:
         - ROLE_MEMORY_WRITE
         - ROLE_MEMORY_ADMIN
-  rest:
-    base-url: ${AI_PLATFORM_URL:http://localhost:8082}
+  # rest config deduplicated above
     execution-layer-url: ${EXECUTION_LAYER_URL:http://localhost:8083}
