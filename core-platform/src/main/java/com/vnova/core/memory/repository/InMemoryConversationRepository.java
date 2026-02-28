@@ -1,118 +1,65 @@
 package com.vnova.core.memory.repository;
 
 import com.vnova.core.memory.entity.ConversationTurnEntity;
-import org.springframework.data.domain.Example;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.repository.query.FluentQuery;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Reactive in-memory implementation of ConversationRepository.
+ */
 @Repository
+@Profile("test")
 public class InMemoryConversationRepository implements ConversationRepository {
-    private final Map<String, ConversationTurnEntity> store = new ConcurrentHashMap<>();
+
+    private final List<ConversationTurnEntity> store = new ArrayList<>();
 
     @Override
-    public List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId) {
-        return store.values().stream()
-                .filter(t -> sessionId.equals(t.getSessionId()))
-                .sorted(Comparator.comparing(ConversationTurnEntity::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
-                .collect(Collectors.toList());
+    public <S extends ConversationTurnEntity> Mono<S> save(S entity) {
+        if (entity.getTurnId() == null || entity.getTurnId().isBlank()) {
+            entity.setTurnId(UUID.randomUUID().toString());
+        }
+        if (entity.getCreatedAt() == null) {
+            entity.setCreatedAt(Instant.now());
+        }
+        if (entity.getTenantId() == null || entity.getTenantId().isBlank()) {
+            return Mono.error(new IllegalArgumentException("tenantId is required"));
+        }
+        store.add(entity);
+        return Mono.just(entity);
     }
 
     @Override
-    public List<ConversationTurnEntity> findBySessionIdOrderByTurnNumberAsc(String sessionId) {
-        return store.values().stream()
-                .filter(t -> sessionId.equals(t.getSessionId()))
-                .sorted(Comparator.comparingInt(ConversationTurnEntity::getTurnNumber))
-                .collect(Collectors.toList());
+    public Mono<ConversationTurnEntity> findByIdAndTenantId(String id, String tenantId) {
+        return Mono.justOrEmpty(store.stream()
+                .filter(t -> t.getTurnId() != null && t.getTurnId().equals(id))
+                .filter(t -> t.getTenantId() != null && t.getTenantId().equals(tenantId))
+                .findFirst());
     }
 
     @Override
-    public Optional<Integer> findMaxTurnNumberBySessionId(String sessionId) {
-        return store.values().stream()
-                .filter(t -> sessionId.equals(t.getSessionId()))
-                .map(ConversationTurnEntity::getTurnNumber)
-                .max(Integer::compare);
+    public Flux<ConversationTurnEntity> findByTenantIdAndSessionIdOrderByCreatedAtAsc(String tenantId, String sessionId) {
+        return Flux.fromIterable(store.stream()
+                .filter(t -> t.getTenantId() != null && t.getTenantId().equals(tenantId))
+                .filter(t -> t.getSessionId() != null && t.getSessionId().equals(sessionId))
+                .sorted(Comparator.comparing(ConversationTurnEntity::getCreatedAt))
+                .collect(Collectors.toList()));
     }
 
     @Override
-    public void deleteBySessionId(String sessionId) {
-        store.values().removeIf(t -> sessionId.equals(t.getSessionId()));
+    public Mono<Void> deleteByTenantIdAndSessionId(String tenantId, String sessionId) {
+        store.removeIf(t -> t.getTenantId() != null
+                && t.getTenantId().equals(tenantId)
+                && t.getSessionId() != null
+                && t.getSessionId().equals(sessionId));
+        return Mono.empty();
     }
-
-    @Override
-    public <S extends ConversationTurnEntity> S save(S entity) {
-        entity.prePersist();
-        store.put(entity.getTurnId(), entity);
-        return entity;
-    }
-
-    @Override
-    public <S extends ConversationTurnEntity> List<S> saveAll(Iterable<S> entities) {
-        List<S> results = new ArrayList<>();
-        for (S entity : entities) { results.add(save(entity)); }
-        return results;
-    }
-
-    @Override
-    public Optional<ConversationTurnEntity> findById(String id) {
-        return Optional.ofNullable(id == null ? null : store.get(id));
-    }
-
-    @Override
-    public boolean existsById(String id) {
-        return id != null && store.containsKey(id);
-    }
-
-    @Override
-    public List<ConversationTurnEntity> findAll() { return new ArrayList<>(store.values()); }
-
-    @Override
-    public List<ConversationTurnEntity> findAllById(Iterable<String> ids) {
-        List<ConversationTurnEntity> results = new ArrayList<>();
-        for (String id : ids) { findById(id).ifPresent(results::add); }
-        return results;
-    }
-
-    @Override
-    public long count() { return (long) store.size(); }
-
-    @Override
-    public void deleteById(String id) { if (id != null) store.remove(id); }
-
-    @Override
-    public void delete(ConversationTurnEntity entity) { if (entity != null) deleteById(entity.getTurnId()); }
-
-    @Override
-    public void deleteAllById(Iterable<? extends String> ids) { ids.forEach(this::deleteById); }
-
-    @Override
-    public void deleteAll(Iterable<? extends ConversationTurnEntity> entities) { entities.forEach(this::delete); }
-
-    @Override
-    public void deleteAll() { store.clear(); }
-
-    @Override public List<ConversationTurnEntity> findAll(Sort sort) { throw new UnsupportedOperationException(); }
-    @Override public Page<ConversationTurnEntity> findAll(Pageable pageable) { throw new UnsupportedOperationException(); }
-    @Override public void flush() { }
-    @Override public <S extends ConversationTurnEntity> S saveAndFlush(S entity) { return save(entity); }
-    @Override public <S extends ConversationTurnEntity> List<S> saveAllAndFlush(Iterable<S> entities) { return saveAll(entities); }
-    @Override public void deleteAllInBatch(Iterable<ConversationTurnEntity> entities) { deleteAll(entities); }
-    @Override public void deleteAllByIdInBatch(Iterable<String> ids) { deleteAllById(ids); }
-    @Override public void deleteAllInBatch() { deleteAll(); }
-    @Override public ConversationTurnEntity getOne(String id) { return findById(id).orElse(null); }
-    @Override public ConversationTurnEntity getById(String id) { return findById(id).orElse(null); }
-    @Override public ConversationTurnEntity getReferenceById(String id) { return findById(id).orElse(null); }
-    @Override public <S extends ConversationTurnEntity> Optional<S> findOne(Example<S> example) { throw new UnsupportedOperationException(); }
-    @Override public <S extends ConversationTurnEntity> List<S> findAll(Example<S> example) { throw new UnsupportedOperationException(); }
-    @Override public <S extends ConversationTurnEntity> List<S> findAll(Example<S> example, Sort sort) { throw new UnsupportedOperationException(); }
-    @Override public <S extends ConversationTurnEntity> Page<S> findAll(Example<S> example, Pageable pageable) { throw new UnsupportedOperationException(); }
-    @Override public <S extends ConversationTurnEntity> long count(Example<S> example) { throw new UnsupportedOperationException(); }
-    @Override public <S extends ConversationTurnEntity> boolean exists(Example<S> example) { throw new UnsupportedOperationException(); }
-    @Override public <S extends ConversationTurnEntity, R> R findBy(Example<S> example, Function<FluentQuery.FetchableFluentQuery<S>, R> queryFunction) { throw new UnsupportedOperationException(); }
 }

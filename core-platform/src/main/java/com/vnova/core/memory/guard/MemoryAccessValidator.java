@@ -5,8 +5,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.vnova.core.context.TenantContextHolder;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.TenantAccessViolationEvent;
 import com.vnova.core.exception.MissingTenantContextException;
-import com.vnova.core.exception.TenantAccessViolationException;
+import com.vnova.core.exception.TenantAccessDeniedException;
 
 /**
  * Stateless component that centralizes tenant validation for all memory operations.
@@ -19,6 +21,12 @@ import com.vnova.core.exception.TenantAccessViolationException;
 public class MemoryAccessValidator {
 
     private static final Logger log = LoggerFactory.getLogger(MemoryAccessValidator.class);
+    private static final String UNKNOWN_ENTITY_ID = "N/A";
+    private final EventPublisher eventPublisher;
+
+    public MemoryAccessValidator(EventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     /**
      * Validates that the current tenant context has access to an entity with the given
@@ -26,15 +34,25 @@ public class MemoryAccessValidator {
      *
      * @param entityTenantId the tenant ID of the entity being accessed
      * @throws MissingTenantContextException if no tenant context is set
-     * @throws TenantAccessViolationException if the entity's tenant doesn't match the current tenant
+     * @throws TenantAccessDeniedException if the entity's tenant doesn't match the current tenant
      */
     public void validateTenantAccess(String entityTenantId) {
         String currentTenantId = getCurrentTenantId();
-        
+
         if (!currentTenantId.equals(entityTenantId)) {
             log.warn("Security Alert: Tenant access violation. Current tenant: {}, Entity tenant: {}",
                     currentTenantId, entityTenantId);
-            throw new TenantAccessViolationException(null, currentTenantId, entityTenantId);
+            String entityId = TenantContextHolder.getSessionId();
+            if (entityId == null || entityId.isBlank()) {
+                entityId = UNKNOWN_ENTITY_ID;
+            }
+            eventPublisher.publish(new TenantAccessViolationEvent(
+                    entityId,
+                    currentTenantId,
+                    entityTenantId,
+                    currentTenantId,
+                    null));
+            throw new TenantAccessDeniedException(entityId, currentTenantId, entityTenantId);
         }
     }
 
@@ -44,15 +62,21 @@ public class MemoryAccessValidator {
      * @param sessionId the session ID being accessed
      * @param entityTenantId the tenant ID of the entity being accessed
      * @throws MissingTenantContextException if no tenant context is set
-     * @throws TenantAccessViolationException if the entity's tenant doesn't match the current tenant
+     * @throws TenantAccessDeniedException if the entity's tenant doesn't match the current tenant
      */
     public void validateTenantAccessForSession(String sessionId, String entityTenantId) {
         String currentTenantId = getCurrentTenantId();
-        
+
         if (!currentTenantId.equals(entityTenantId)) {
             log.warn("Security Alert: Tenant access violation for session {}. Current tenant: {}, Entity tenant: {}",
                     sessionId, currentTenantId, entityTenantId);
-            throw new TenantAccessViolationException(sessionId, currentTenantId, entityTenantId);
+            eventPublisher.publish(new TenantAccessViolationEvent(
+                    sessionId,
+                    currentTenantId,
+                    entityTenantId,
+                    currentTenantId,
+                    null));
+            throw new TenantAccessDeniedException(sessionId, currentTenantId, entityTenantId);
         }
     }
 
@@ -65,11 +89,11 @@ public class MemoryAccessValidator {
      */
     private String getCurrentTenantId() {
         String tenantId = TenantContextHolder.get().getTenantId();
-        
+
         if (tenantId == null || tenantId.isBlank()) {
             throw new IllegalStateException("Tenant ID cannot be null or blank in current context");
         }
-        
+
         return tenantId;
     }
 }

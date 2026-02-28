@@ -15,8 +15,8 @@ public interface SessionRepository extends R2dbcRepository<SessionEntity, String
 
     Mono<SessionEntity> findBySessionId(String sessionId);
 
-    @Query("SELECT s.session_id FROM sessions s WHERE s.last_active_at < :threshold")
-    Flux<String> findExpiredSessionIds(@Param("threshold") Instant threshold);
+    @Query("SELECT s.session_id FROM sessions s WHERE s.tenant_id = :tenantId AND s.last_active_at < :threshold")
+    Flux<String> findExpiredSessionIdsByTenantId(@Param("tenantId") String tenantId, @Param("threshold") Instant threshold);
 
     Mono<Void> deleteBySessionId(String sessionId);
 }

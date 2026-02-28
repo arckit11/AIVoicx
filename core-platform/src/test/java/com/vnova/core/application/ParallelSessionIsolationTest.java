@@ -6,6 +6,8 @@ import com.vnova.contracts.conversation.ConversationRequest;
 import com.vnova.contracts.conversation.ConversationResponse;
 import com.vnova.contracts.execution.ExecutionResponse;
 import com.vnova.contracts.memory.MemorySnapshot;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
 import com.vnova.core.memory.repository.InMemoryMemoryRepository;
 import com.vnova.core.memory.repository.InMemorySessionRepository;
@@ -55,7 +57,9 @@ class ParallelSessionIsolationTest {
         org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(reactor.core.publisher.Mono.just(true));
 
-        memoryService = new MemoryServiceImpl(conversationRepo, sessionRepo, memoryRepo,
+        MemoryAccessValidator accessValidator = new MemoryAccessValidator(
+                org.mockito.Mockito.mock(EventPublisher.class));
+        memoryService = new MemoryServiceImpl(accessValidator, conversationRepo, sessionRepo, memoryRepo,
                 sessionMemoryService, assembler, strategy, maxTurns);
 
         AiClient aiClient = (request, memory) -> {

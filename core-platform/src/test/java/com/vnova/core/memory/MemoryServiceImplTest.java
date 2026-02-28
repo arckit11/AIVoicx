@@ -2,6 +2,8 @@ package com.vnova.core.memory;
 
 import com.vnova.contracts.memory.MemorySnapshot;
 import com.vnova.contracts.memory.SessionContext;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
 import com.vnova.core.memory.repository.InMemoryMemoryRepository;
@@ -46,7 +48,9 @@ class MemoryServiceImplTest {
         org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(reactor.core.publisher.Mono.just(true));
 
-        memoryService = new MemoryServiceImpl(conversationRepo, sessionRepository, memoryRepository,
+        MemoryAccessValidator accessValidator = new MemoryAccessValidator(
+                org.mockito.Mockito.mock(EventPublisher.class));
+        memoryService = new MemoryServiceImpl(accessValidator, conversationRepo, sessionRepository, memoryRepository,
                 sessionMemoryService, assembler, strategy, maxTurns);
     }
 

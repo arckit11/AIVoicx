@@ -86,13 +86,14 @@ class TenantIsolationIntegrationTest {
     @Test
     void shouldPreventCrossTenantAccess() {
         // Insert record specifically for Tenant A
-        ConversationTurnEntity turnA = new ConversationTurnEntity(
-                UUID.randomUUID().toString(),
-                "tenantA",
-                "shared_session",
-                "user",
-                "Tenant A Secure Data",
-                Instant.now());
+        ConversationTurnEntity turnA = new ConversationTurnEntity();
+        turnA.setTurnId(UUID.randomUUID().toString());
+        turnA.setTenantId("tenantA");
+        turnA.setSessionId("shared_session");
+        turnA.setTurnNumber(1);
+        turnA.setRole("user");
+        turnA.setContent("Tenant A Secure Data");
+        turnA.setCreatedAt(Instant.now());
         conversationRepository.save(turnA).block();
 
         // Tenant B attempts to access shared_session ID

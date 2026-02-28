@@ -19,7 +19,7 @@ public interface MemoryRecordRepository {
 
     Flux<StoredMemoryRecord> findHistory(String namespace, String key);
 
-    Flux<StoredMemoryRecord> query(MemoryRecordQuery query);
+    Flux<StoredMemoryRecord> query(String tenantId, MemoryRecordQuery query);
 
     Mono<Long> purgeExpired(Instant now);
 

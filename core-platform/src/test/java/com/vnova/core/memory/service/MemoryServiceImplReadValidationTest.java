@@ -54,6 +54,8 @@ class MemoryServiceImplReadValidationTest {
     @Mock
     private MemoryRepository memoryRepository;
     @Mock
+    private SessionMemoryService sessionMemoryService;
+    @Mock
     private MemoryAssembler memoryAssembler;
     @Mock
     private ContextTruncationStrategy truncationStrategy;
@@ -67,9 +69,12 @@ class MemoryServiceImplReadValidationTest {
                 conversationRepository,
                 sessionRepository,
                 memoryRepository,
+                sessionMemoryService,
                 memoryAssembler,
                 truncationStrategy,
                 20);
+        when(sessionMemoryService.createSession(anyString(), anyString())).thenReturn(Mono.just(true));
+        when(sessionMemoryService.refreshTtl(anyString())).thenReturn(Mono.just(true));
         TenantContextHolder.clear();
     }
 
@@ -96,7 +101,7 @@ class MemoryServiceImplReadValidationTest {
 
         when(sessionRepository.findBySessionId(sessionId))
                 .thenReturn(Mono.just(session));
-        when(conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId))
+        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId)))
                 .thenReturn(Flux.empty());
         when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
                 .thenReturn(Mono.empty());
@@ -124,18 +129,20 @@ class MemoryServiceImplReadValidationTest {
         session.setTenantId(tenantId);
 
         ConversationTurnEntity turn1 = new ConversationTurnEntity();
+        turn1.setTenantId(tenantId);
         turn1.setSessionId(sessionId);
         turn1.setRole("user");
         turn1.setContent("Hello");
 
         ConversationTurnEntity turn2 = new ConversationTurnEntity();
+        turn2.setTenantId(tenantId);
         turn2.setSessionId(sessionId);
         turn2.setRole("assistant");
         turn2.setContent("Hi");
 
         when(sessionRepository.findBySessionId(sessionId))
                 .thenReturn(Mono.just(session));
-        when(conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId))
+        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId)))
                 .thenReturn(Flux.just(turn1, turn2));
         when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
                 .thenReturn(Mono.empty());
@@ -151,7 +158,7 @@ class MemoryServiceImplReadValidationTest {
 
         // Verify turns validation was implicit - no turns had mismatched session ID
         verify(sessionRepository).findBySessionId(sessionId);
-        verify(conversationRepository).findBySessionIdOrderByCreatedAtAsc(sessionId);
+        verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId));
     }
 
     @Test
@@ -168,13 +175,14 @@ class MemoryServiceImplReadValidationTest {
         session.setTenantId(tenantId);
 
         ConversationTurnEntity badTurn = new ConversationTurnEntity();
+        badTurn.setTenantId(tenantId);
         badTurn.setSessionId("session-999"); // Wrong session ID!
         badTurn.setRole("user");
         badTurn.setContent("Hello");
 
         when(sessionRepository.findBySessionId(sessionId))
                 .thenReturn(Mono.just(session));
-        when(conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId))
+        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId)))
                 .thenReturn(Flux.just(badTurn));
         when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
                 .thenReturn(Mono.empty());
@@ -199,6 +207,7 @@ class MemoryServiceImplReadValidationTest {
         session.setTenantId(tenantId);
 
         ConversationTurnEntity turn = new ConversationTurnEntity();
+        turn.setTenantId(tenantId);
         turn.setSessionId(sessionId);
         turn.setRole("user");
         turn.setContent("Hello");
@@ -207,7 +216,7 @@ class MemoryServiceImplReadValidationTest {
 
         when(sessionRepository.findBySessionId(sessionId))
                 .thenReturn(Mono.just(session));
-        when(conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId))
+        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId)))
                 .thenReturn(Flux.just(turn));
         when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
                 .thenReturn(Mono.empty());
@@ -223,7 +232,7 @@ class MemoryServiceImplReadValidationTest {
 
         // Verify calls were made
         verify(sessionRepository).findBySessionId(sessionId);
-        verify(conversationRepository).findBySessionIdOrderByCreatedAtAsc(sessionId);
+        verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId));
     }
 
     // ========== saveTurn Read Validation Tests ==========
@@ -404,7 +413,7 @@ class MemoryServiceImplReadValidationTest {
 
         verify(sessionRepository, never()).deleteBySessionId(sessionId);
         verify(memoryRepository, never()).deleteByTenantIdAndSessionId(anyString(), eq(sessionId));
-        verify(conversationRepository, never()).deleteBySessionId(sessionId);
+        verify(conversationRepository, never()).deleteByTenantIdAndSessionId(anyString(), eq(sessionId));
     }
 
     // ========== Null Check Tests ==========
@@ -425,11 +434,12 @@ class MemoryServiceImplReadValidationTest {
         when(sessionRepository.findBySessionId(sessionId))
                 .thenReturn(Mono.just(session));
         ConversationTurnEntity invalidTurn = new ConversationTurnEntity();
+        invalidTurn.setTenantId(tenantId);
         invalidTurn.setSessionId(null);
         invalidTurn.setRole("user");
         invalidTurn.setContent("Hello");
 
-        when(conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId))
+        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId)))
                 .thenReturn(Flux.just(invalidTurn));
         when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
                 .thenReturn(Mono.empty());
@@ -455,7 +465,7 @@ class MemoryServiceImplReadValidationTest {
 
         when(sessionRepository.findBySessionId(sessionId))
                 .thenReturn(Mono.just(invalidSession));
-        when(conversationRepository.findBySessionIdOrderByCreatedAtAsc(sessionId))
+        when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(anyString(), eq(sessionId)))
                 .thenReturn(Flux.empty());
         when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
                 .thenReturn(Mono.empty());

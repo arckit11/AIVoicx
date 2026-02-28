@@ -1,145 +1,83 @@
 package com.vnova.core.memory.service;
 
-import com.vnova.core.memory.entity.ConversationTurnEntity;
-import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.context.TenantContext;
+import com.vnova.core.context.TenantContextHolder;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
-import com.vnova.core.memory.repository.MemoryRepository;
-import com.vnova.core.memory.repository.SessionRepository;
-import com.vnova.core.memory.strategy.ContextTruncationStrategy;
+import com.vnova.core.memory.repository.InMemoryMemoryRepository;
+import com.vnova.core.memory.repository.InMemorySessionRepository;
+import com.vnova.core.memory.strategy.SlidingWindowStrategy;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import com.vnova.contracts.memory.MemorySnapshot;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
 
 class MemoryServiceImplTest {
 
     private MemoryServiceImpl memoryService;
     private InMemoryConversationRepository conversationRepository;
-    private SessionRepository sessionRepository;
-    private MemoryRepository memoryRepository;
-    private MemoryAssembler memoryAssembler;
-    private ContextTruncationStrategy truncationStrategy;
 
     @BeforeEach
     void setUp() {
         conversationRepository = new InMemoryConversationRepository();
-        sessionRepository = mock(SessionRepository.class);
-        memoryRepository = mock(MemoryRepository.class);
-        memoryAssembler = mock(MemoryAssembler.class);
-        truncationStrategy = mock(ContextTruncationStrategy.class);
+        InMemorySessionRepository sessionRepository = new InMemorySessionRepository();
+        InMemoryMemoryRepository memoryRepository = new InMemoryMemoryRepository();
+        MemoryAssembler memoryAssembler = new MemoryAssembler();
+        SlidingWindowStrategy strategy = new SlidingWindowStrategy();
 
+        SessionMemoryService sessionMemoryService = org.mockito.Mockito.mock(SessionMemoryService.class);
+        org.mockito.Mockito.when(sessionMemoryService.createSession(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString())).thenReturn(Mono.just(true));
+        org.mockito.Mockito.when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(Mono.just(true));
+
+        MemoryAccessValidator accessValidator = new MemoryAccessValidator(
+                org.mockito.Mockito.mock(EventPublisher.class));
         memoryService = new MemoryServiceImpl(
+                accessValidator,
                 conversationRepository,
                 sessionRepository,
                 memoryRepository,
+                sessionMemoryService,
                 memoryAssembler,
-                truncationStrategy,
+                strategy,
                 10);
     }
 
-    @Test
-    void saveTurn_shouldAssignSequentialTurnNumbers() {
-        String sessionId = "s1";
-
-        // Mock session repository to return a session
-        when(sessionRepository.findBySessionId(sessionId)).thenReturn(Optional.of(new SessionEntity()));
-
-        // Act: Save first turn
-        memoryService.saveTurn(sessionId, "Hello", "Hi there");
-
-        // Assert: 2 turns saved (user + assistant)
-        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
-        assertEquals(2, turns.size());
-        assertEquals(1, turns.get(0).getTurnNumber());
-        assertEquals(2, turns.get(1).getTurnNumber());
-
-        // Act: Save second turn
-        memoryService.saveTurn(sessionId, "How are you?", "I am good");
-
-        // Assert: 4 turns total, sequential numbers
-        turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
-        assertEquals(4, turns.size());
-        assertEquals(3, turns.get(2).getTurnNumber());
-        assertEquals(4, turns.get(3).getTurnNumber());
+    @AfterEach
+    void tearDown() {
+        TenantContextHolder.clear();
     }
 
     @Test
-    void saveTurn_shouldHandleCollisionTimestamps() {
-        // This test is implicitly handled by using sequential integers instead of just
-        // timestamps
-        String sessionId = "collision-session";
-        when(sessionRepository.findBySessionId(sessionId)).thenReturn(Optional.of(new SessionEntity()));
+    void saveTurnShouldPersistUserAndAssistantTurns() {
+        TenantContextHolder.set(new TenantContext("tenant-1", "s1"));
 
-        memoryService.saveTurn(sessionId, "T1", "R1");
-        memoryService.saveTurn(sessionId, "T2", "R2");
-        memoryService.saveTurn(sessionId, "T3", "R3");
+        StepVerifier.create(memoryService.saveTurn("s1", "Hello", "Hi there"))
+                .verifyComplete();
 
-        List<ConversationTurnEntity> turns = conversationRepository.findBySessionIdOrderByTurnNumberAsc(sessionId);
-        assertEquals(6, turns.size());
-        for (int i = 0; i < 6; i++) {
-            assertEquals(i + 1, turns.get(i).getTurnNumber());
-        }
+        StepVerifier.create(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc("tenant-1", "s1")
+                .collectList())
+                .assertNext(turns -> {
+                    assertEquals(2, turns.size());
+                    assertEquals("user", turns.get(0).getRole());
+                    assertEquals("assistant", turns.get(1).getRole());
+                })
+                .verifyComplete();
     }
 
     @Test
-    void loadSnapshot_shouldRetrieveTurnsInCorrectOrder() {
-        String sessionId = "s-history";
+    void loadSnapshotShouldReturnSavedTurns() {
+        TenantContextHolder.set(new TenantContext("tenant-2", "s2"));
 
-        // Save turns manually in repo (avoiding saveTurn service logic to isolate
-        // loadSnapshot)
-        ConversationTurnEntity t2 = new ConversationTurnEntity();
-        t2.setSessionId(sessionId);
-        t2.setTurnNumber(2);
-        t2.setContent("Turn 2");
+        memoryService.saveTurn("s2", "Q1", "A1").block();
 
-        ConversationTurnEntity t1 = new ConversationTurnEntity();
-        t1.setSessionId(sessionId);
-        t1.setTurnNumber(1);
-        t1.setContent("Turn 1");
-
-        conversationRepository.save(t1);
-        conversationRepository.save(t2);
-
-        // Mock memory repository for loadPersistedContext
-        when(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(anyString())).thenReturn(Optional.empty());
-
-        // Mock assembler (4-arg version)
-        MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
-        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
-
-        // Mock truncation strategy
-        when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
-
-        // Act
-        MemorySnapshot result = memoryService.loadSnapshot(sessionId);
-
-        // Assert
-        assertEquals(mockSnapshot, result);
-        verify(memoryAssembler).assemble(eq(sessionId), argThat(list -> list.size() == 2 &&
-                list.get(0).getTurnNumber() == 1 &&
-                list.get(1).getTurnNumber() == 2), any(), anyMap());
-    }
-
-    @Test
-    void loadSnapshot_shouldReturnEmptySnapshotWhenNoHistory() {
-        String sessionId = "empty-session";
-        MemorySnapshot mockSnapshot = mock(MemorySnapshot.class);
-        when(memoryRepository.findTopBySessionIdOrderByCreatedAtDesc(anyString())).thenReturn(Optional.empty());
-        when(memoryAssembler.assemble(eq(sessionId), anyList(), any(), anyMap())).thenReturn(mockSnapshot);
-        when(truncationStrategy.truncate(any(), anyInt())).thenReturn(mockSnapshot);
-
-        MemorySnapshot result = memoryService.loadSnapshot(sessionId);
-
-        assertEquals(mockSnapshot, result);
+        StepVerifier.create(memoryService.loadSnapshot("s2"))
+                .assertNext(snapshot -> assertEquals(2, snapshot.recentTurns().size()))
+                .verifyComplete();
     }
 }
