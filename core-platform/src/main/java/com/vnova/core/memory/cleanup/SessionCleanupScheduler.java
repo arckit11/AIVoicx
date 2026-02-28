@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.vnova.core.context.TenantContextHolder;
+import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.memory.config.SessionMemoryProperties;
 import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.memory.service.MemoryService;
@@ -43,8 +45,15 @@ public class SessionCleanupScheduler {
         log.debug("Starting background session cleanup...");
 
         Instant threshold = Instant.now().minus(sessionMemoryProperties.getTtlDuration());
+        String tenantId;
+        try {
+            tenantId = TenantContextHolder.getTenantId();
+        } catch (MissingTenantContextException ex) {
+            log.warn("Skipping cleanup run because tenant context is missing");
+            return;
+        }
 
-        sessionRepository.findExpiredSessionIds(threshold)
+        sessionRepository.findExpiredSessionIdsByTenantId(tenantId, threshold)
                 .flatMap(sessionId -> memoryService.purgeSession(sessionId)
                         .doOnError(e -> log.error("Failed to purge session {}: {}", sessionId, e.getMessage()))
                         .onErrorResume(e -> Mono.empty()))

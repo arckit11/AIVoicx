@@ -32,11 +32,11 @@ public class LoggingEventPublisher implements EventPublisher {
                     se.getCorrelationId());
         } else if (event instanceof TenantAccessViolationEvent tv) {
             log.warn("[AUDIT] {{\"eventType\":\"{}\", \"eventId\":\"{}\", \"source\":\"{}\", "
-                    + "\"timestamp\":\"{}\", \"sessionId\":\"{}\", \"requestTenantId\":\"{}\", "
-                    + "\"sessionTenantId\":\"{}\", \"correlationId\":\"{}\"}}",
+                    + "\"timestamp\":\"{}\", \"entityId\":\"{}\", \"requestedTenantId\":\"{}\", "
+                    + "\"actualTenantId\":\"{}\", \"tenantId\":\"{}\", \"correlationId\":\"{}\"}}",
                     tv.getEventType(), tv.getEventId(), tv.getSource(),
-                    tv.getTimestamp(), tv.getSessionId(), tv.getRequestTenantId(),
-                    tv.getSessionTenantId(), tv.getCorrelationId());
+                    tv.getTimestamp(), tv.getEntityId(), tv.getRequestedTenantId(),
+                    tv.getActualTenantId(), tv.getTenantId(), tv.getCorrelationId());
         } else {
             log.info("[EVENT] {{\"eventType\":\"{}\", \"eventId\":\"{}\", \"source\":\"{}\", "
                     + "\"timestamp\":\"{}\"}}",

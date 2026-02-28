@@ -117,11 +117,17 @@ public class InMemoryMemoryRecordRepository implements MemoryRecordRepository {
     }
 
     @Override
-    public Flux<StoredMemoryRecord> query(MemoryRecordQuery query) {
+    public Flux<StoredMemoryRecord> query(String tenantId, MemoryRecordQuery query) {
         return Flux.defer(() -> {
+            if (isBlank(tenantId)) {
+                return Flux.error(new IllegalArgumentException("tenantId is required"));
+            }
             List<StoredMemoryRecord> matches = new ArrayList<>();
             for (NavigableMap<Long, StoredMemoryRecord> history : storage.values()) {
                 for (StoredMemoryRecord record : history.values()) {
+                    if (!tenantId.equals(record.user())) {
+                        continue;
+                    }
                     if (query.namespace() != null && !query.namespace().equals(record.namespace())) {
                         continue;
                     }

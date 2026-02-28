@@ -8,6 +8,9 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Utility for parsing and validating JWT tokens.
@@ -37,5 +40,37 @@ public class JwtUtility {
      */
     public String getTenantIdFromToken(String token) {
         return getAllClaimsFromToken(token).get("tenant_id", String.class);
+    }
+
+    /**
+     * Extracts authorities from token claims.
+     * Supports either "authorities" or "roles" claim with list or comma-separated formats.
+     */
+    public List<String> getAuthoritiesFromToken(String token) {
+        Claims claims = getAllClaimsFromToken(token);
+        Object raw = claims.get("authorities");
+        if (raw == null) {
+            raw = claims.get("roles");
+        }
+        if (raw == null) {
+            return List.of();
+        }
+        if (raw instanceof String value) {
+            return List.of(value.split(",")).stream()
+                    .map(String::trim)
+                    .filter(entry -> !entry.isBlank())
+                    .toList();
+        }
+        if (raw instanceof Collection<?> values) {
+            return values.stream()
+                    .filter(Objects::nonNull)
+                    .map(Object::toString)
+                    .map(String::trim)
+                    .filter(entry -> !entry.isBlank())
+                    .toList();
+        }
+        return List.of(raw.toString().trim()).stream()
+                .filter(entry -> !entry.isBlank())
+                .toList();
     }
 }

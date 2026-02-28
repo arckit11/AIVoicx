@@ -2,6 +2,8 @@ package com.vnova.core.memory.guard;
 
 import com.vnova.core.context.TenantContext;
 import com.vnova.core.context.TenantContextHolder;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.TenantAccessViolationEvent;
 import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.exception.TenantAccessViolationException;
 import org.junit.jupiter.api.AfterEach;
@@ -9,9 +11,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.verify;
 
 /**
  * Unit tests for {@link MemoryAccessValidator}.
@@ -26,11 +31,14 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("MemoryAccessValidator Tests")
 class MemoryAccessValidatorTest {
 
+    @Mock
+    private EventPublisher eventPublisher;
+
     private MemoryAccessValidator validator;
 
     @BeforeEach
     void setUp() {
-        validator = new MemoryAccessValidator();
+        validator = new MemoryAccessValidator(eventPublisher);
         TenantContextHolder.clear();
     }
 
@@ -116,6 +124,28 @@ class MemoryAccessValidatorTest {
         assertEquals(currentTenantId, exception.getRequestTenantId());
         assertEquals(entityTenantId, exception.getResourceTenantId());
         assertEquals(sessionId, exception.getSessionId());
+    }
+
+    @Test
+    @DisplayName("Should emit security event when session tenant validation fails")
+    void testValidateTenantAccessForSession_EmitsSecurityEvent() {
+        String currentTenantId = "tenant-alice";
+        String entityTenantId = "tenant-bob";
+        String sessionId = "session-xyz";
+        TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+
+        assertThrows(TenantAccessDeniedException.class,
+                () -> validator.validateTenantAccessForSession(sessionId, entityTenantId));
+
+        verify(eventPublisher).publish(argThat(event -> {
+            if (event instanceof TenantAccessViolationEvent tv) {
+                return sessionId.equals(tv.getEntityId())
+                        && currentTenantId.equals(tv.getRequestedTenantId())
+                        && entityTenantId.equals(tv.getActualTenantId())
+                        && currentTenantId.equals(tv.getTenantId());
+            }
+            return false;
+        }));
     }
 
     @Test

@@ -50,17 +50,19 @@ class InMemorySessionRepositoryTest {
 
         SessionEntity old = new SessionEntity();
         old.setSessionId("old");
+        old.setTenantId("tenant-1");
         old.setLastActiveAt(now.minus(10, ChronoUnit.MINUTES));
         repository.save(old).block();
 
         SessionEntity recent = new SessionEntity();
         recent.setSessionId("recent");
+        recent.setTenantId("tenant-1");
         recent.setLastActiveAt(now.minus(1, ChronoUnit.MINUTES));
         repository.save(recent).block();
 
         Instant threshold = now.minus(5, ChronoUnit.MINUTES);
 
-        StepVerifier.create(repository.findExpiredSessionIds(threshold).collectList())
+        StepVerifier.create(repository.findExpiredSessionIdsByTenantId("tenant-1", threshold).collectList())
                 .assertNext(ids -> {
                     assertEquals(1, ids.size());
                     assertTrue(ids.contains("old"));

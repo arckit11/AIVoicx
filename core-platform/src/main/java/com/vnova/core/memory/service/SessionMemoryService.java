@@ -16,22 +16,6 @@ import java.time.Duration;
 
 /**
  * Reactive service for session memory storage backed by Redis.
- *
- * <p>
- * Each session is stored as a single Redis key using the format
- * {@code session:{tenantId}:{sessionId}}. The key is created with a
- * native Redis TTL derived from
- * {@link SessionMemoryProperties#getTtlSeconds()}.
- *
- * <p>
- * <strong>Sliding TTL:</strong> Every write operation ({@code createSession},
- * {@code updateSession}) resets the key's expiration via Redis {@code EXPIRE}.
- * Read operations ({@code getSession}, {@code sessionExists}) never modify
- * the TTL — only genuine activity extends the session lifetime.
- *
- * <p>
- * <strong>Metrics:</strong> Session lifecycle events are reported via
- * {@link SessionMetrics} for Prometheus monitoring.
  */
 @Service
 public class SessionMemoryService {
@@ -55,16 +39,6 @@ public class SessionMemoryService {
         this.objectMapper = objectMapper;
     }
 
-    // ── Write operations (reset TTL) ──
-
-    /**
-     * Stores session data in Redis with a TTL derived from the configured
-     * {@code memory.session.ttl-minutes}. Increments the active session gauge.
-     *
-     * @param sessionId   the session identifier
-     * @param sessionData JSON-serialized session payload
-     * @return {@code Mono<Boolean>} indicating success
-     */
     public Mono<Boolean> createSession(String sessionId, String sessionData) {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
@@ -74,8 +48,7 @@ public class SessionMemoryService {
                     log.debug("Creating Redis session key={} ttl={}s", key, ttl.getSeconds());
 
                     return validateTenantOwnership(tenantId, sessionData)
-                            .then(redisTemplate.opsForValue()
-                                    .set(key, sessionData, ttl))
+                            .then(redisTemplate.opsForValue().set(key, sessionData, ttl))
                             .doOnSuccess(ok -> {
                                 if (Boolean.TRUE.equals(ok)) {
                                     sessionMetrics.sessionCreated(tenantId);
@@ -84,15 +57,6 @@ public class SessionMemoryService {
                 });
     }
 
-    /**
-     * Updates an existing session's data and <strong>resets the TTL</strong>
-     * (sliding expiration). Uses {@code SET} with the configured TTL so the
-     * key is not unnecessarily recreated — Redis overwrites in place.
-     *
-     * @param sessionId   the session identifier
-     * @param sessionData the updated JSON-serialized session payload
-     * @return {@code Mono<Boolean>} indicating success
-     */
     public Mono<Boolean> updateSession(String sessionId, String sessionData) {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
@@ -103,23 +67,10 @@ public class SessionMemoryService {
                             tenantId, sessionId, ttl.getSeconds());
 
                     return validateTenantOwnership(tenantId, sessionData)
-                            .then(redisTemplate.opsForValue()
-                                    .set(key, sessionData, ttl));
+                            .then(redisTemplate.opsForValue().set(key, sessionData, ttl));
                 });
     }
 
-    /**
-     * Resets the TTL on an existing session key without modifying its data.
-     * Uses the Redis {@code EXPIRE} command — the key is never recreated.
-     *
-     * <p>
-     * This should be called on write-path operations where the caller
-     * does not need to replace the session payload but still wants to
-     * signal activity (e.g. context updates, turn saves).
-     *
-     * @param sessionId the session identifier
-     * @return {@code Mono<Boolean>} — true if the key exists and TTL was set
-     */
     public Mono<Boolean> refreshTtl(String sessionId) {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
@@ -133,16 +84,6 @@ public class SessionMemoryService {
                 });
     }
 
-    // ── Read operations (no TTL change) ──
-
-    /**
-     * Retrieves session data from Redis. Does <strong>not</strong> reset
-     * the TTL — only write operations extend session lifetime.
-     *
-     * @param sessionId the session identifier
-     * @return the stored session data
-     * @throws SessionExpiredException if the key is missing or expired
-     */
     public Mono<String> getSession(String sessionId) {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
@@ -156,13 +97,6 @@ public class SessionMemoryService {
                 });
     }
 
-    /**
-     * Checks whether a session key exists in Redis. Does <strong>not</strong>
-     * reset the TTL.
-     *
-     * @param sessionId the session identifier
-     * @return {@code Mono<Boolean>}
-     */
     public Mono<Boolean> sessionExists(String sessionId) {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
@@ -171,15 +105,6 @@ public class SessionMemoryService {
                 });
     }
 
-    // ── Lifecycle ──
-
-    /**
-     * Deletes a session key from Redis immediately. Decrements the active
-     * session gauge on success.
-     *
-     * @param sessionId the session identifier
-     * @return {@code Mono<Boolean>} — true if the key was removed
-     */
     public Mono<Boolean> deleteSession(String sessionId) {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
@@ -195,20 +120,10 @@ public class SessionMemoryService {
                 });
     }
 
-    // ── Internal ──
-
-    /**
-     * Builds the Redis key following the convention
-     * {@code session:{tenantId}:{sessionId}}.
-     */
     private String buildKey(String tenantId, String sessionId) {
         return KEY_PREFIX + ":" + tenantId + ":" + sessionId;
     }
 
-    /**
-     * Validates that the tenantId in the session data matches the authenticated
-     * tenantId.
-     */
     private Mono<Void> validateTenantOwnership(String expectedTenantId, String sessionData) {
         try {
             JsonNode node = objectMapper.readTree(sessionData);
