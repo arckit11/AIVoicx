@@ -13,7 +13,7 @@
     <artifactId>shared-observability</artifactId>
     <name>Shared Observability</name>
     <description>Event and logging contracts</description>
-
+    
     <dependencies>
         <dependency>
             <groupId>com.vnova</groupId>

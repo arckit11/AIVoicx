@@ -1,21 +1,56 @@
-# =============================================================================
-# vNova Core Platform — PROD Profile
+﻿# =============================================================================
+# vNova Core Platform ΓÇö PROD Profile
 # =============================================================================
 # Production environment overrides.
 # Activate with: SPRING_PROFILES_ACTIVE=prod
 # =============================================================================
 
+server:
+  port: 8443
+  ssl:
+    # ✅ MANDATORY TLS/HTTPS in production
+    enabled: true
+    key-store: ${SSL_KEYSTORE_PATH:/etc/ssl/keystore.p12}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD:required-env-var}
+    key-store-type: PKCS12
+    key-alias: ${SSL_KEY_ALIAS:vnova-prod}
+  http2:
+    enabled: true
+  compression:
+    enabled: true
+    min-response-size: 1024
+  shutdown: graceful
+
 vnova:
   platform:
     environment: prod
+    # PRODUCTION: MUST BE ENABLED
+    tenant-mode: true
+    max-session-timeout: 300
+  memory:
+    fail-on-startup: false
+  security:
+    # MUST be injected via environment variable: JWT_SECRET
+    jwt-secret: ${JWT_SECRET:required-env-var}
 
 spring:
   jpa:
     hibernate:
       ddl-auto: none
+  jpa:
+    flyway:
+      # ✅ ENFORCE Flyway migrations before app startup
+      locations: classpath:db/migration
+      enabled: true
+      baseline-on-migrate: false
+    io.netty: ERROR
+  structured:
+    format:
+      console: ecs
+      file: ecs
 
-logging:
-  level:
-    com.vnova: WARN
-    org.springframework: WARN
-    org.hibernate: ERROR
+memory:
+  pruning:
+    enabled: true
+    max-tokens: 8000
+    trigger-percentage: 85

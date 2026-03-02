@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: vnova
       POSTGRES_USER: vnova_user
-      POSTGRES_PASSWORD: vnova_pass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -27,7 +27,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vnova
       SPRING_DATASOURCE_USERNAME: vnova_user
-      SPRING_DATASOURCE_PASSWORD: vnova_pass
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
 
   # ── AI Platform ──
   ai-platform:
@@ -38,7 +38,7 @@ services:
     ports:
       - "8082:8082"
     environment:
-      VNOVA_LLM_API_KEY: ${LLM_API_KEY:-}
+      VNOVA_LLM_API_KEY: ${LLM_API_KEY}
 
   # ── Execution Layer ──
   execution-layer:

@@ -1,16 +1,17 @@
 package com.vnova.core.memory.repository;
 
 import com.vnova.core.memory.entity.ConversationTurnEntity;
+import org.springframework.data.r2dbc.repository.R2dbcRepository;
+import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
-import java.util.List;
+import java.util.UUID;
 
-/**
- * Repository interface for conversation turns.
- * Will be backed by R2DBC when reactive DB support is introduced.
- */
-public interface ConversationRepository {
+@Repository
+public interface ConversationRepository extends R2dbcRepository<ConversationTurnEntity, UUID> {
 
-    List<ConversationTurnEntity> findBySessionIdOrderByCreatedAtAsc(String sessionId);
+    Flux<ConversationTurnEntity> findByTenantIdAndSessionIdOrderByCreatedAtAsc(UUID tenantId, UUID sessionId);
 
-    ConversationTurnEntity save(ConversationTurnEntity entity);
+    Mono<Void> deleteByTenantIdAndSessionId(UUID tenantId, UUID sessionId);
 }

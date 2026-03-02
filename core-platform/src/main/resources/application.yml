@@ -1,62 +1,116 @@
-# =============================================================================
-# vNova Core Platform — Shared Configuration
-# =============================================================================
-# This file contains common properties shared across ALL environments.
-# Profile-specific overrides live in application-{profile}.yml files.
-# Activate a profile via: SPRING_PROFILES_ACTIVE=local|dev|staging|prod
-# =============================================================================
+vnova:
+  rest:
+    base-url: ${AI_PLATFORM_BASE_URL:https://ai-platform.example.com}
+    execution-layer-url: ${EXECUTION_LAYER_BASE_URL:https://execution-layer.example.com}
+# --- HTTPS Configuration ---
+server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: ${SSL_KEYSTORE_PATH:classpath:keystore.p12}
+    key-store-type: PKCS12
+    key-store-password: ${SSL_KEYSTORE_PASSWORD}
+    key-alias: ${SSL_KEY_ALIAS:core-platform}
+    enabled-protocols: TLSv1.2,TLSv1.3
+    ciphers: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
 
-# -----------------------------------------------------------------------------
-# Root Namespace: vnova.platform
-# -----------------------------------------------------------------------------
-# All vNova platform-level properties live under this namespace.
-# vnova.platform.environment is set ONLY in profile-specific YAML files
-# (application-local.yml, application-dev.yml, etc.) to enforce fail-fast
-# behavior when no profile is activated.
-# -----------------------------------------------------------------------------
 
-# -----------------------------------------------------------------------------
-# Spring Boot Core
-# -----------------------------------------------------------------------------
+spring:
+  main:
+    fail-on-missing-bean: true
+
 spring:
   application:
     name: core-platform
   main:
     web-application-type: reactive
+    allow-bean-definition-overriding: false
+    allow-circular-references: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  
+  r2dbc:
+    url: ${SPRING_DATASOURCE_URL:r2dbc:postgresql://localhost:5432/vnova}
+    username: ${SPRING_DATASOURCE_USERNAME:vnova_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:required-env-var}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
   jackson:
     serialization:
       write-dates-as-timestamps: false
 
-# -----------------------------------------------------------------------------
-# Server
-# -----------------------------------------------------------------------------
-server:
-  port: 8081
-
-# -----------------------------------------------------------------------------
-# Logging Defaults
-# -----------------------------------------------------------------------------
 logging:
   level:
     root: INFO
     com.vnova: INFO
-    org.springframework: WARN
+    org.springframework: INFO
     org.hibernate: WARN
 
-# -----------------------------------------------------------------------------
-# Actuator
-# -----------------------------------------------------------------------------
 management:
+  info:
+    git:
+      mode: full
+    build:
+      enabled: true
   endpoints:
     web:
-      base-path: /actuator
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,loggers,prometheus
   endpoint:
     health:
       show-details: never
+    loggers:
+      enabled: true
 
 service:
-  name: core-platform
-  version: 1.0.0-SNAPSHOT
+  name: ${SERVICE_NAME:core-platform}
+  version: ${SERVICE_VERSION:1.0.0-SNAPSHOT}
+
+# -----------------------------------------------------------------------------
+# Session Memory TTL Policy
+# -----------------------------------------------------------------------------
+memory:
+  session:
+    ttl-minutes: 15
+    cleanup-rate-minutes: 5
+  pruning:
+    enabled: true
+    max-tokens: 4000
+    trigger-percentage: 80
+
+# -----------------------------------------------------------------------------
+# Platform Settings
+# -----------------------------------------------------------------------------
+vnova:
+  platform:
+    environment: local
+    tenant-mode: true
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+    record:
+      enabled: true
+      default-ttl-seconds: 3600
+      min-ttl-seconds: 60
+      max-ttl-seconds: 604800
+      cache-ttl-seconds: 60
+      cache-max-entries: 1000
+      max-history-per-key: 100
+      expiry-scan-ms: 60000
+      write-retry-attempts: 1
+      require-user-in-namespace: false
+      encryption-key: ${VNOVA_MEMORY_ENCRYPTION_KEY:required-env-var}
+      allowed-namespace-prefixes: []
+      read-roles:
+        - ROLE_MEMORY_READ
+        - ROLE_MEMORY_WRITE
+        - ROLE_MEMORY_ADMIN
+      write-roles:
+        - ROLE_MEMORY_WRITE
+        - ROLE_MEMORY_ADMIN
+  # rest config deduplicated above
+    execution-layer-url: ${EXECUTION_LAYER_URL:http://localhost:8083}

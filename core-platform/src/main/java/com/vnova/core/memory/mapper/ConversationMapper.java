@@ -5,9 +5,10 @@ import com.vnova.core.memory.entity.ConversationTurnEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Maps between JPA entities and domain models.
+ * Maps between R2DBC entities and domain models.
  */
 @Component
 public class ConversationMapper {
@@ -22,7 +23,7 @@ public class ConversationMapper {
 
     public ConversationTurnEntity toEntity(String sessionId, String role, String content) {
         ConversationTurnEntity entity = new ConversationTurnEntity();
-        entity.setSessionId(sessionId);
+        entity.setSessionId(UUID.fromString(sessionId));
         entity.setRole(role);
         entity.setContent(content);
         return entity;

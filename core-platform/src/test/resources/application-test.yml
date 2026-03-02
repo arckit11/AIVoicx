@@ -1,0 +1,41 @@
+memory:
+  session:
+    ttl-minutes: 15
+    cleanup-rate-minutes: 5
+  pruning:
+    enabled: true
+    max-tokens: 100
+    trigger-percentage: 80
+
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  datasource:
+    url: jdbc:h2:mem:vnova_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driverClassName: org.h2.Driver
+    username: sa
+    password: "sa"
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+vnova:
+  platform:
+    environment: local
+    tenant-mode: true
+    max-session-timeout: 3600
+    session:
+      cleanup-rate: PT1H
+      cleanup-initial-delay: PT10M
+  memory:
+    fail-on-startup: false
+  security:
+    jwt-secret: "test_secret_key_for_vnova_platform"
+  rest:
+    base-url: "http://localhost:8082"
+    execution-layer-url: "http://localhost:8083"

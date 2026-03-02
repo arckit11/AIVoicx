@@ -1,0 +1,35 @@
+# =============================================================================
+# Test-only LOCAL profile overrides
+# =============================================================================
+# Overrides the main application-local.yml to provide H2 datasource
+# and a dummy JWT secret for tests.
+# =============================================================================
+
+vnova:
+  platform:
+    environment: local
+    tenant-mode: false
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+  security:
+    fail-on-startup: false
+    jwt-secret: "test_local_jwt_secret_for_testing"
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:vnova_local_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driverClassName: org.h2.Driver
+    username: sa
+    password: "sa"
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+logging:
+  level:
+    com.vnova: DEBUG
+    org.springframework: INFO
+    org.hibernate.SQL: DEBUG

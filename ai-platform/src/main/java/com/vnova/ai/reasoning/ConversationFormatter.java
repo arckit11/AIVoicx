@@ -17,7 +17,13 @@ public class ConversationFormatter {
         }
 
         return memory.recentTurns().stream()
-                .map(t -> t.role() + ": " + t.content())
+                .map(t -> {
+                    if ("summary".equals(t.type())) {
+                        return t.role() + " [summary]: " + t.content();
+                    } else {
+                        return t.role() + ": " + t.content();
+                    }
+                })
                 .collect(Collectors.joining("\n"));
     }
 }

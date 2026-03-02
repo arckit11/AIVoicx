@@ -1,0 +1,16 @@
+# =============================================================================
+# Test-only DEV profile
+# =============================================================================
+# Provides minimal config for tests using @ActiveProfiles("dev").
+# =============================================================================
+
+vnova:
+  platform:
+    environment: dev
+    tenant-mode: false
+    max-session-timeout: 3600
+  memory:
+    fail-on-startup: false
+  security:
+    fail-on-startup: false
+    jwt-secret: "test_dev_jwt_secret_for_testing"

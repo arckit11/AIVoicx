@@ -1,50 +1,67 @@
 package com.vnova.core.memory.entity;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Domain model representing a session.
- * Will be mapped to the "sessions" table when R2DBC is introduced.
+ * Persistent metadata for a user session.
+ * Live session state (context, turns) is held in Redis;
+ * this table is the system-of-record for session lifecycle events.
  */
+@Table("sessions")
 public class SessionEntity {
 
-    private String sessionId;
-    private String tenantId;
-    private String userId;
+    @Id
+    @Column("id")
+    private UUID id;
+
+    @Column("tenant_id")
+    private UUID tenantId;
+
+    @Column("user_id")
+    private UUID userId;
+
+    @Column("started_at")
     private Instant startedAt;
+
+    @Column("last_active_at")
     private Instant lastActiveAt;
 
-    public void init() {
-        if (sessionId == null)
-            sessionId = UUID.randomUUID().toString();
-        if (startedAt == null)
-            startedAt = Instant.now();
-        lastActiveAt = Instant.now();
-    }
+    @Column("ended_at")
+    private Instant endedAt;
+
+    @Column("created_at")
+    private Instant createdAt;
+
+    @Column("updated_at")
+    private Instant updatedAt;
 
     // ── Getters & Setters ──
-    public String getSessionId() {
-        return sessionId;
+
+    public UUID getId() {
+        return id;
     }
 
-    public void setSessionId(String sessionId) {
-        this.sessionId = sessionId;
+    public void setId(UUID id) {
+        this.id = id;
     }
 
-    public String getTenantId() {
+    public UUID getTenantId() {
         return tenantId;
     }
 
-    public void setTenantId(String tenantId) {
+    public void setTenantId(UUID tenantId) {
         this.tenantId = tenantId;
     }
 
-    public String getUserId() {
+    public UUID getUserId() {
         return userId;
     }
 
-    public void setUserId(String userId) {
+    public void setUserId(UUID userId) {
         this.userId = userId;
     }
 
@@ -62,5 +79,29 @@ public class SessionEntity {
 
     public void setLastActiveAt(Instant lastActiveAt) {
         this.lastActiveAt = lastActiveAt;
+    }
+
+    public Instant getEndedAt() {
+        return endedAt;
+    }
+
+    public void setEndedAt(Instant endedAt) {
+        this.endedAt = endedAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }
