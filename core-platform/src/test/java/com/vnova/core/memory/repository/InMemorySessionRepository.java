@@ -11,6 +11,7 @@ import reactor.core.publisher.Mono;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -22,30 +23,17 @@ public class InMemorySessionRepository implements SessionRepository {
     private final List<SessionEntity> store = new ArrayList<>();
 
     @Override
-    public Mono<SessionEntity> findBySessionId(String sessionId) {
-        return Mono.justOrEmpty(store.stream()
-                .filter(s -> s.getSessionId() != null && s.getSessionId().equals(sessionId))
-                .findFirst());
-    }
-
-    @Override
-    public Flux<String> findExpiredSessionIdsByTenantId(String tenantId, Instant threshold) {
+    public Flux<UUID> findExpiredSessionIdsByTenantId(UUID tenantId, Instant threshold) {
         return Flux.fromIterable(store.stream()
                 .filter(s -> s.getTenantId() != null && s.getTenantId().equals(tenantId))
                 .filter(s -> s.getLastActiveAt() != null && s.getLastActiveAt().isBefore(threshold))
-                .map(SessionEntity::getSessionId)
+                .map(SessionEntity::getId)
                 .collect(Collectors.toList()));
     }
 
     @Override
-    public Mono<Void> deleteBySessionId(String sessionId) {
-        store.removeIf(s -> s.getSessionId() != null && s.getSessionId().equals(sessionId));
-        return Mono.empty();
-    }
-
-    @Override
     public <S extends SessionEntity> Mono<S> save(S entity) {
-        store.removeIf(s -> s.getSessionId() != null && s.getSessionId().equals(entity.getSessionId()));
+        store.removeIf(s -> s.getId() != null && s.getId().equals(entity.getId()));
         store.add(entity);
         return Mono.just(entity);
     }
@@ -79,29 +67,29 @@ public class InMemorySessionRepository implements SessionRepository {
     }
 
     @Override
-    public Mono<Void> deleteAllById(Iterable<? extends String> ids) {
+    public Mono<Void> deleteAllById(Iterable<? extends UUID> ids) {
         ids.forEach(this::deleteById);
         return Mono.empty();
     }
 
     @Override
-    public Mono<Void> deleteById(String s) {
-        store.removeIf(t -> t.getSessionId() != null && t.getSessionId().equals(s));
+    public Mono<Void> deleteById(UUID id) {
+        store.removeIf(t -> t.getId() != null && t.getId().equals(id));
         return Mono.empty();
     }
 
     @Override
-    public Mono<Void> deleteById(Publisher<String> id) {
+    public Mono<Void> deleteById(Publisher<UUID> id) {
         return Mono.from(id).flatMap(this::deleteById);
     }
 
     @Override
-    public Mono<Boolean> existsById(String s) {
-        return Mono.just(store.stream().anyMatch(t -> t.getSessionId() != null && t.getSessionId().equals(s)));
+    public Mono<Boolean> existsById(UUID id) {
+        return Mono.just(store.stream().anyMatch(t -> t.getId() != null && t.getId().equals(id)));
     }
 
     @Override
-    public Mono<Boolean> existsById(Publisher<String> id) {
+    public Mono<Boolean> existsById(Publisher<UUID> id) {
         return Mono.from(id).flatMap(this::existsById);
     }
 
@@ -116,22 +104,26 @@ public class InMemorySessionRepository implements SessionRepository {
     }
 
     @Override
-    public Flux<SessionEntity> findAllById(Iterable<String> strings) {
-        return Flux.fromIterable(store);
+    public Flux<SessionEntity> findAllById(Iterable<UUID> ids) {
+        List<UUID> idList = new ArrayList<>();
+        ids.forEach(idList::add);
+        return Flux.fromIterable(store).filter(t -> idList.contains(t.getId()));
     }
 
     @Override
-    public Flux<SessionEntity> findAllById(Publisher<String> idStream) {
+    public Flux<SessionEntity> findAllById(Publisher<UUID> idStream) {
         return Flux.from(idStream).flatMap(this::findById);
     }
 
     @Override
-    public Mono<SessionEntity> findById(String s) {
-        return findBySessionId(s);
+    public Mono<SessionEntity> findById(UUID id) {
+        return Mono.justOrEmpty(store.stream()
+                .filter(s -> s.getId() != null && s.getId().equals(id))
+                .findFirst());
     }
 
     @Override
-    public Mono<SessionEntity> findById(Publisher<String> id) {
+    public Mono<SessionEntity> findById(Publisher<UUID> id) {
         return Mono.from(id).flatMap(this::findById);
     }
 

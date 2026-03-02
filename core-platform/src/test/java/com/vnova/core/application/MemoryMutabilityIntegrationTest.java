@@ -71,8 +71,8 @@ class MemoryMutabilityIntegrationTest {
 
         @Test
         void shouldEvolveStateAcrossMultipleTurns() {
-                String sessionId = "mutability-session";
-                String tenantId = "test-tenant";
+                String sessionId = "00000000-0000-0000-0000-000000000001";
+                String tenantId = "00000000-0000-0000-0000-000000000002";
 
                 // Turn 1: Set a preference
                 mockAi.setNextContextUpdates(Map.of("pref", "fast"));

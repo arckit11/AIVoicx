@@ -84,6 +84,7 @@ public class MemoryServiceImpl implements MemoryService {
                 null);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MemoryServiceImpl(MemoryAccessValidator accessValidator,
             ConversationRepository conversationRepository,
             SessionRepository sessionRepository,
@@ -95,7 +96,7 @@ public class MemoryServiceImpl implements MemoryService {
             ContextPruningTrigger pruningTrigger,
             ProtectedContextValidator protectedContextValidator,
             @Value("${memory.maxTurns:20}") int maxTurns,
-            MemoryEventPublisher memoryEventPublisher) {
+            @org.springframework.beans.factory.annotation.Autowired(required = false) MemoryEventPublisher memoryEventPublisher) {
         this.accessValidator = accessValidator;
         this.conversationRepository = conversationRepository;
         this.sessionRepository = sessionRepository;
@@ -116,25 +117,26 @@ public class MemoryServiceImpl implements MemoryService {
         return ReactiveTenantContext.getTenantId().flatMap(tenantId -> sessionMemoryService.getSession(sessionId)
                 .then(Mono.zip(
                         Mono.just(tenantId),
-                        conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId)
+                        conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(tenantId), UUID.fromString(sessionId))
                                 .collectList(),
-                        sessionRepository.findBySessionId(sessionId)
+                        sessionRepository.findById(UUID.fromString(sessionId))
                                 .defaultIfEmpty(createEmptySession(sessionId, tenantId)),
                         loadPersistedContext(tenantId, sessionId)))
                 .<MemorySnapshot>flatMap(tuple -> {
                     String authenticatedTenantId = tuple.getT1();
                     SessionEntity session = tuple.getT3();
 
-                    if (!authenticatedTenantId.equals(session.getTenantId())) {
+                    if (!authenticatedTenantId.equals(session.getTenantId().toString())) {
                         log.warn("Security Alert: Tenant mismatch for session {}. Expected={}, Found={}",
                                 sessionId, authenticatedTenantId, session.getTenantId());
                         return Mono.error(new TenantAccessDeniedException(sessionId, authenticatedTenantId,
-                                session.getTenantId()));
+                                session.getTenantId().toString()));
                     }
 
                     // Load persistent user-level context if userId is known
                     if (session != null && session.getUserId() != null) {
-                        return loadUserMetadata(session.getUserId())
+                        return loadUserMetadata(session.getUserId().toString())
                                 .map(userMetadata -> memoryAssembler.assemble(
                                         sessionId,
                                         tuple.getT2(),
@@ -171,8 +173,8 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     private Mono<Map<String, Object>> loadUserMetadata(String userId) {
-        return userMemoryRepository.findById(userId)
-                .map(entity -> deserializeContext(entity.getMemoryJson()))
+        return userMemoryRepository.findById(UUID.fromString(userId))
+                .map(entity -> deserializeContext(entity.getMemoryData()))
                 .defaultIfEmpty(Map.of());
     }
 
@@ -182,7 +184,7 @@ public class MemoryServiceImpl implements MemoryService {
         return ReactiveTenantContext.getTenantId().flatMap(tenantId -> {
             Instant now = Instant.now();
 
-            Mono<SessionEntity> sessionMono = sessionRepository.findBySessionId(sessionId)
+            Mono<SessionEntity> sessionMono = sessionRepository.findById(UUID.fromString(sessionId))
                     .doOnNext(session -> {
                         // GUARD: Validate ownership before updating session
                         validateSessionOwnership(sessionId, session, tenantId);
@@ -191,8 +193,8 @@ public class MemoryServiceImpl implements MemoryService {
                     .switchIfEmpty(Mono.defer(() -> {
                         // New session - create with authenticated tenant
                         SessionEntity newSession = new SessionEntity();
-                        newSession.setSessionId(sessionId);
-                        newSession.setTenantId(tenantId);
+                        newSession.setId(UUID.fromString(sessionId));
+                        newSession.setTenantId(UUID.fromString(tenantId));
                         newSession.setStartedAt(now);
                         newSession.setLastActiveAt(now);
                         return Mono.just(newSession);
@@ -244,7 +246,7 @@ public class MemoryServiceImpl implements MemoryService {
 
         return ReactiveTenantContext.getTenantId().flatMap(tenantId -> {
             AtomicInteger contextEntries = new AtomicInteger(0);
-            return sessionRepository.findBySessionId(sessionId)
+            return sessionRepository.findById(UUID.fromString(sessionId))
                     .doOnNext(session -> {
                         // GUARD: Validate session ownership before updating context
                         validateSessionOwnership(sessionId, session, tenantId);
@@ -296,8 +298,8 @@ public class MemoryServiceImpl implements MemoryService {
                     });
 
                     UserMemoryEntity entity = new UserMemoryEntity();
-                    entity.setUserId(userId);
-                    entity.setMemoryJson(serializeContext(merged));
+                    entity.setUserId(UUID.fromString(userId));
+                    entity.setMemoryData(serializeContext(merged));
                     entity.setUpdatedAt(Instant.now());
 
                     return userMemoryRepository.save(entity);
@@ -307,7 +309,7 @@ public class MemoryServiceImpl implements MemoryService {
 
     @Override
     public Mono<Void> clearUserMemory(String userId) {
-        return userMemoryRepository.deleteById(userId);
+        return userMemoryRepository.deleteById(UUID.fromString(userId));
     }
 
     @Override
@@ -315,7 +317,7 @@ public class MemoryServiceImpl implements MemoryService {
     public Mono<Void> clearContext(String sessionId) {
         return ReactiveTenantContext.getTenantId().flatMap(tenantId -> {
             AtomicInteger contextEntries = new AtomicInteger(0);
-            return sessionRepository.findBySessionId(sessionId)
+            return sessionRepository.findById(UUID.fromString(sessionId))
                     .doOnNext(session -> {
                         // GUARD: Validate session ownership before clearing context
                         validateSessionOwnership(sessionId, session, tenantId);
@@ -323,7 +325,8 @@ public class MemoryServiceImpl implements MemoryService {
                     .flatMap(session -> loadPersistedContextWithValidation(tenantId, sessionId))
                     .map(existingContext -> {
                         // GUARD: Preserve protected keys (cart, checkout, payment, etc.)
-                        Map<String, Object> preserved = protectedContextValidator.preserveProtectedOnClear(existingContext);
+                        Map<String, Object> preserved = protectedContextValidator
+                                .preserveProtectedOnClear(existingContext);
                         contextEntries.set(preserved.size());
                         return preserved;
                     })
@@ -345,15 +348,17 @@ public class MemoryServiceImpl implements MemoryService {
     @Transactional
     public Mono<Void> purgeSession(String sessionId) {
         return ReactiveTenantContext.getTenantId().flatMap(tenantId -> {
-            return sessionRepository.findBySessionId(sessionId)
+            return sessionRepository.findById(UUID.fromString(sessionId))
                     .doOnNext(session -> {
                         // GUARD: Validate session ownership before deletion
                         validateSessionOwnership(sessionId, session, tenantId);
                     })
                     .flatMap(session -> Mono.when(
-                            sessionRepository.deleteBySessionId(sessionId),
-                            memoryRepository.deleteByTenantIdAndSessionId(tenantId, sessionId),
-                            conversationRepository.deleteByTenantIdAndSessionId(tenantId, sessionId)))
+                            sessionRepository.deleteById(UUID.fromString(sessionId)),
+                            memoryRepository.deleteByTenantIdAndSessionId(
+                                    UUID.fromString(tenantId), UUID.fromString(sessionId)),
+                            conversationRepository.deleteByTenantIdAndSessionId(
+                                    UUID.fromString(tenantId), UUID.fromString(sessionId))))
                     .doOnSuccess(unused -> emitMemorySuccess(
                             tenantId,
                             sessionId,
@@ -378,7 +383,7 @@ public class MemoryServiceImpl implements MemoryService {
             throw new IllegalArgumentException("Session entity cannot be null");
         }
 
-        String sessionTenantId = session.getTenantId();
+        String sessionTenantId = session.getTenantId().toString();
         if (sessionTenantId == null || sessionTenantId.isBlank()) {
             log.error("Security Alert: Session {} has null or blank tenant ID", sessionId);
             throw new IllegalStateException("Session has invalid tenant ID");
@@ -394,14 +399,15 @@ public class MemoryServiceImpl implements MemoryService {
      * authenticated tenant.
      */
     private Mono<Map<String, Object>> loadPersistedContextWithValidation(String tenantId, String sessionId) {
-        return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId)
+        return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(
+                UUID.fromString(tenantId), UUID.fromString(sessionId))
                 .doOnNext(entity -> {
                     // GUARD: Validate memory snapshot ownership
                     if (entity == null) {
                         return; // No snapshot exists yet, which is valid
                     }
 
-                    String entityTenantId = entity.getTenantId();
+                    String entityTenantId = entity.getTenantId() != null ? entity.getTenantId().toString() : null;
                     if (entityTenantId == null || entityTenantId.isBlank()) {
                         log.error("Security Alert: Memory snapshot has null or blank tenant ID for session {}",
                                 sessionId);
@@ -410,24 +416,25 @@ public class MemoryServiceImpl implements MemoryService {
 
                     accessValidator.validateTenantAccessForSession(sessionId, entityTenantId, tenantId);
                 })
-                .<Map<String, Object>>map(entity -> deserializeContext(entity.getContextJson()))
+                .<Map<String, Object>>map(entity -> deserializeContext(entity.getContext()))
                 .defaultIfEmpty(Map.of());
     }
 
     private Mono<Map<String, Object>> loadPersistedContext(String tenantId, String sessionId) {
-        return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId)
+        return memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(
+                UUID.fromString(tenantId), UUID.fromString(sessionId))
                 .<Map<String, Object>>flatMap(entity -> {
                     if (entity == null) {
                         return Mono.just(Map.of());
                     }
                     // Defensive null/blank check
-                    String entityTenantId = entity.getTenantId();
+                    String entityTenantId = entity.getTenantId() != null ? entity.getTenantId().toString() : null;
                     if (entityTenantId == null || entityTenantId.isBlank()) {
                         log.warn("Memory snapshot for session {} has blank tenant ID, returning empty context",
                                 sessionId);
                         return Mono.just(Map.of());
                     }
-                    return Mono.just(deserializeContext(entity.getContextJson()));
+                    return Mono.just(deserializeContext(entity.getContext()));
                 })
                 .defaultIfEmpty(Map.of());
     }
@@ -445,10 +452,9 @@ public class MemoryServiceImpl implements MemoryService {
         }
 
         MemorySnapshotEntity snapshot = new MemorySnapshotEntity();
-        snapshot.setSnapshotId(UUID.randomUUID().toString());
-        snapshot.setTenantId(tenantId);
-        snapshot.setSessionId(sessionId);
-        snapshot.setContextJson(serializeContext(context));
+        snapshot.setTenantId(UUID.fromString(tenantId));
+        snapshot.setSessionId(UUID.fromString(sessionId));
+        snapshot.setContext(serializeContext(context));
         snapshot.setCreatedAt(Instant.now());
         return memoryRepository.save(snapshot).then();
     }
@@ -464,9 +470,8 @@ public class MemoryServiceImpl implements MemoryService {
         }
 
         ConversationTurnEntity turn = new ConversationTurnEntity();
-        turn.setTurnId(UUID.randomUUID().toString());
-        turn.setTenantId(tenantId);
-        turn.setSessionId(sessionId);
+        turn.setTenantId(UUID.fromString(tenantId));
+        turn.setSessionId(UUID.fromString(sessionId));
         turn.setRole(role);
         turn.setContent(content);
         turn.setCreatedAt(createdAt != null ? createdAt : Instant.now());
@@ -483,8 +488,8 @@ public class MemoryServiceImpl implements MemoryService {
         }
 
         SessionEntity entity = new SessionEntity();
-        entity.setSessionId(sessionId);
-        entity.setTenantId(tenantId);
+        entity.setId(UUID.fromString(sessionId));
+        entity.setTenantId(UUID.fromString(tenantId));
         entity.setStartedAt(Instant.now());
         entity.setLastActiveAt(Instant.now());
         return entity;

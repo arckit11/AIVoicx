@@ -1,14 +1,14 @@
 package com.vnova.core.memory.mapper;
 
 import com.vnova.core.domain.ConversationState;
-import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.memory.entity.ConversationTurnEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Maps between JPA entities and domain models.
+ * Maps between R2DBC entities and domain models.
  */
 @Component
 public class ConversationMapper {
@@ -22,10 +22,8 @@ public class ConversationMapper {
     }
 
     public ConversationTurnEntity toEntity(String sessionId, String role, String content) {
-        String tenantId = TenantContextHolder.getTenantId();
         ConversationTurnEntity entity = new ConversationTurnEntity();
-        entity.setTenantId(tenantId);
-        entity.setSessionId(sessionId);
+        entity.setSessionId(UUID.fromString(sessionId));
         entity.setRole(role);
         entity.setContent(content);
         return entity;

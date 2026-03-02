@@ -1,6 +1,7 @@
 package com.vnova.core.memory.cleanup;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,8 +54,8 @@ public class SessionCleanupScheduler {
             return;
         }
 
-        sessionRepository.findExpiredSessionIdsByTenantId(tenantId, threshold)
-                .flatMap(sessionId -> memoryService.purgeSession(sessionId)
+        sessionRepository.findExpiredSessionIdsByTenantId(UUID.fromString(tenantId), threshold)
+                .flatMap(sessionId -> memoryService.purgeSession(sessionId.toString())
                         .doOnError(e -> log.error("Failed to purge session {}: {}", sessionId, e.getMessage()))
                         .onErrorResume(e -> Mono.empty()))
                 .collectList()

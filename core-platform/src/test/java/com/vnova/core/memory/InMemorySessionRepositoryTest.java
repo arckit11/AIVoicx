@@ -8,6 +8,7 @@ import reactor.test.StepVerifier;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,70 +17,76 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class InMemorySessionRepositoryTest {
 
-    private InMemorySessionRepository repository;
+        private static final UUID S1 = UUID.fromString("10000000-0000-0000-0000-000000000001");
+        private static final UUID T1 = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        private static final UUID OLD_ID = UUID.fromString("10000000-0000-0000-0000-000000000010");
+        private static final UUID RECENT_ID = UUID.fromString("10000000-0000-0000-0000-000000000020");
+        private static final UUID DEL_ID = UUID.fromString("10000000-0000-0000-0000-00000000de11");
 
-    @BeforeEach
-    void setUp() {
-        repository = new InMemorySessionRepository();
-    }
+        private InMemorySessionRepository repository;
 
-    @Test
-    void shouldSaveAndFindSession() {
-        SessionEntity session = new SessionEntity();
-        session.setSessionId("s1");
-        session.setTenantId("t1");
-        repository.save(session).block();
+        @BeforeEach
+        void setUp() {
+                repository = new InMemorySessionRepository();
+        }
 
-        StepVerifier.create(repository.findBySessionId("s1"))
-                .assertNext(found -> {
-                    assertEquals("s1", found.getSessionId());
-                    assertEquals("t1", found.getTenantId());
-                })
-                .verifyComplete();
-    }
+        @Test
+        void shouldSaveAndFindSession() {
+                SessionEntity session = new SessionEntity();
+                session.setId(S1);
+                session.setTenantId(T1);
+                repository.save(session).block();
 
-    @Test
-    void shouldReturnEmptyForUnknownSession() {
-        StepVerifier.create(repository.findBySessionId("unknown"))
-                .verifyComplete();
-    }
+                StepVerifier.create(repository.findById(S1))
+                                .assertNext(found -> {
+                                        assertEquals(S1, found.getId());
+                                        assertEquals(T1, found.getTenantId());
+                                })
+                                .verifyComplete();
+        }
 
-    @Test
-    void shouldIdentifyExpiredSessions() {
-        Instant now = Instant.now();
+        @Test
+        void shouldReturnEmptyForUnknownSession() {
+                StepVerifier.create(repository.findById(UUID.fromString("10000000-0000-0000-0000-ffffffffffff")))
+                                .verifyComplete();
+        }
 
-        SessionEntity old = new SessionEntity();
-        old.setSessionId("old");
-        old.setTenantId("tenant-1");
-        old.setLastActiveAt(now.minus(10, ChronoUnit.MINUTES));
-        repository.save(old).block();
+        @Test
+        void shouldIdentifyExpiredSessions() {
+                Instant now = Instant.now();
 
-        SessionEntity recent = new SessionEntity();
-        recent.setSessionId("recent");
-        recent.setTenantId("tenant-1");
-        recent.setLastActiveAt(now.minus(1, ChronoUnit.MINUTES));
-        repository.save(recent).block();
+                SessionEntity old = new SessionEntity();
+                old.setId(OLD_ID);
+                old.setTenantId(T1);
+                old.setLastActiveAt(now.minus(10, ChronoUnit.MINUTES));
+                repository.save(old).block();
 
-        Instant threshold = now.minus(5, ChronoUnit.MINUTES);
+                SessionEntity recent = new SessionEntity();
+                recent.setId(RECENT_ID);
+                recent.setTenantId(T1);
+                recent.setLastActiveAt(now.minus(1, ChronoUnit.MINUTES));
+                repository.save(recent).block();
 
-        StepVerifier.create(repository.findExpiredSessionIdsByTenantId("tenant-1", threshold).collectList())
-                .assertNext(ids -> {
-                    assertEquals(1, ids.size());
-                    assertTrue(ids.contains("old"));
-                    assertFalse(ids.contains("recent"));
-                })
-                .verifyComplete();
-    }
+                Instant threshold = now.minus(5, ChronoUnit.MINUTES);
 
-    @Test
-    void shouldDeleteSession() {
-        SessionEntity session = new SessionEntity();
-        session.setSessionId("s-del");
-        repository.save(session).block();
+                StepVerifier.create(repository.findExpiredSessionIdsByTenantId(T1, threshold).collectList())
+                                .assertNext(ids -> {
+                                        assertEquals(1, ids.size());
+                                        assertTrue(ids.contains(OLD_ID));
+                                        assertFalse(ids.contains(RECENT_ID));
+                                })
+                                .verifyComplete();
+        }
 
-        repository.deleteBySessionId("s-del").block();
+        @Test
+        void shouldDeleteSession() {
+                SessionEntity session = new SessionEntity();
+                session.setId(DEL_ID);
+                repository.save(session).block();
 
-        StepVerifier.create(repository.findBySessionId("s-del"))
-                .verifyComplete();
-    }
+                repository.deleteById(DEL_ID).block();
+
+                StepVerifier.create(repository.findById(DEL_ID))
+                                .verifyComplete();
+        }
 }

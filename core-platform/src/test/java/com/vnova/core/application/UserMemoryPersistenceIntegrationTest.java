@@ -25,6 +25,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,9 +89,9 @@ class UserMemoryPersistenceIntegrationTest {
 
                 // Setup session with userId
                 SessionEntity session1 = new SessionEntity();
-                session1.setSessionId(sessionId1);
-                session1.setTenantId(tenantId);
-                session1.setUserId(userId);
+                session1.setId(UUID.fromString(sessionId1));
+                session1.setTenantId(UUID.fromString(tenantId));
+                session1.setUserId(UUID.fromString(userId));
                 sessionRepository.save(session1).block();
 
                 // ── Step 1: User states preference ──
@@ -103,7 +104,7 @@ class UserMemoryPersistenceIntegrationTest {
                                 List.of(),
                                 1.0);
 
-                when(userMemoryRepository.findById(userId)).thenReturn(Mono.empty());
+                when(userMemoryRepository.findById(UUID.fromString(userId))).thenReturn(Mono.empty());
                 when(userMemoryRepository.save(any())).thenReturn(Mono.just(new UserMemoryEntity()));
 
                 ConversationRequest request1 = new ConversationRequest(sessionId1, "I am vegan", Map.of());
@@ -112,21 +113,21 @@ class UserMemoryPersistenceIntegrationTest {
                 // Verify it was saved
                 ArgumentCaptor<UserMemoryEntity> captor = ArgumentCaptor.forClass(UserMemoryEntity.class);
                 verify(userMemoryRepository).save(captor.capture());
-                assertTrue(captor.getValue().getMemoryJson().contains("\"diet\":\"vegan\""));
+                assertTrue(captor.getValue().getMemoryData().contains("\"diet\":\"vegan\""));
 
                 // ── Step 2: New session, same user ──
                 String sessionId2 = "session-2";
                 SessionEntity session2 = new SessionEntity();
-                session2.setSessionId(sessionId2);
-                session2.setTenantId(tenantId);
-                session2.setUserId(userId);
+                session2.setId(UUID.fromString(sessionId2));
+                session2.setTenantId(UUID.fromString(tenantId));
+                session2.setUserId(UUID.fromString(userId));
                 sessionRepository.save(session2).block();
 
                 // Mock background memory load
                 UserMemoryEntity storedMemory = new UserMemoryEntity();
-                storedMemory.setUserId(userId);
-                storedMemory.setMemoryJson("{\"diet\":\"vegan\"}");
-                when(userMemoryRepository.findById(userId)).thenReturn(Mono.just(storedMemory));
+                storedMemory.setUserId(UUID.fromString(userId));
+                storedMemory.setMemoryData("{\"diet\":\"vegan\"}");
+                when(userMemoryRepository.findById(UUID.fromString(userId))).thenReturn(Mono.just(storedMemory));
 
                 // Load snapshot for the new session
                 MemorySnapshot snapshot = withTenant(tenantId, memoryService.loadSnapshot(sessionId2)).block();

@@ -87,8 +87,8 @@ class TenantIsolationIntegrationTest {
     void shouldPreventCrossTenantAccess() {
         // Insert record specifically for Tenant A
         ConversationTurnEntity turnA = new ConversationTurnEntity();
-        turnA.setTurnId(UUID.randomUUID().toString());
-        turnA.setSessionId("shared_session");
+        turnA.setId(UUID.randomUUID());
+        turnA.setSessionId(UUID.fromString("00000000-0000-0000-0000-aaaaaaaaaaaa"));
         turnA.setRole("user");
         turnA.setContent("Tenant A Secure Data");
         // Not setting tenantId explicitly if there's no setTenantId on

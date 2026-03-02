@@ -24,6 +24,7 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -31,18 +32,18 @@ import static org.mockito.Mockito.*;
 
 /**
  * Integration tests for MemoryServiceImpl read operation validations.
- *
- * Tests verify that:
- * - All read operations validate tenant ownership
- * - Session ownership is checked before accessing data
- * - Conversation turns are validated to belong to correct session
- * - Memory snapshots are validated for tenant access
- * - No bulk reads bypass validation
- * - Defensive null checks prevent invalid data
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MemoryServiceImpl Read Operation Validation Tests")
 class MemoryServiceImplReadValidationTest {
+
+        // Valid UUIDs for test identities
+        private static final String SESSION_123 = "10000000-0000-0000-0000-000000000123";
+        private static final String SESSION_999 = "10000000-0000-0000-0000-000000000999";
+        private static final String SESSION_CREATE = "10000000-0000-0000-0000-000000000ccc";
+        private static final String SESSION_EXISTING = "10000000-0000-0000-0000-000000000eee";
+        private static final String TENANT_ALICE = "00000000-0000-0000-0000-00000000a11c";
+        private static final String TENANT_BOB = "00000000-0000-0000-0000-0000000000b0";
 
         @Mock
         private MemoryAccessValidator accessValidator;
@@ -67,8 +68,6 @@ class MemoryServiceImplReadValidationTest {
 
         @BeforeEach
         void setUp() {
-                // Default stubs for sessionMemoryService (called at the start of
-                // loadSnapshot/saveTurn)
                 org.mockito.Mockito.lenient()
                                 .when(sessionMemoryService.getSession(org.mockito.ArgumentMatchers.anyString()))
                                 .thenReturn(Mono.just("{}"));
@@ -79,7 +78,6 @@ class MemoryServiceImplReadValidationTest {
                                 .when(sessionMemoryService.refreshTtl(org.mockito.ArgumentMatchers.anyString()))
                                 .thenReturn(Mono.just(true));
 
-                // Default stub for pruningTrigger (called at end of loadSnapshot)
                 org.mockito.Mockito.lenient().when(pruningTrigger.evaluateAndPrune(org.mockito.ArgumentMatchers.any()))
                                 .thenAnswer(invocation -> {
                                         Object arg = invocation.getArgument(0);
@@ -115,31 +113,27 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("loadSnapshot should deny access when session tenant doesn't match")
         void testLoadSnapshot_SessionTenantMismatch() {
-                // Arrange
-                String sessionId = "session-123";
-                String currentTenantId = "tenant-alice";
-                String sessionTenantId = "tenant-bob";
-
-                TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(sessionTenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_BOB));
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(currentTenantId, sessionId))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Flux.empty());
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(any(UUID.class),
+                                any(UUID.class)))
                                 .thenReturn(Mono.empty());
 
                 org.mockito.Mockito.lenient()
-                                .doThrow(new TenantAccessDeniedException(sessionId, currentTenantId, sessionTenantId))
+                                .doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
                                 .when(accessValidator)
-                                .validateTenantAccessForSession(sessionId, sessionTenantId, currentTenantId);
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                // Act & Assert
-                StepVerifier.create(withTenant(currentTenantId, memoryService.loadSnapshot(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
         }
@@ -147,76 +141,68 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("loadSnapshot should validate all conversation turns ownership")
         void testLoadSnapshot_ValidateConversationTurnsOwnership() {
-                // Arrange
-                String sessionId = "session-123";
-                String tenantId = "tenant-alice";
-
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(tenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_ALICE));
 
                 ConversationTurnEntity turn1 = new ConversationTurnEntity();
-                turn1.setSessionId(sessionId);
+                turn1.setSessionId(UUID.fromString(SESSION_123));
                 turn1.setRole("user");
                 turn1.setContent("Hello");
 
                 ConversationTurnEntity turn2 = new ConversationTurnEntity();
-                turn2.setSessionId(sessionId);
+                turn2.setSessionId(UUID.fromString(SESSION_123));
                 turn2.setRole("assistant");
                 turn2.setContent("Hi");
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Flux.just(turn1, turn2));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(any(UUID.class),
+                                any(UUID.class)))
                                 .thenReturn(Mono.empty());
                 when(memoryAssembler.assemble(anyString(), anyList(), any(), any(), any()))
                                 .thenReturn(mock(MemorySnapshot.class));
                 when(truncationStrategy.truncate(any(), anyInt()))
                                 .thenReturn(mock(MemorySnapshot.class));
 
-                // Act
-                StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectNextCount(1)
                                 .verifyComplete();
 
-                // Verify turns validation was implicit - no turns had mismatched session ID
-                verify(sessionRepository).findBySessionId(sessionId);
-                verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId);
+                verify(sessionRepository).findById(UUID.fromString(SESSION_123));
+                verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123));
         }
 
         @Test
         @DisplayName("loadSnapshot should reject mismatched conversation turn session ID")
         void testLoadSnapshot_MismatchedConversationTurnSessionId() {
-                // Arrange
-                String sessionId = "session-123";
-                String tenantId = "tenant-alice";
-
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(tenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_ALICE));
 
                 ConversationTurnEntity badTurn = new ConversationTurnEntity();
-                badTurn.setSessionId("session-999"); // Wrong session ID!
+                badTurn.setSessionId(UUID.fromString(SESSION_999)); // Wrong session ID!
                 badTurn.setRole("user");
                 badTurn.setContent("Hello");
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Flux.just(badTurn));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(any(UUID.class),
+                                any(UUID.class)))
                                 .thenReturn(Mono.empty());
 
-                // Act & Assert - The mapper returns null from un-stubbed
-                // memoryAssembler.assemble()
-                // which causes NullPointerException rather than IllegalStateException
-                StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectError(NullPointerException.class)
                                 .verify();
         }
@@ -224,42 +210,39 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("loadSnapshot should allow valid owned session and turns")
         void testLoadSnapshot_ValidOwnedData() {
-                // Arrange
-                String sessionId = "session-123";
-                String tenantId = "tenant-alice";
-
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(tenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_ALICE));
 
                 ConversationTurnEntity turn = new ConversationTurnEntity();
-                turn.setSessionId(sessionId);
+                turn.setSessionId(UUID.fromString(SESSION_123));
                 turn.setRole("user");
                 turn.setContent("Hello");
 
                 MemorySnapshot expectedSnapshot = mock(MemorySnapshot.class);
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Flux.just(turn));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(any(UUID.class),
+                                any(UUID.class)))
                                 .thenReturn(Mono.empty());
                 when(memoryAssembler.assemble(anyString(), anyList(), any(), any(), any()))
                                 .thenReturn(expectedSnapshot);
                 when(truncationStrategy.truncate(expectedSnapshot, 20))
                                 .thenReturn(expectedSnapshot);
 
-                // Act
-                StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectNext(expectedSnapshot)
                                 .verifyComplete();
 
-                // Verify calls were made
-                verify(sessionRepository).findBySessionId(sessionId);
-                verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId);
+                verify(sessionRepository).findById(UUID.fromString(SESSION_123));
+                verify(conversationRepository).findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123));
         }
 
         // ========== saveTurn Read Validation Tests ==========
@@ -267,93 +250,84 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("saveTurn should validate session ownership before updating")
         void testSaveTurn_ValidateSessionOwnershipOnExistingSession() {
-                // Arrange
-                String sessionId = "session-123";
-                String currentTenantId = "tenant-alice";
-                String sessionTenantId = "tenant-bob";
-
-                TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(sessionTenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_BOB));
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(currentTenantId, sessionId))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.empty());
                 when(conversationRepository.save(any(ConversationTurnEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-                doThrow(new TenantAccessDeniedException(sessionId, currentTenantId, sessionTenantId))
+                doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
                                 .when(accessValidator)
-                                .validateTenantAccessForSession(sessionId, sessionTenantId, currentTenantId);
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                // Act & Assert
                 StepVerifier.create(
-                                withTenant(currentTenantId, memoryService.saveTurn(sessionId, "message", "response")))
+                                withTenant(TENANT_ALICE, memoryService.saveTurn(SESSION_123, "message", "response")))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
-                // Note: saveTurn runs session validation, turn saves, and snapshot concurrently
-                // via Mono.when(), so conversationRepository.save() may be called before
-                // the session validation error propagates.
                 verify(memoryRepository, never()).save(any());
         }
 
         @Test
         @DisplayName("saveTurn should force tenantId from context when creating session")
         void testSaveTurn_CreateSessionForcesTenantFromContext() {
-                String sessionId = "session-create-123";
-                String tenantId = "tenant-alice";
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_CREATE));
 
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
-
-                when(sessionRepository.findBySessionId(sessionId)).thenReturn(Mono.empty());
+                when(sessionRepository.findById(UUID.fromString(SESSION_CREATE))).thenReturn(Mono.empty());
                 when(sessionRepository.save(any(SessionEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
                 when(conversationRepository.save(any(ConversationTurnEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_CREATE)))
                                 .thenReturn(Mono.empty());
                 when(memoryRepository.save(any(MemorySnapshotEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-                StepVerifier.create(withTenant(tenantId, memoryService.saveTurn(sessionId, "message", "response")))
+                StepVerifier.create(
+                                withTenant(TENANT_ALICE, memoryService.saveTurn(SESSION_CREATE, "message", "response")))
                                 .verifyComplete();
 
-                verify(sessionRepository).save(argThat(savedSession -> tenantId.equals(savedSession.getTenantId())
-                                && sessionId.equals(savedSession.getSessionId())));
+                verify(sessionRepository).save(
+                                argThat(savedSession -> UUID.fromString(TENANT_ALICE).equals(savedSession.getTenantId())
+                                                && UUID.fromString(SESSION_CREATE).equals(savedSession.getId())));
         }
 
         @Test
         @DisplayName("saveTurn should not modify existing session tenantId")
         void testSaveTurn_DoesNotModifyExistingTenantId() {
-                String sessionId = "session-existing-123";
-                String tenantId = "tenant-alice";
-
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_EXISTING));
 
                 SessionEntity existingSession = new SessionEntity();
-                existingSession.setSessionId(sessionId);
-                existingSession.setTenantId(tenantId);
+                existingSession.setId(UUID.fromString(SESSION_EXISTING));
+                existingSession.setTenantId(UUID.fromString(TENANT_ALICE));
                 SessionEntity spySession = spy(existingSession);
 
-                when(sessionRepository.findBySessionId(sessionId)).thenReturn(Mono.just(spySession));
+                when(sessionRepository.findById(UUID.fromString(SESSION_EXISTING))).thenReturn(Mono.just(spySession));
                 when(sessionRepository.save(any(SessionEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
                 when(conversationRepository.save(any(ConversationTurnEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(tenantId, sessionId))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_EXISTING)))
                                 .thenReturn(Mono.empty());
                 when(memoryRepository.save(any(MemorySnapshotEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-                StepVerifier.create(withTenant(tenantId, memoryService.saveTurn(sessionId, "message", "response")))
+                StepVerifier.create(withTenant(TENANT_ALICE,
+                                memoryService.saveTurn(SESSION_EXISTING, "message", "response")))
                                 .verifyComplete();
 
-                verify(spySession, never()).setTenantId(anyString());
-                assertEquals(tenantId, spySession.getTenantId());
+                verify(spySession, never()).setTenantId(any(UUID.class));
+                assertEquals(UUID.fromString(TENANT_ALICE), spySession.getTenantId());
         }
 
         // ========== updateContext Read Validation Tests ==========
@@ -361,27 +335,21 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("updateContext should validate session ownership before updating context")
         void testUpdateContext_ValidateSessionOwnership() {
-                // Arrange
-                String sessionId = "session-123";
-                String currentTenantId = "tenant-alice";
-                String sessionTenantId = "tenant-bob";
-
-                TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(sessionTenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_BOB));
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
 
-                doThrow(new TenantAccessDeniedException(sessionId, currentTenantId, sessionTenantId))
+                doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
                                 .when(accessValidator)
-                                .validateTenantAccessForSession(sessionId, sessionTenantId, currentTenantId);
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                // Act & Assert
-                StepVerifier.create(withTenant(currentTenantId,
-                                memoryService.updateContext(sessionId, Map.of("key", "value"))))
+                StepVerifier.create(withTenant(TENANT_ALICE,
+                                memoryService.updateContext(SESSION_123, Map.of("key", "value"))))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
@@ -393,26 +361,20 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("clearContext should validate session ownership before clearing")
         void testClearContext_ValidateSessionOwnership() {
-                // Arrange
-                String sessionId = "session-123";
-                String currentTenantId = "tenant-alice";
-                String sessionTenantId = "tenant-bob";
-
-                TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(sessionTenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_BOB));
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
 
-                doThrow(new TenantAccessDeniedException(sessionId, currentTenantId, sessionTenantId))
+                doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
                                 .when(accessValidator)
-                                .validateTenantAccessForSession(sessionId, sessionTenantId, currentTenantId);
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                // Act & Assert
-                StepVerifier.create(withTenant(currentTenantId, memoryService.clearContext(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.clearContext(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
@@ -424,32 +386,28 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("purgeSession should validate session ownership before deletion")
         void testPurgeSession_ValidateSessionOwnership() {
-                // Arrange
-                String sessionId = "session-123";
-                String currentTenantId = "tenant-alice";
-                String sessionTenantId = "tenant-bob";
-
-                TenantContextHolder.set(new TenantContext(currentTenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(sessionTenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_BOB));
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
 
-                doThrow(new TenantAccessDeniedException(sessionId, currentTenantId, sessionTenantId))
+                doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
                                 .when(accessValidator)
-                                .validateTenantAccessForSession(sessionId, sessionTenantId, currentTenantId);
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                // Act & Assert
-                StepVerifier.create(withTenant(currentTenantId, memoryService.purgeSession(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.purgeSession(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
-                verify(sessionRepository, never()).deleteBySessionId(sessionId);
-                verify(memoryRepository, never()).deleteByTenantIdAndSessionId(anyString(), eq(sessionId));
-                verify(conversationRepository, never()).deleteByTenantIdAndSessionId(anyString(), eq(sessionId));
+                verify(sessionRepository, never()).deleteById(any(UUID.class));
+                verify(memoryRepository, never()).deleteByTenantIdAndSessionId(any(UUID.class),
+                                eq(UUID.fromString(SESSION_123)));
+                verify(conversationRepository, never()).deleteByTenantIdAndSessionId(any(UUID.class),
+                                eq(UUID.fromString(SESSION_123)));
         }
 
         // ========== Null Check Tests ==========
@@ -457,32 +415,27 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("loadSnapshot should reject conversation turn with null session ID")
         void testLoadSnapshot_RejectConversationTurnWithNullSessionId() {
-                // Arrange
-                String sessionId = "session-123";
-                String tenantId = "tenant-alice";
-
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity session = new SessionEntity();
-                session.setSessionId(sessionId);
-                session.setTenantId(tenantId);
+                session.setId(UUID.fromString(SESSION_123));
+                session.setTenantId(UUID.fromString(TENANT_ALICE));
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(session));
                 ConversationTurnEntity invalidTurn = new ConversationTurnEntity();
                 invalidTurn.setSessionId(null);
                 invalidTurn.setRole("user");
                 invalidTurn.setContent("Hello");
 
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Flux.just(invalidTurn));
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(any(UUID.class),
+                                any(UUID.class)))
                                 .thenReturn(Mono.empty());
 
-                // Act & Assert - The mapper returns null from un-stubbed
-                // memoryAssembler.assemble()
-                // which causes NullPointerException rather than IllegalStateException
-                StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectError(NullPointerException.class)
                                 .verify();
         }
@@ -490,26 +443,22 @@ class MemoryServiceImplReadValidationTest {
         @Test
         @DisplayName("Defensive null checks prevent invalid session data")
         void testDefensiveNullChecks_InvalidSessionData() {
-                // Arrange
-                String sessionId = "session-123";
-                String tenantId = "tenant-alice";
-
-                TenantContextHolder.set(new TenantContext(tenantId, sessionId));
+                TenantContextHolder.set(new TenantContext(TENANT_ALICE, SESSION_123));
 
                 SessionEntity invalidSession = new SessionEntity();
-                invalidSession.setSessionId(sessionId);
+                invalidSession.setId(UUID.fromString(SESSION_123));
                 invalidSession.setTenantId(null); // Invalid!
 
-                when(sessionRepository.findBySessionId(sessionId))
+                when(sessionRepository.findById(UUID.fromString(SESSION_123)))
                                 .thenReturn(Mono.just(invalidSession));
-                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(tenantId, sessionId))
+                when(conversationRepository.findByTenantIdAndSessionIdOrderByCreatedAtAsc(
+                                UUID.fromString(TENANT_ALICE), UUID.fromString(SESSION_123)))
                                 .thenReturn(Flux.empty());
-                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(anyString(), anyString()))
+                when(memoryRepository.findTopByTenantIdAndSessionIdOrderByCreatedAtDesc(any(UUID.class),
+                                any(UUID.class)))
                                 .thenReturn(Mono.empty());
 
-                // Act & Assert - null tenantId causes tenant mismatch before any null
-                // validation
-                StepVerifier.create(withTenant(tenantId, memoryService.loadSnapshot(sessionId)))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
         }

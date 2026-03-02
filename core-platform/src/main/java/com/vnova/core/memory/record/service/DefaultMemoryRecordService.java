@@ -117,7 +117,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
     }
 
     @Override
-    public Mono<MemoryRecordResponse> softDelete(String namespaceText, String key, Long expectedVersion, String deletedBy,
+    public Mono<MemoryRecordResponse> softDelete(String namespaceText, String key, Long expectedVersion,
+            String deletedBy,
             String reason) {
         if (expectedVersion == null || expectedVersion < 1) {
             return Mono.error(new MemoryRecordValidationException("expectedVersion must be >= 1"));
@@ -159,7 +160,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
     }
 
     @Override
-    public Mono<MemoryRecordQueryResponse> query(String namespaceText, String agent, String session, Long version, int page,
+    public Mono<MemoryRecordQueryResponse> query(String namespaceText, String agent, String session, Long version,
+            int page,
             int size) {
         validator.validatePage(page, size);
         if (isBlank(namespaceText)) {
@@ -176,7 +178,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
         return authorizationService.assertReadAccess(namespace).flatMap(actor -> observe("memory.query",
                 repository.query(actor,
-                        new MemoryRecordQuery(actor, namespace.canonical(), namespace.agent(), namespace.session(), version, page,
+                        new MemoryRecordQuery(actor, namespace.canonical(), namespace.agent(), namespace.session(),
+                                version, page,
                                 size))
                         .collectList()
                         .map(records -> normalizeQuery(records, version))
@@ -234,7 +237,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                 request.idempotencyKey());
 
         return withWriteRetry(repository.append(draft, null, true))
-                .flatMap(stored -> repository.trimHistory(namespace.canonical(), request.key(), properties.getMaxHistoryPerKey())
+                .flatMap(stored -> repository
+                        .trimHistory(namespace.canonical(), request.key(), properties.getMaxHistoryPerKey())
                         .thenReturn(stored))
                 .map(this::toDomain)
                 .doOnNext(record -> {
@@ -248,7 +252,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                 .doOnError(MemoryRecordConflictException.class, ex -> metrics.incrementConflicts());
     }
 
-    private Mono<MemoryRecord> doUpdate(MemoryNamespace namespace, String key, UpdateMemoryRecordRequest request, String actor) {
+    private Mono<MemoryRecord> doUpdate(MemoryNamespace namespace, String key, UpdateMemoryRecordRequest request,
+            String actor) {
         int ttlSeconds = validator.resolveTtl(request.ttlSeconds());
         String canonicalJson = canonicalJson(request.value());
         String checksum = checksum(canonicalJson);
@@ -284,14 +289,17 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                     cache.put(record, null);
                     cache.put(record, record.version());
                     metrics.incrementWrites();
-                    log.info("[MEMORY] op=update namespace={} key={} version={} expectedVersion={} checksum={} updatedBy={}",
-                            record.namespace(), record.key(), record.version(), request.expectedVersion(), record.checksum(),
+                    log.info(
+                            "[MEMORY] op=update namespace={} key={} version={} expectedVersion={} checksum={} updatedBy={}",
+                            record.namespace(), record.key(), record.version(), request.expectedVersion(),
+                            record.checksum(),
                             createdBy);
                 })
                 .doOnError(MemoryRecordConflictException.class, ex -> metrics.incrementConflicts());
     }
 
-    private Mono<MemoryRecord> doSoftDelete(MemoryNamespace namespace, String key, long expectedVersion, String deletedBy,
+    private Mono<MemoryRecord> doSoftDelete(MemoryNamespace namespace, String key, long expectedVersion,
+            String deletedBy,
             String reason, String actor) {
         Map<String, String> metadata = new LinkedHashMap<>();
         if (!isBlank(reason)) {
@@ -409,7 +417,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                     cache.put(record, record.version());
                     metrics.incrementWrites();
                     log.info("[MEMORY] op=rollback namespace={} key={} version={} targetVersion={} rolledBackBy={}",
-                            record.namespace(), record.key(), record.version(), request.targetVersion(), record.createdBy());
+                            record.namespace(), record.key(), record.version(), request.targetVersion(),
+                            record.createdBy());
                 })
                 .doOnError(MemoryRecordConflictException.class, ex -> metrics.incrementConflicts());
     }
@@ -499,7 +508,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         }
     }
 
-    private MemoryNamespace resolveNamespace(String namespaceText, String service, String agent, String session, String user) {
+    private MemoryNamespace resolveNamespace(String namespaceText, String service, String agent, String session,
+            String user) {
         if (!isBlank(namespaceText)) {
             return requireTenantScopedNamespace(MemoryNamespace.parse(namespaceText));
         }
