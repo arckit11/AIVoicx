@@ -1,16 +1,20 @@
 package com.vnova.ai.api;
 
-import com.vnova.contracts.conversation.AiResponse;
-import com.vnova.contracts.conversation.ConversationRequest;
-import com.vnova.contracts.memory.MemorySnapshot;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vnova.ai.llm.LlmAdapter;
 import com.vnova.ai.planner.ActionPlanner;
 import com.vnova.ai.reasoning.PromptBuilder;
-import com.vnova.ai.llm.LlmAdapter;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
+import com.vnova.contracts.conversation.AiResponse;
+import com.vnova.contracts.memory.MemorySnapshot;
 
 @RestController
 @RequestMapping("/api/v1/ai")
@@ -32,7 +36,17 @@ public class AiController {
     }
 
     @PostMapping("/reason")
-    public ResponseEntity<AiResponse> reason(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<AiResponse> reason(
+            @RequestHeader(value = "X-Tenant-Id", required = true) String tenantId,
+            @RequestHeader(value = "X-Session-Id", required = true) String sessionId,
+            @RequestHeader(value = "Authorization", required = true) String authHeader,
+            @RequestBody Map<String, Object> body) {
+
+        // Validate authorization header (Bearer token format)
+        if (!authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(401).build();
+        }
+
         String userMessage = (String) body.getOrDefault("userMessage", "");
 
         MemorySnapshot memory = null;

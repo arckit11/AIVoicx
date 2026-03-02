@@ -25,6 +25,7 @@ public class MemorySnapshotEntity {
     private UUID sessionId;
 
     @Column("context")
+    @javax.persistence.Convert(converter = com.vnova.core.security.EncryptedStringConverter.class)
     private String context;
 
     @Column("token_count")
