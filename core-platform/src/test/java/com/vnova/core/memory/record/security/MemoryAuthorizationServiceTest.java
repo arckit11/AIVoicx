@@ -12,13 +12,19 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.TenantAccessViolationEvent;
+import static org.mockito.ArgumentMatchers.argThat;
 
 class MemoryAuthorizationServiceTest {
 
     @Test
     void allowsConfiguredWriteRole() {
         MemoryRecordProperties properties = new MemoryRecordProperties();
-        MemoryAuthorizationService service = new MemoryAuthorizationService(properties);
+        EventPublisher eventPublisher = mock(EventPublisher.class);
+        MemoryAuthorizationService service = new MemoryAuthorizationService(properties, eventPublisher);
 
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 "tenant-1", "n/a", List.of(new SimpleGrantedAuthority("ROLE_MEMORY_WRITE")));
@@ -32,7 +38,8 @@ class MemoryAuthorizationServiceTest {
     void deniesWhenRoleMissing() {
         MemoryRecordProperties properties = new MemoryRecordProperties();
         properties.setWriteRoles(List.of("ROLE_MEMORY_ADMIN"));
-        MemoryAuthorizationService service = new MemoryAuthorizationService(properties);
+        EventPublisher eventPublisher = mock(EventPublisher.class);
+        MemoryAuthorizationService service = new MemoryAuthorizationService(properties, eventPublisher);
 
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 "tenant-1", "n/a", List.of(new SimpleGrantedAuthority("ROLE_MEMORY_WRITE")));
@@ -47,7 +54,8 @@ class MemoryAuthorizationServiceTest {
     void enforcesNamespacePrefixRestrictions() {
         MemoryRecordProperties properties = new MemoryRecordProperties();
         properties.setAllowedNamespacePrefixes(List.of("core:agent-a"));
-        MemoryAuthorizationService service = new MemoryAuthorizationService(properties);
+        EventPublisher eventPublisher = mock(EventPublisher.class);
+        MemoryAuthorizationService service = new MemoryAuthorizationService(properties, eventPublisher);
 
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 "tenant-1", "n/a", List.of(new SimpleGrantedAuthority("ROLE_MEMORY_ADMIN")));
@@ -56,5 +64,26 @@ class MemoryAuthorizationServiceTest {
                 .assertReadAccess(new MemoryNamespace("core", "agent-b", "session", null))
                 .contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth))
                 .block());
+    }
+
+    @Test
+    void deniesCrossTenantNamespaceUserMismatchAndEmitsEvent() {
+        MemoryRecordProperties properties = new MemoryRecordProperties();
+        EventPublisher eventPublisher = mock(EventPublisher.class);
+        MemoryAuthorizationService service = new MemoryAuthorizationService(properties, eventPublisher);
+
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                "tenant-a", "n/a", List.of(new SimpleGrantedAuthority("ROLE_MEMORY_ADMIN")));
+
+        assertThrows(MemoryRecordAccessDeniedException.class, () -> service
+                .assertReadAccess(new MemoryNamespace("core", "agent", "session", "tenant-b"))
+                .contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth))
+                .block());
+
+        verify(eventPublisher).publish(argThat(event -> event instanceof TenantAccessViolationEvent tv
+                && "core:agent:session:tenant-b".equals(tv.getEntityId())
+                && "tenant-a".equals(tv.getRequestedTenantId())
+                && "tenant-b".equals(tv.getActualTenantId())
+                && "tenant-a".equals(tv.getTenantId())));
     }
 }

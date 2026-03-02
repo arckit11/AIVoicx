@@ -23,7 +23,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -131,7 +130,8 @@ class MemoryServiceImplReadValidationTest {
 
                 org.mockito.Mockito.lenient()
                                 .doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
-                                .when(accessValidator).validateTenantAccessForSession(SESSION_123, TENANT_BOB);
+                                .when(accessValidator)
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
                 StepVerifier.create(withTenant(TENANT_ALICE, memoryService.loadSnapshot(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
@@ -265,9 +265,11 @@ class MemoryServiceImplReadValidationTest {
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
                 doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
-                                .when(accessValidator).validateTenantAccessForSession(SESSION_123, TENANT_BOB);
+                                .when(accessValidator)
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                StepVerifier.create(memoryService.saveTurn(SESSION_123, "message", "response"))
+                StepVerifier.create(
+                                withTenant(TENANT_ALICE, memoryService.saveTurn(SESSION_123, "message", "response")))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
@@ -290,7 +292,8 @@ class MemoryServiceImplReadValidationTest {
                 when(memoryRepository.save(any(MemorySnapshotEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-                StepVerifier.create(memoryService.saveTurn(SESSION_CREATE, "message", "response"))
+                StepVerifier.create(
+                                withTenant(TENANT_ALICE, memoryService.saveTurn(SESSION_CREATE, "message", "response")))
                                 .verifyComplete();
 
                 verify(sessionRepository).save(
@@ -319,7 +322,8 @@ class MemoryServiceImplReadValidationTest {
                 when(memoryRepository.save(any(MemorySnapshotEntity.class)))
                                 .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-                StepVerifier.create(memoryService.saveTurn(SESSION_EXISTING, "message", "response"))
+                StepVerifier.create(withTenant(TENANT_ALICE,
+                                memoryService.saveTurn(SESSION_EXISTING, "message", "response")))
                                 .verifyComplete();
 
                 verify(spySession, never()).setTenantId(any(UUID.class));
@@ -341,9 +345,11 @@ class MemoryServiceImplReadValidationTest {
                                 .thenReturn(Mono.just(session));
 
                 doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
-                                .when(accessValidator).validateTenantAccessForSession(SESSION_123, TENANT_BOB);
+                                .when(accessValidator)
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                StepVerifier.create(memoryService.updateContext(SESSION_123, Map.of("key", "value")))
+                StepVerifier.create(withTenant(TENANT_ALICE,
+                                memoryService.updateContext(SESSION_123, Map.of("key", "value"))))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
@@ -365,9 +371,10 @@ class MemoryServiceImplReadValidationTest {
                                 .thenReturn(Mono.just(session));
 
                 doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
-                                .when(accessValidator).validateTenantAccessForSession(SESSION_123, TENANT_BOB);
+                                .when(accessValidator)
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                StepVerifier.create(memoryService.clearContext(SESSION_123))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.clearContext(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 
@@ -389,9 +396,10 @@ class MemoryServiceImplReadValidationTest {
                                 .thenReturn(Mono.just(session));
 
                 doThrow(new TenantAccessDeniedException(SESSION_123, TENANT_ALICE, TENANT_BOB))
-                                .when(accessValidator).validateTenantAccessForSession(SESSION_123, TENANT_BOB);
+                                .when(accessValidator)
+                                .validateTenantAccessForSession(SESSION_123, TENANT_BOB, TENANT_ALICE);
 
-                StepVerifier.create(memoryService.purgeSession(SESSION_123))
+                StepVerifier.create(withTenant(TENANT_ALICE, memoryService.purgeSession(SESSION_123)))
                                 .expectError(TenantAccessDeniedException.class)
                                 .verify();
 

@@ -30,106 +30,109 @@ import static org.mockito.Mockito.when;
 
 class DefaultMemoryRecordServiceTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
-    private MemoryAuthorizationService authorizationService;
-    private DefaultMemoryRecordService service;
+        private final ObjectMapper mapper = new ObjectMapper();
+        private MemoryAuthorizationService authorizationService;
+        private DefaultMemoryRecordService service;
 
-    @BeforeEach
-    void setUp() {
-        MemoryRecordProperties properties = new MemoryRecordProperties();
-        properties.setWriteRetryAttempts(0);
+        @BeforeEach
+        void setUp() {
+                MemoryRecordProperties properties = new MemoryRecordProperties();
+                properties.setWriteRetryAttempts(0);
 
-        authorizationService = Mockito.mock(MemoryAuthorizationService.class);
-        when(authorizationService.assertReadAccess(any())).thenReturn(Mono.just("tenant-a"));
-        when(authorizationService.assertWriteAccess(any())).thenReturn(Mono.just("tenant-a"));
+                authorizationService = Mockito.mock(MemoryAuthorizationService.class);
+                when(authorizationService.assertReadAccess(any())).thenReturn(Mono.just("tenant-a"));
+                when(authorizationService.assertWriteAccess(any())).thenReturn(Mono.just("tenant-a"));
 
-        service = new DefaultMemoryRecordService(
-                new InMemoryMemoryRecordRepository(),
-                new MemoryEncryptionService(properties),
-                new MemoryRecordRequestValidator(properties),
-                authorizationService,
-                new MemoryRecordMetrics(new SimpleMeterRegistry()),
-                new MemoryReadCache(properties),
-                properties,
-                ObservationRegistry.create(),
-                mapper,
-                "core-platform");
-    }
+                service = new DefaultMemoryRecordService(
+                                new InMemoryMemoryRecordRepository(),
+                                new MemoryEncryptionService(properties),
+                                new MemoryRecordRequestValidator(properties),
+                                authorizationService,
+                                new MemoryRecordMetrics(new SimpleMeterRegistry()),
+                                new MemoryReadCache(properties),
+                                properties,
+                                ObservationRegistry.create(),
+                                mapper,
+                                "core-platform");
+        }
 
-    @Test
-    void createReadUpdateFlowMaintainsVersions() throws Exception {
-        var created = service.create(new CreateMemoryRecordRequest(
-                null,
-                "core-platform",
-                "agent-a",
-                "session-1",
-                null,
-                "order-context",
-                mapper.readTree("{\"intent\":\"buy\"}"),
-                300,
-                Map.of("source", "test"),
-                "tester",
-                "idem-1")).block();
+        @Test
+        void createReadUpdateFlowMaintainsVersions() throws Exception {
+                var created = service.create(new CreateMemoryRecordRequest(
+                                null,
+                                "core-platform",
+                                "agent-a",
+                                "session-1",
+                                "user-1",
+                                "order-context",
+                                mapper.readTree("{\"intent\":\"buy\"}"),
+                                300,
+                                Map.of("source", "test"),
+                                "tester",
+                                "idem-1")).block();
 
-        assertEquals(1L, created.version());
-        assertEquals("buy", created.value().get("intent").asText());
+                assertEquals(1L, created.version());
+                assertEquals("buy", created.value().get("intent").asText());
 
-        var updated = service.update("core-platform:agent-a:session-1", "order-context",
-                new UpdateMemoryRecordRequest(1L, mapper.readTree("{\"intent\":\"checkout\"}"), 300, Map.of(), "tester",
-                        "idem-2"))
-                .block();
+                var updated = service.update("core-platform:agent-a:session-1:user-1", "order-context",
+                                new UpdateMemoryRecordRequest(1L, mapper.readTree("{\"intent\":\"checkout\"}"), 300,
+                                                Map.of(), "tester",
+                                                "idem-2"))
+                                .block();
 
-        assertEquals(2L, updated.version());
-        assertEquals("checkout", updated.value().get("intent").asText());
-    }
+                assertEquals(2L, updated.version());
+                assertEquals("checkout", updated.value().get("intent").asText());
+        }
 
-    @Test
-    void rejectsStaleOptimisticVersion() throws Exception {
-        service.create(new CreateMemoryRecordRequest(
-                null,
-                "core-platform",
-                "agent-a",
-                "session-2",
-                null,
-                "k1",
-                mapper.readTree("{\"a\":1}"),
-                300,
-                Map.of(),
-                "tester",
-                null)).block();
+        @Test
+        void rejectsStaleOptimisticVersion() throws Exception {
+                service.create(new CreateMemoryRecordRequest(
+                                null,
+                                "core-platform",
+                                "agent-a",
+                                "session-2",
+                                "user-1",
+                                "k1",
+                                mapper.readTree("{\"a\":1}"),
+                                300,
+                                Map.of(),
+                                "tester",
+                                null)).block();
 
-        assertThrows(MemoryRecordConflictException.class, () -> service
-                .update("core-platform:agent-a:session-2", "k1",
-                        new UpdateMemoryRecordRequest(99L, mapper.readTree("{\"a\":2}"), 300, Map.of(), "tester", null))
-                .block());
-    }
+                assertThrows(MemoryRecordConflictException.class, () -> service
+                                .update("core-platform:agent-a:session-2:user-1", "k1",
+                                                new UpdateMemoryRecordRequest(99L, mapper.readTree("{\"a\":2}"), 300,
+                                                                Map.of(), "tester", null))
+                                .block());
+        }
 
-    @Test
-    void rollbackCreatesNewVersionFromHistory() throws Exception {
-        service.create(new CreateMemoryRecordRequest(
-                null, "core-platform", "agent-a", "session-3", null, "k1",
-                mapper.readTree("{\"state\":\"v1\"}"), 300, Map.of(), "tester", null)).block();
-        service.update("core-platform:agent-a:session-3", "k1",
-                new UpdateMemoryRecordRequest(1L, mapper.readTree("{\"state\":\"v2\"}"), 300, Map.of(), "tester", null))
-                .block();
+        @Test
+        void rollbackCreatesNewVersionFromHistory() throws Exception {
+                service.create(new CreateMemoryRecordRequest(
+                                null, "core-platform", "agent-a", "session-3", "user-1", "k1",
+                                mapper.readTree("{\"state\":\"v1\"}"), 300, Map.of(), "tester", null)).block();
+                service.update("core-platform:agent-a:session-3:user-1", "k1",
+                                new UpdateMemoryRecordRequest(1L, mapper.readTree("{\"state\":\"v2\"}"), 300, Map.of(),
+                                                "tester", null))
+                                .block();
 
-        var rolledBack = service.rollback("core-platform:agent-a:session-3", "k1",
-                new RollbackMemoryRecordRequest(1L, "tester"))
-                .block();
+                var rolledBack = service.rollback("core-platform:agent-a:session-3:user-1", "k1",
+                                new RollbackMemoryRecordRequest(1L, "tester"))
+                                .block();
 
-        assertEquals(3L, rolledBack.version());
-        assertEquals("v1", rolledBack.value().get("state").asText());
-    }
+                assertEquals(3L, rolledBack.version());
+                assertEquals("v1", rolledBack.value().get("state").asText());
+        }
 
-    @Test
-    void softDeleteMakesLatestRecordUnreadable() throws Exception {
-        service.create(new CreateMemoryRecordRequest(
-                null, "core-platform", "agent-a", "session-4", null, "k1",
-                mapper.readTree("{\"x\":1}"), 300, Map.of(), "tester", null)).block();
+        @Test
+        void softDeleteMakesLatestRecordUnreadable() throws Exception {
+                service.create(new CreateMemoryRecordRequest(
+                                null, "core-platform", "agent-a", "session-4", "user-1", "k1",
+                                mapper.readTree("{\"x\":1}"), 300, Map.of(), "tester", null)).block();
 
-        service.softDelete("core-platform:agent-a:session-4", "k1", 1L, "tester", "cleanup").block();
+                service.softDelete("core-platform:agent-a:session-4:user-1", "k1", 1L, "tester", "cleanup").block();
 
-        assertThrows(MemoryRecordNotFoundException.class,
-                () -> service.get("core-platform:agent-a:session-4", "k1", null).block());
-    }
+                assertThrows(MemoryRecordNotFoundException.class,
+                                () -> service.get("core-platform:agent-a:session-4:user-1", "k1", null).block());
+        }
 }

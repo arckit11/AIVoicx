@@ -6,8 +6,10 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Component;
+
+import java.util.Map;
 
 /**
  * Fail-fast database validator that runs on application startup.
@@ -19,10 +21,10 @@ import org.springframework.stereotype.Component;
 public class DatabaseValidationRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseValidationRunner.class);
-    private final JdbcTemplate jdbcTemplate;
+    private final DatabaseClient databaseClient;
 
-    public DatabaseValidationRunner(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public DatabaseValidationRunner(DatabaseClient databaseClient) {
+        this.databaseClient = databaseClient;
     }
 
     @Override
@@ -30,9 +32,9 @@ public class DatabaseValidationRunner implements ApplicationRunner {
         log.info("[BOOTSTRAP] Validating database connectivity...");
         try {
             // Attempt a simple connectivity check
-            Integer result = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
+            Map<String, Object> result = databaseClient.sql("SELECT 1").fetch().first().block();
 
-            if (result != null && result == 1) {
+            if (result != null && !result.isEmpty()) {
                 log.info("[BOOTSTRAP] Database validated successfully");
             } else {
                 throw new IllegalStateException("Unexpected result from database validation check");

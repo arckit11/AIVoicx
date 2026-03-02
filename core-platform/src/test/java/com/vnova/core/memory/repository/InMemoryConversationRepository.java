@@ -1,20 +1,22 @@
 package com.vnova.core.memory.repository;
 
 import com.vnova.core.memory.entity.ConversationTurnEntity;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import org.reactivestreams.Publisher;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.FluentQuery;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
+import java.util.function.Function;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Comparator;
 
 /**
  * Reactive in-memory implementation for testing.
@@ -53,19 +55,21 @@ public class InMemoryConversationRepository implements ConversationRepository {
         if (entity.getId() == null) {
             entity.setId(UUID.randomUUID());
         }
+        if (entity.getCreatedAt() == null) {
+            entity.setCreatedAt(Instant.now());
+        }
+        if (entity.getTenantId() == null) {
+            return Mono.error(new IllegalArgumentException("tenantId is required"));
+        }
         store.add(entity);
         return Mono.just(entity);
     }
 
-    @Override
-    public Mono<Long> count() {
-        return Mono.just((long) store.size());
-    }
-
-    @Override
-    public Mono<Void> delete(ConversationTurnEntity entity) {
-        store.remove(entity);
-        return Mono.empty();
+    public Mono<ConversationTurnEntity> findByIdAndTenantId(UUID id, UUID tenantId) {
+        return Mono.justOrEmpty(store.stream()
+                .filter(t -> t.getId() != null && t.getId().equals(id))
+                .filter(t -> t.getTenantId() != null && t.getTenantId().equals(tenantId))
+                .findFirst());
     }
 
     @Override
@@ -82,7 +86,7 @@ public class InMemoryConversationRepository implements ConversationRepository {
 
     @Override
     public Mono<Void> deleteAll(Publisher<? extends ConversationTurnEntity> entityStream) {
-        return Flux.from(entityStream).flatMap(this::delete).then();
+        return Flux.from(entityStream).doOnNext(store::remove).then();
     }
 
     @Override
@@ -94,6 +98,12 @@ public class InMemoryConversationRepository implements ConversationRepository {
     @Override
     public Mono<Void> deleteById(UUID id) {
         store.removeIf(t -> t.getId() != null && t.getId().equals(id));
+        return Mono.empty();
+    }
+
+    @Override
+    public Mono<Void> delete(ConversationTurnEntity entity) {
+        store.remove(entity);
         return Mono.empty();
     }
 
@@ -115,6 +125,11 @@ public class InMemoryConversationRepository implements ConversationRepository {
     @Override
     public Flux<ConversationTurnEntity> findAll() {
         return Flux.fromIterable(store);
+    }
+
+    @Override
+    public Mono<Long> count() {
+        return Mono.just((long) store.size());
     }
 
     @Override

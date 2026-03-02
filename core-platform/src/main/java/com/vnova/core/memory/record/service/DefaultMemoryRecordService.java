@@ -92,8 +92,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
     @Override
     public Mono<MemoryRecordResponse> create(CreateMemoryRecordRequest request) {
-        MemoryNamespace namespace = resolveNamespace(
-                request.namespace(), request.service(), request.agent(), request.session(), request.user());
+        MemoryNamespace namespace = requireTenantScopedNamespace(resolveNamespace(
+                request.namespace(), request.service(), request.agent(), request.session(), request.user()));
         validator.validateCreate(request, namespace);
 
         return authorizationService.assertWriteAccess(namespace)
@@ -104,7 +104,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
     @Override
     public Mono<MemoryRecordResponse> update(String namespaceText, String key, UpdateMemoryRecordRequest request) {
-        MemoryNamespace namespace = MemoryNamespace.parse(namespaceText);
+        MemoryNamespace namespace = parseAndRequireTenantScopedNamespace(namespaceText);
         validator.validateUpdate(request, namespace);
 
         return authorizationService.assertWriteAccess(namespace)
@@ -114,12 +114,13 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
     }
 
     @Override
-    public Mono<MemoryRecordResponse> softDelete(String namespaceText, String key, Long expectedVersion, String deletedBy,
+    public Mono<MemoryRecordResponse> softDelete(String namespaceText, String key, Long expectedVersion,
+            String deletedBy,
             String reason) {
         if (expectedVersion == null || expectedVersion < 1) {
             return Mono.error(new MemoryRecordValidationException("expectedVersion must be >= 1"));
         }
-        MemoryNamespace namespace = MemoryNamespace.parse(namespaceText);
+        MemoryNamespace namespace = parseAndRequireTenantScopedNamespace(namespaceText);
 
         return authorizationService.assertWriteAccess(namespace)
                 .flatMap(actor -> observe("memory.delete",
@@ -129,7 +130,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
     @Override
     public Mono<MemoryRecordResponse> get(String namespaceText, String key, Long version) {
-        MemoryNamespace namespace = MemoryNamespace.parse(namespaceText);
+        MemoryNamespace namespace = parseAndRequireTenantScopedNamespace(namespaceText);
         return authorizationService.assertReadAccess(namespace)
                 .flatMap(actor -> observe("memory.read",
                         doGet(namespace.canonical(), key, version)))
@@ -138,7 +139,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
     @Override
     public Flux<MemoryRecordResponse> history(String namespaceText, String key, int page, int size) {
-        MemoryNamespace namespace = MemoryNamespace.parse(namespaceText);
+        MemoryNamespace namespace = parseAndRequireTenantScopedNamespace(namespaceText);
         validator.validatePage(page, size);
 
         return authorizationService.assertReadAccess(namespace)
@@ -156,23 +157,27 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
     }
 
     @Override
-    public Mono<MemoryRecordQueryResponse> query(String namespaceText, String agent, String session, Long version, int page,
+    public Mono<MemoryRecordQueryResponse> query(String namespaceText, String agent, String session, Long version,
+            int page,
             int size) {
         validator.validatePage(page, size);
-        if (namespaceText == null && (agent == null || session == null)
-                && !properties.getAllowedNamespacePrefixes().isEmpty()) {
-            return Mono.error(new MemoryRecordValidationException(
-                    "namespace is required when namespace prefix restrictions are configured"));
+        if (isBlank(namespaceText)) {
+            return Mono.error(new IllegalArgumentException("namespace is required"));
         }
 
-        MemoryNamespace namespace = namespaceText == null ? null : MemoryNamespace.parse(namespaceText);
-        Mono<String> authCheck = namespace == null
-                ? authorizationService.assertReadAccess(
-                        new MemoryNamespace(defaultServiceName, agent == null ? "any" : agent, session == null ? "any" : session, null))
-                : authorizationService.assertReadAccess(namespace);
+        MemoryNamespace namespace = parseAndRequireTenantScopedNamespace(namespaceText);
+        if (!isBlank(agent) && !agent.equals(namespace.agent())) {
+            return Mono.error(new IllegalArgumentException("agent filter must match namespace agent segment"));
+        }
+        if (!isBlank(session) && !session.equals(namespace.session())) {
+            return Mono.error(new IllegalArgumentException("session filter must match namespace session segment"));
+        }
 
-        return authCheck.flatMap(actor -> observe("memory.query",
-                repository.query(new MemoryRecordQuery(namespaceText, agent, session, version, page, size))
+        return authorizationService.assertReadAccess(namespace).flatMap(actor -> observe("memory.query",
+                repository.query(actor,
+                        new MemoryRecordQuery(actor, namespace.canonical(), namespace.agent(), namespace.session(),
+                                version, page,
+                                size))
                         .collectList()
                         .map(records -> normalizeQuery(records, version))
                         .map(records -> pageSlice(records, page, size))
@@ -186,7 +191,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
     @Override
     public Mono<MemoryRecordResponse> rollback(String namespaceText, String key, RollbackMemoryRecordRequest request) {
-        MemoryNamespace namespace = MemoryNamespace.parse(namespaceText);
+        MemoryNamespace namespace = parseAndRequireTenantScopedNamespace(namespaceText);
 
         return authorizationService.assertWriteAccess(namespace)
                 .flatMap(actor -> observe("memory.rollback",
@@ -229,7 +234,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                 request.idempotencyKey());
 
         return withWriteRetry(repository.append(draft, null, true))
-                .flatMap(stored -> repository.trimHistory(namespace.canonical(), request.key(), properties.getMaxHistoryPerKey())
+                .flatMap(stored -> repository
+                        .trimHistory(namespace.canonical(), request.key(), properties.getMaxHistoryPerKey())
                         .thenReturn(stored))
                 .map(this::toDomain)
                 .doOnNext(record -> {
@@ -243,7 +249,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                 .doOnError(MemoryRecordConflictException.class, ex -> metrics.incrementConflicts());
     }
 
-    private Mono<MemoryRecord> doUpdate(MemoryNamespace namespace, String key, UpdateMemoryRecordRequest request, String actor) {
+    private Mono<MemoryRecord> doUpdate(MemoryNamespace namespace, String key, UpdateMemoryRecordRequest request,
+            String actor) {
         int ttlSeconds = validator.resolveTtl(request.ttlSeconds());
         String canonicalJson = canonicalJson(request.value());
         String checksum = checksum(canonicalJson);
@@ -279,14 +286,17 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                     cache.put(record, null);
                     cache.put(record, record.version());
                     metrics.incrementWrites();
-                    log.info("[MEMORY] op=update namespace={} key={} version={} expectedVersion={} checksum={} updatedBy={}",
-                            record.namespace(), record.key(), record.version(), request.expectedVersion(), record.checksum(),
+                    log.info(
+                            "[MEMORY] op=update namespace={} key={} version={} expectedVersion={} checksum={} updatedBy={}",
+                            record.namespace(), record.key(), record.version(), request.expectedVersion(),
+                            record.checksum(),
                             createdBy);
                 })
                 .doOnError(MemoryRecordConflictException.class, ex -> metrics.incrementConflicts());
     }
 
-    private Mono<MemoryRecord> doSoftDelete(MemoryNamespace namespace, String key, long expectedVersion, String deletedBy,
+    private Mono<MemoryRecord> doSoftDelete(MemoryNamespace namespace, String key, long expectedVersion,
+            String deletedBy,
             String reason, String actor) {
         Map<String, String> metadata = new LinkedHashMap<>();
         if (!isBlank(reason)) {
@@ -404,7 +414,8 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                     cache.put(record, record.version());
                     metrics.incrementWrites();
                     log.info("[MEMORY] op=rollback namespace={} key={} version={} targetVersion={} rolledBackBy={}",
-                            record.namespace(), record.key(), record.version(), request.targetVersion(), record.createdBy());
+                            record.namespace(), record.key(), record.version(), request.targetVersion(),
+                            record.createdBy());
                 })
                 .doOnError(MemoryRecordConflictException.class, ex -> metrics.incrementConflicts());
     }
@@ -494,9 +505,10 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         }
     }
 
-    private MemoryNamespace resolveNamespace(String namespaceText, String service, String agent, String session, String user) {
+    private MemoryNamespace resolveNamespace(String namespaceText, String service, String agent, String session,
+            String user) {
         if (!isBlank(namespaceText)) {
-            return MemoryNamespace.parse(namespaceText);
+            return requireTenantScopedNamespace(MemoryNamespace.parse(namespaceText));
         }
 
         String resolvedService = isBlank(service) ? defaultServiceName : service;
@@ -504,7 +516,21 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
             throw new MemoryRecordValidationException(
                     "Either namespace must be provided or both agent and session must be set");
         }
-        return new MemoryNamespace(resolvedService, agent, session, user);
+        return requireTenantScopedNamespace(new MemoryNamespace(resolvedService, agent, session, user));
+    }
+
+    private MemoryNamespace parseAndRequireTenantScopedNamespace(String namespaceText) {
+        if (isBlank(namespaceText)) {
+            throw new IllegalArgumentException("namespace is required");
+        }
+        return requireTenantScopedNamespace(MemoryNamespace.parse(namespaceText));
+    }
+
+    private MemoryNamespace requireTenantScopedNamespace(MemoryNamespace namespace) {
+        if (namespace.user() == null || namespace.user().isBlank()) {
+            throw new IllegalArgumentException("namespace must include tenant user segment");
+        }
+        return namespace;
     }
 
     private String canonicalJson(JsonNode value) {

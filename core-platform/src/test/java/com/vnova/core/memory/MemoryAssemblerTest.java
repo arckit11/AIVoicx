@@ -92,6 +92,7 @@ class MemoryAssemblerTest {
 
     private ConversationTurnEntity createTurn(String sessionId, String role, String content, Instant createdAt) {
         ConversationTurnEntity entity = new ConversationTurnEntity();
+        entity.setTenantId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
         entity.setSessionId(UUID.fromString(sessionId));
         entity.setRole(role);
         entity.setContent(content);

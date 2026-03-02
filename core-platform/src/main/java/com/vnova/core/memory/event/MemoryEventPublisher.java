@@ -1,94 +1,152 @@
 package com.vnova.core.memory.event;
 
 import com.vnova.core.context.TenantContextHolder;
-import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.events.EventPublisher;
+import com.vnova.observability.logging.LogConstants;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 /**
- * Tenant-aware publisher for memory domain events and metrics.
- *
- * <p>
- * Every publish method:
- * </p>
- * <ol>
- * <li>Resolves tenantId from TenantContextHolder (fails fast if missing)</li>
- * <li>Validates tenantId is non-blank before metric emission</li>
- * <li>Constructs a tenant-bound event (BaseMemoryEvent enforces non-blank)</li>
- * <li>Publishes the event via EventPublisher</li>
- * <li>Records the metric with tenant tag</li>
- * </ol>
- *
- * <p>
- * No event or metric is emitted without verified, non-blank tenant context.
- * </p>
+ * Publisher for memory observability events and metrics.
+ * Uses low-cardinality tags only (operation/outcome) for Prometheus safety.
  */
 @Component
 public class MemoryEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(MemoryEventPublisher.class);
+    private static final String OPERATIONS_METRIC = "vnova_memory_operations_total";
+    private static final String CONTEXT_ENTRIES_METRIC = "vnova_memory_context_entries";
+    private static final String CURRENT_CONTEXT_ENTRIES_METRIC = "vnova_memory_context_entries_current";
+    private static final String EVENT_PUBLISH_FAILURE_METRIC = "vnova_memory_event_publish_failures_total";
 
     private final EventPublisher eventPublisher;
     private final MeterRegistry meterRegistry;
+    private final AtomicLong currentContextEntries;
 
     public MemoryEventPublisher(EventPublisher eventPublisher, MeterRegistry meterRegistry) {
         this.eventPublisher = eventPublisher;
         this.meterRegistry = meterRegistry;
+        this.currentContextEntries = new AtomicLong(0L);
+        Gauge.builder(CURRENT_CONTEXT_ENTRIES_METRIC, currentContextEntries, AtomicLong::doubleValue)
+                .description("Latest observed context map size in entries")
+                .register(meterRegistry);
     }
 
     public void publishRead(String sessionId, String snapshotId) {
-        String tenantId = resolveAndValidateTenant();
-
-        MemoryReadEvent event = new MemoryReadEvent(tenantId, sessionId, snapshotId);
-        eventPublisher.publish(event);
-        recordMetric("memory.read.count", "Number of memory snapshot reads", tenantId);
-
-        log.debug("Published MEMORY_READ event for session {}", sessionId);
+        publishSuccess(resolveTenantFromContext(), sessionId, MemoryOperationType.READ, null);
     }
 
     public void publishWrite(String sessionId, String turnId, String role) {
-        String tenantId = resolveAndValidateTenant();
-
-        MemoryWriteEvent event = new MemoryWriteEvent(tenantId, sessionId, turnId, role);
-        eventPublisher.publish(event);
-        recordMetric("memory.write.count", "Number of conversation turns written", tenantId);
-
-        log.debug("Published MEMORY_WRITE event for session {}, role={}", sessionId, role);
+        publishSuccess(resolveTenantFromContext(), sessionId, MemoryOperationType.WRITE, null);
     }
 
     public void publishPurge(String sessionId) {
-        String tenantId = resolveAndValidateTenant();
-
-        MemoryPurgeEvent event = new MemoryPurgeEvent(tenantId, sessionId);
-        eventPublisher.publish(event);
-        recordMetric("memory.purge.count", "Number of session purges", tenantId);
-
-        log.debug("Published MEMORY_PURGE event for session {}", sessionId);
+        publishSuccess(resolveTenantFromContext(), sessionId, MemoryOperationType.PURGE, 0);
     }
 
-    private String resolveAndValidateTenant() {
-        final String tenantId;
+    public void publishSuccess(
+            String tenantId,
+            String sessionId,
+            MemoryOperationType operation,
+            Integer contextEntries) {
+        publish(tenantId, sessionId, operation, MemoryOperationOutcome.SUCCESS, contextEntries, null);
+    }
+
+    public void publishFailure(
+            String tenantId,
+            String sessionId,
+            MemoryOperationType operation,
+            Throwable error) {
+        publish(tenantId, sessionId, operation, MemoryOperationOutcome.FAILURE, null, error);
+    }
+
+    private void publish(
+            String tenantId,
+            String sessionId,
+            MemoryOperationType operation,
+            MemoryOperationOutcome outcome,
+            Integer contextEntries,
+            Throwable error) {
+        if (isBlank(tenantId) || isBlank(sessionId) || operation == null || outcome == null) {
+            log.warn("Skipping memory observability publish due to invalid event arguments");
+            return;
+        }
+
+        String correlationId = resolveCorrelationId(sessionId);
+        String errorType = error != null ? error.getClass().getSimpleName() : null;
+        String errorMessage = error != null ? error.getMessage() : null;
+
+        MemoryOperationEvent event;
         try {
-            tenantId = TenantContextHolder.getTenantId();
-        } catch (MissingTenantContextException ex) {
-            throw new IllegalStateException("Tenant context is missing — cannot publish memory events or metrics", ex);
+            event = new MemoryOperationEvent(
+                    tenantId,
+                    sessionId,
+                    correlationId,
+                    operation,
+                    outcome,
+                    contextEntries,
+                    errorType,
+                    errorMessage);
+        } catch (RuntimeException ex) {
+            log.warn("Skipping invalid memory observability event for session {}", sessionId, ex);
+            return;
         }
 
-        if (tenantId == null || tenantId.isBlank()) {
-            throw new IllegalStateException("Resolved tenantId is null or blank — cannot publish memory events or metrics");
+        try {
+            eventPublisher.publish(event);
+        } catch (RuntimeException publishError) {
+            Counter.builder(EVENT_PUBLISH_FAILURE_METRIC)
+                    .description("Total memory event publish failures")
+                    .tag("operation", operation.metricTagValue())
+                    .register(meterRegistry)
+                    .increment();
+            log.error("Failed to publish memory observability event for session {}", sessionId, publishError);
         }
-        return tenantId;
-    }
 
-    private void recordMetric(String name, String description, String tenantId) {
-        Counter.builder(name)
-                .description(description)
-                .tag("tenantId", tenantId)
+        Counter.builder(OPERATIONS_METRIC)
+                .description("Total memory operations by operation type and outcome")
+                .tag("operation", operation.metricTagValue())
+                .tag("outcome", outcome.metricTagValue())
                 .register(meterRegistry)
                 .increment();
+
+        if (event.getContextEntries() != null) {
+            DistributionSummary.builder(CONTEXT_ENTRIES_METRIC)
+                    .description("Observed memory context size in entries")
+                    .baseUnit("entries")
+                    .tag("operation", operation.metricTagValue())
+                    .register(meterRegistry)
+                    .record(event.getContextEntries());
+            currentContextEntries.set(event.getContextEntries());
+        }
+    }
+
+    private String resolveTenantFromContext() {
+        try {
+            return TenantContextHolder.getTenantId();
+        } catch (RuntimeException ex) {
+            log.warn("Tenant context missing, skipping compatibility memory event publish");
+            return null;
+        }
+    }
+
+    private String resolveCorrelationId(String sessionId) {
+        String requestId = MDC.get(LogConstants.REQUEST_ID);
+        if (!isBlank(requestId)) {
+            return requestId;
+        }
+        return sessionId;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

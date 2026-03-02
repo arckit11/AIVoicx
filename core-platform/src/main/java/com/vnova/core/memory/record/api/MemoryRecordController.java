@@ -43,7 +43,7 @@ public class MemoryRecordController {
 
     @GetMapping
     public Mono<ResponseEntity<MemoryRecordQueryResponse>> queryMemory(
-            @RequestParam(required = false) String namespace,
+            @RequestParam String namespace,
             @RequestParam(required = false) String agent,
             @RequestParam(required = false) String session,
             @RequestParam(required = false) Long version,

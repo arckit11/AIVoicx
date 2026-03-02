@@ -82,6 +82,7 @@ public class GlobalExceptionHandler {
                                 ex.getSessionId(),
                                 ex.getRequestTenantId(),
                                 ex.getResourceTenantId(),
+                                ex.getRequestTenantId(),
                                 correlationId));
 
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
@@ -102,6 +103,7 @@ public class GlobalExceptionHandler {
                                 ex.getSessionId(),
                                 ex.getRequestTenantId(),
                                 ex.getSessionTenantId(),
+                                ex.getRequestTenantId(),
                                 correlationId));
 
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(

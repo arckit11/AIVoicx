@@ -69,10 +69,9 @@ public class ConversationOrchestrator {
                                                         && !aiResponse.userContextUpdates().isEmpty()
                                                         && memory.sessionContext() != null
                                                         && memory.sessionContext().userId() != null) {
-                                                finalUpdateUserMemMono = Mono.fromRunnable(
-                                                                () -> memoryService.updateUserMemory(
-                                                                                memory.sessionContext().userId(),
-                                                                                aiResponse.userContextUpdates()));
+                                                finalUpdateUserMemMono = memoryService.updateUserMemory(
+                                                                memory.sessionContext().userId(),
+                                                                aiResponse.userContextUpdates());
                                         } else {
                                                 finalUpdateUserMemMono = Mono.empty();
                                         }

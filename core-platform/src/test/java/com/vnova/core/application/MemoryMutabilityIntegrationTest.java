@@ -3,6 +3,8 @@ package com.vnova.core.application;
 import com.vnova.contracts.conversation.AiResponse;
 import com.vnova.contracts.conversation.ConversationRequest;
 import com.vnova.contracts.memory.MemorySnapshot;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
 import com.vnova.core.memory.repository.InMemoryMemoryRepository;
 import com.vnova.core.memory.repository.InMemorySessionRepository;
@@ -69,8 +71,8 @@ class MemoryMutabilityIntegrationTest {
 
         @Test
         void shouldEvolveStateAcrossMultipleTurns() {
-                String sessionId = "mutability-session";
-                String tenantId = "test-tenant";
+                String sessionId = "00000000-0000-0000-0000-000000000001";
+                String tenantId = "00000000-0000-0000-0000-000000000002";
 
                 // Turn 1: Set a preference
                 mockAi.setNextContextUpdates(Map.of("pref", "fast"));

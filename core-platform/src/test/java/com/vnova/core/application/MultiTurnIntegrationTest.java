@@ -6,6 +6,8 @@ import com.vnova.contracts.conversation.ConversationRequest;
 import com.vnova.contracts.conversation.ConversationResponse;
 import com.vnova.contracts.execution.ExecutionResponse;
 import com.vnova.contracts.memory.MemorySnapshot;
+import com.vnova.core.events.EventPublisher;
+import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.InMemoryConversationRepository;
 import com.vnova.core.memory.repository.InMemoryMemoryRepository;
 import com.vnova.core.memory.repository.InMemorySessionRepository;
@@ -24,6 +26,8 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.UUID;
+
 /**
  * Integration test simulating a sequential multi-turn conversation.
  */
@@ -31,6 +35,12 @@ class MultiTurnIntegrationTest {
 
         private ConversationOrchestrator orchestrator;
         private MemoryServiceImpl memoryService;
+
+        private static final String TENANT_1 = UUID.randomUUID().toString();
+        private static final String TENANT_ACME = UUID.randomUUID().toString();
+        private static final String SESSION_1 = UUID.randomUUID().toString();
+        private static final String SESSION_2 = UUID.randomUUID().toString();
+        private static final String SESSION_3 = UUID.randomUUID().toString();
 
         /** Tracks the memory snapshot passed to the AI for each call. */
         private MemorySnapshot lastMemorySeenByAi;
@@ -48,6 +58,8 @@ class MultiTurnIntegrationTest {
                                 .mock(com.vnova.core.memory.guard.MemoryAccessValidator.class);
                 com.vnova.core.memory.repository.UserMemoryRepository userMemoryRepository = org.mockito.Mockito
                                 .mock(com.vnova.core.memory.repository.UserMemoryRepository.class);
+                org.mockito.Mockito.when(userMemoryRepository.save(org.mockito.ArgumentMatchers.any()))
+                                .thenAnswer(invocation -> reactor.core.publisher.Mono.just(invocation.getArgument(0)));
                 com.vnova.core.memory.policy.ContextPruningTrigger pruningTrigger = org.mockito.Mockito
                                 .mock(com.vnova.core.memory.policy.ContextPruningTrigger.class);
 
@@ -114,13 +126,13 @@ class MultiTurnIntegrationTest {
 
         @Test
         void shouldPreserveProductIdAcrossConversationTurns() {
-                String sessionId = "multi-turn-session-1";
+                String sessionId = SESSION_1;
 
                 // ── Turn 1: "Find shoes" ──
                 ConversationRequest turn1 = new ConversationRequest(
                                 sessionId, "Find shoes", Map.of());
 
-                ConversationResponse response1 = withTenant("tenant-1", orchestrator.handle(turn1)).block();
+                ConversationResponse response1 = withTenant(TENANT_1, orchestrator.handle(turn1)).block();
 
                 assertNotNull(response1);
                 assertTrue(response1.success(), "Turn 1 should succeed");
@@ -128,7 +140,7 @@ class MultiTurnIntegrationTest {
                                 "Turn 1 response should mention shoes");
 
                 // Verify execution result was fed back into memory
-                MemorySnapshot snapshotAfterTurn1 = withTenant("tenant-1", memoryService.loadSnapshot(sessionId))
+                MemorySnapshot snapshotAfterTurn1 = withTenant(TENANT_1, memoryService.loadSnapshot(sessionId))
                                 .block();
                 assertNotNull(snapshotAfterTurn1);
                 assertEquals("shoe-42", snapshotAfterTurn1.contextMetadata().get("currentProductId"),
@@ -140,7 +152,7 @@ class MultiTurnIntegrationTest {
                 ConversationRequest turn2 = new ConversationRequest(
                                 sessionId, "Add to cart", Map.of());
 
-                ConversationResponse response2 = withTenant("tenant-1", orchestrator.handle(turn2)).block();
+                ConversationResponse response2 = withTenant(TENANT_1, orchestrator.handle(turn2)).block();
 
                 assertNotNull(response2);
                 assertTrue(response2.success(), "Turn 2 should succeed");
@@ -159,41 +171,41 @@ class MultiTurnIntegrationTest {
 
         @Test
         void shouldMaintainSessionContextAcrossTurns() {
-                String sessionId = "multi-turn-session-2";
+                String sessionId = SESSION_2;
 
                 // Turn 1
-                withTenant("tenant-acme", orchestrator.handle(new ConversationRequest(
+                withTenant(TENANT_ACME, orchestrator.handle(new ConversationRequest(
                                 sessionId, "Find shoes", Map.of()))).block();
 
                 // Turn 2
-                withTenant("tenant-acme", orchestrator.handle(new ConversationRequest(
+                withTenant(TENANT_ACME, orchestrator.handle(new ConversationRequest(
                                 sessionId, "Add to cart", Map.of()))).block();
 
                 // Verify session context accumulated correctly
-                MemorySnapshot snapshot = withTenant("tenant-acme", memoryService.loadSnapshot(sessionId)).block();
+                MemorySnapshot snapshot = withTenant(TENANT_ACME, memoryService.loadSnapshot(sessionId)).block();
 
                 assertNotNull(snapshot);
                 assertNotNull(snapshot.sessionContext(), "Session context should be populated");
                 assertEquals(sessionId, snapshot.sessionContext().sessionId());
-                assertEquals("tenant-acme", snapshot.sessionContext().tenantId());
+                assertEquals(TENANT_ACME, snapshot.sessionContext().tenantId());
                 assertEquals(4, snapshot.sessionContext().turnCount(),
                                 "Turn count should be 4 after two conversations (2 turns each: user + assistant)");
         }
 
         @Test
         void shouldPreserveEarlierContextWhenNewExecutionAddsMore() {
-                String sessionId = "multi-turn-session-3";
+                String sessionId = SESSION_3;
 
                 // Turn 1: "Find shoes"
-                withTenant("tenant-1", orchestrator.handle(new ConversationRequest(
+                withTenant(TENANT_1, orchestrator.handle(new ConversationRequest(
                                 sessionId, "Find shoes", Map.of()))).block();
 
                 // Turn 2: "Add to cart"
-                withTenant("tenant-1", orchestrator.handle(new ConversationRequest(
+                withTenant(TENANT_1, orchestrator.handle(new ConversationRequest(
                                 sessionId, "Add to cart", Map.of()))).block();
 
                 // Both execution results should be merged in context
-                MemorySnapshot snapshot = withTenant("tenant-1", memoryService.loadSnapshot(sessionId)).block();
+                MemorySnapshot snapshot = withTenant(TENANT_1, memoryService.loadSnapshot(sessionId)).block();
 
                 assertNotNull(snapshot);
                 assertEquals("shoe-42", snapshot.contextMetadata().get("currentProductId"),

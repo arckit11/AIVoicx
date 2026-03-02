@@ -23,8 +23,9 @@ public class InMemorySessionRepository implements SessionRepository {
     private final List<SessionEntity> store = new ArrayList<>();
 
     @Override
-    public Flux<UUID> findExpiredSessionIds(Instant threshold) {
+    public Flux<UUID> findExpiredSessionIdsByTenantId(UUID tenantId, Instant threshold) {
         return Flux.fromIterable(store.stream()
+                .filter(s -> s.getTenantId() != null && s.getTenantId().equals(tenantId))
                 .filter(s -> s.getLastActiveAt() != null && s.getLastActiveAt().isBefore(threshold))
                 .map(SessionEntity::getId)
                 .collect(Collectors.toList()));

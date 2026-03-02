@@ -64,16 +64,6 @@ public class InMemoryMemoryRepository implements MemoryRepository {
         return Mono.empty();
     }
 
-    // Compatibility helper for tests
-    public Mono<MemorySnapshotEntity> findTopBySessionIdOrderByCreatedAtDesc(UUID sessionId) {
-        return Mono.justOrEmpty(store.stream()
-                .filter(snapshot -> sessionId != null && sessionId.equals(snapshot.getSessionId()))
-                .sorted(Comparator.comparing(
-                        MemorySnapshotEntity::getCreatedAt,
-                        Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .findFirst());
-    }
-
     public Mono<Void> deleteBySessionId(UUID sessionId) {
         store.removeIf(snapshot -> sessionId != null && sessionId.equals(snapshot.getSessionId()));
         return Mono.empty();

@@ -16,8 +16,8 @@ public interface SessionRepository extends R2dbcRepository<SessionEntity, UUID> 
 
     Mono<SessionEntity> findById(UUID id);
 
-    @Query("SELECT s.id FROM sessions s WHERE s.last_active_at < :threshold")
-    Flux<UUID> findExpiredSessionIds(@Param("threshold") Instant threshold);
+    @Query("SELECT s.id FROM sessions s WHERE s.tenant_id = :tenantId AND s.last_active_at < :threshold")
+    Flux<UUID> findExpiredSessionIdsByTenantId(@Param("tenantId") UUID tenantId, @Param("threshold") Instant threshold);
 
     Mono<Void> deleteById(UUID id);
 }
