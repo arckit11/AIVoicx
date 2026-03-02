@@ -10,7 +10,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 import static org.mockito.Mockito.when;
 
-@WebFluxTest(HealthController.class)
+@WebFluxTest(controllers = HealthController.class, properties = "vnova.platform.environment=local")
 class HealthControllerTest {
 
     @Autowired
