@@ -1,0 +1,20 @@
+vnova:
+  llm:
+    api-key: ${VNOVA_LLM_API_KEY:}
+    model: gemini-2.5-flash
+    max-tokens: 1024
+    temperature: 0.2
+    base-url: https://generativelanguage.googleapis.com
+    pricing:
+      providers:
+        gemini:
+          models:
+            gemini-2.5-flash:
+              input-cost-per-million-tokens: 0.30
+              output-cost-per-million-tokens: 2.50
+              cached-input-cost-per-million-tokens: 0.03
+            gemini-2.5-pro:
+              input-cost-per-million-tokens: 1.25
+              output-cost-per-million-tokens: 10.00
+              cached-input-cost-per-million-tokens: 0.125
+
