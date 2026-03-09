@@ -45,7 +45,6 @@ class LoggingFallbackTest {
                         .properties(
                                 "service.name=test",
                                 "service.version=1.0.0",
-                                "server.port=0",
                                 "spring.profiles.active=test",
                                 "spring.datasource.url=jdbc:h2:mem:fallback_test1;DB_CLOSE_DELAY=-1",
                                 "spring.datasource.driverClassName=org.h2.Driver",
@@ -59,7 +58,7 @@ class LoggingFallbackTest {
                                 "vnova.session.ttl=PT30M",
                                 "vnova.session.cleanup-rate=PT5M")
                         // Override environment to blank to force validation failure
-                        .run("--vnova.platform.environment="));
+                        .run("--server.port=0", "--vnova.platform.environment="));
 
         // Should fail due to missing vnova.platform.environment, not a logging error
         assertNotNull(thrown);
@@ -73,7 +72,6 @@ class LoggingFallbackTest {
                         "service.name=fallback-test",
                         "service.version=0.0.1",
                         "vnova.platform.environment=LOCAL",
-                        "server.port=0",
                         "spring.datasource.url=jdbc:h2:mem:fallback_test2;DB_CLOSE_DELAY=-1",
                         "spring.datasource.driverClassName=org.h2.Driver",
                         "spring.datasource.username=sa",
@@ -86,7 +84,7 @@ class LoggingFallbackTest {
                         "vnova.session.ttl=PT30M",
                         "vnova.session.cleanup-rate=PT5M")
                 .profiles("test")
-                .run();
+                .run("--server.port=0");
 
         try {
             assertTrue(context.isRunning(), "Context should be running with minimal valid config");

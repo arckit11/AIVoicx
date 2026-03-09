@@ -31,7 +31,8 @@ class SecretFailFastIntegrationTest {
                 .withPropertyValues(
                         "vnova.platform.environment=local",
                         "vnova.platform.tenant-mode=false",
-                        "vnova.platform.max-session-timeout=60"
+                        "vnova.platform.max-session-timeout=60",
+                        "spring.datasource.password=placeholder"
                 // vnova.security.jwt-secret is missing
                 )
                 .run(context -> {
