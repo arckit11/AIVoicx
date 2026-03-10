@@ -4,6 +4,10 @@ import com.vnova.ai.config.LlmProperties;
 import com.vnova.ai.llm.api.LlmClient;
 import com.vnova.ai.llm.api.LlmRequest;
 import com.vnova.ai.llm.api.LlmResponse;
+import com.vnova.ai.llm.audit.LlmAuditService;
+import com.vnova.ai.llm.security.sanitization.PromptBlockedException;
+import com.vnova.ai.llm.security.sanitization.PromptSanitizationResult;
+import com.vnova.ai.llm.security.sanitization.PromptSanitizer;
 import com.vnova.ai.llm.usage.LlmUsageService;
 import org.springframework.stereotype.Component;
 
@@ -16,17 +20,23 @@ public class GeminiLlmClient implements LlmClient {
     private final GeminiUsageMapper usageMapper;
     private final LlmUsageService llmUsageService;
     private final LlmProperties llmProperties;
+    private final PromptSanitizer promptSanitizer;
+    private final LlmAuditService llmAuditService;
 
     public GeminiLlmClient(
             GeminiApiClient geminiApiClient,
             GeminiUsageMapper usageMapper,
             LlmUsageService llmUsageService,
-            LlmProperties llmProperties
+            LlmProperties llmProperties,
+            PromptSanitizer promptSanitizer,
+            LlmAuditService llmAuditService
     ) {
         this.geminiApiClient = geminiApiClient;
         this.usageMapper = usageMapper;
         this.llmUsageService = llmUsageService;
         this.llmProperties = llmProperties;
+        this.promptSanitizer = promptSanitizer;
+        this.llmAuditService = llmAuditService;
     }
 
     @Override
@@ -34,23 +44,42 @@ public class GeminiLlmClient implements LlmClient {
         String model = request.model() == null || request.model().isBlank()
                 ? llmProperties.getModel()
                 : request.model();
+        String provider = provider();
 
-        GeminiDtos.GeminiGenerateResponse raw = geminiApiClient.generateContent(model, request.prompt());
-        String text = extractText(raw);
-        var usage = usageMapper.map(model, raw.usageMetadata);
+        llmAuditService.captureRequestReceived(request, provider, model);
 
-        LlmResponse response = new LlmResponse(
-                "gemini",
-                model,
-                text,
-                null,
-                Map.of(),
-                usage,
-                raw.responseId
-        );
+        PromptSanitizationResult sanitizationResult = promptSanitizer.sanitize(request, provider, model);
+        llmAuditService.capturePromptSanitized(request, provider, model, sanitizationResult);
 
-        llmUsageService.capture(request, response);
-        return response;
+        if (sanitizationResult.blocked()) {
+            llmAuditService.captureRequestBlocked(request, provider, model, sanitizationResult);
+            throw new PromptBlockedException("Prompt blocked by security policy");
+        }
+
+        try {
+            llmAuditService.captureProviderCallStarted(request, provider, model, sanitizationResult);
+
+            GeminiDtos.GeminiGenerateResponse raw = geminiApiClient.generateContent(model, sanitizationResult.sanitizedPrompt());
+            String text = extractText(raw);
+            var usage = usageMapper.map(model, raw.usageMetadata);
+
+            LlmResponse response = new LlmResponse(
+                    provider,
+                    model,
+                    text,
+                    null,
+                    Map.of(),
+                    usage,
+                    raw.responseId
+            );
+
+            llmUsageService.capture(request, response);
+            llmAuditService.captureProviderResponse(request, provider, model, sanitizationResult, request.requestId());
+            return response;
+        } catch (RuntimeException ex) {
+            llmAuditService.captureProviderFailure(request, provider, model, sanitizationResult, ex);
+            throw ex;
+        }
     }
 
     @Override
@@ -75,4 +104,3 @@ public class GeminiLlmClient implements LlmClient {
         return sb.toString();
     }
 }
-
