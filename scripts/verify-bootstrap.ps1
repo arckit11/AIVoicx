@@ -16,10 +16,15 @@ Write-Info "Starting Platform Verification..."
 # 1. Verify Java Version
 Write-Info "Checking Java version..."
 $javaVersion = java -version 2>&1 | Out-String
-if ($javaVersion -match 'version "25') {
-    Write-Success "Java 25 detected."
+if ($javaVersion -match 'version "(\d+)') {
+    $javaMajor = [int]$Matches[1]
+    if ($javaMajor -ge 21) {
+        Write-Success "Java $javaMajor detected (21+)."
+    } else {
+        Write-Error "Java 21+ required. Output: $javaVersion"
+    }
 } else {
-    Write-Error "Java 25 not found. Output: $javaVersion"
+    Write-Error "Unable to parse Java version. Output: $javaVersion"
 }
 
 # 2. Verify Maven

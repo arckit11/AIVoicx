@@ -21,10 +21,15 @@ info "Starting Platform Verification..."
 # 1. Verify Java Version
 info "Checking Java version..."
 JAVA_VER=$(java -version 2>&1 | head -n 1)
-if [[ "$JAVA_VER" == *"version \"25"* ]]; then
-    success "Java 25 detected."
+if [[ "$JAVA_VER" =~ version\ \"([0-9]+) ]]; then
+    JAVA_MAJOR="${BASH_REMATCH[1]}"
+    if (( JAVA_MAJOR >= 21 )); then
+        success "Java $JAVA_MAJOR detected (21+)."
+    else
+        error "Java 21+ required. Output: $JAVA_VER"
+    fi
 else
-    error "Java 25 not found. Output: $JAVA_VER"
+    error "Unable to parse Java version. Output: $JAVA_VER"
 fi
 
 # 2. Verify Maven
