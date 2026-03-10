@@ -1,0 +1,157 @@
+package com.vnova.ai.config;
+
+import com.vnova.ai.client.FallbackLLMClient;
+import com.vnova.ai.client.LLMClient;
+import com.vnova.ai.client.RetryableLLMClient;
+import com.vnova.ai.client.SafeLLMClient;
+import com.vnova.ai.client.TimeoutLLMClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+
+import java.time.Duration;
+
+/**
+ * Auto-configuration that assembles the resilient LLM client stack.
+ *
+ * <p>
+ * Composition order (inside → outside):
+ * </p>
+ * <ol>
+ * <li><b>Raw provider adapter</b> — implements {@link LLMClient}
+ * (e.g. {@code OpenAiAdapter}) and is contributed by a separate
+ * provider-specific configuration.</li>
+ * <li>{@link TimeoutLLMClient} — enforces the configured request
+ * timeout and cancels hanging requests.</li>
+ * <li>{@link SafeLLMClient} — normalises all vendor exceptions
+ * (including timeout) into {@link com.vnova.ai.error.LLMException}.</li>
+ * <li>{@link RetryableLLMClient} — adds configurable retry with
+ * backoff for transient failures. Emits error events on final failure.</li>
+ * <li>{@link FallbackLLMClient} — (optional) routes to a fallback
+ * provider when the primary fails after retries.</li>
+ * </ol>
+ *
+ * <p>
+ * The {@code @Primary} bean is the fully-wrapped, production-ready
+ * client that the rest of the application should inject.
+ * </p>
+ *
+ * @since 1.0.0
+ */
+@Configuration
+@EnableConfigurationProperties({ LlmProperties.class, LLMRetryProperties.class, LLMResilienceProperties.class })
+public class LLMClientConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(LLMClientConfig.class);
+
+    /**
+     * Wraps the raw provider adapter with timeout enforcement.
+     */
+    @Bean
+    public TimeoutLLMClient timeoutLLMClient(LLMClient rawClient,
+            LlmProperties llmProperties) {
+        Duration requestTimeout = Duration.ofMillis(llmProperties.getRequestTimeoutMs());
+        log.info("Wrapping LLM provider '{}' with timeout = {} ms",
+                rawClient.providerName(), requestTimeout.toMillis());
+        return new TimeoutLLMClient(rawClient, requestTimeout);
+    }
+
+    /**
+     * Wraps the timeout-protected client with error normalisation.
+     *
+     * <p>
+     * {@link SafeLLMClient} catches all provider-specific exceptions and
+     * normalises them into {@link com.vnova.ai.error.LLMException}.
+     * It does <b>not</b> emit events — that responsibility belongs to
+     * the outermost {@link RetryableLLMClient}.
+     * </p>
+     */
+    @Bean
+    public SafeLLMClient safeLLMClient(TimeoutLLMClient timeoutClient) {
+        log.info("Wrapping LLM provider '{}' with SafeLLMClient error handling",
+                timeoutClient.providerName());
+        return new SafeLLMClient(timeoutClient);
+    }
+
+    /**
+     * Adds retry resilience on top of the safe client.
+     *
+     * <p>
+     * Uses {@link LLMResilienceProperties} for retry configuration.
+     * Error events are emitted <b>only on final failure</b>.
+     * </p>
+     */
+    @Bean
+    public RetryableLLMClient retryableLLMClient(SafeLLMClient safeClient,
+            LLMResilienceProperties resilienceProperties,
+            ApplicationEventPublisher eventPublisher) {
+        log.info("Enabling LLM resilience policy: {}", resilienceProperties);
+        return new RetryableLLMClient(safeClient, resilienceProperties, eventPublisher);
+    }
+
+    /**
+     * The <b>primary</b> {@link LLMClient} bean that all application code injects.
+     *
+     * <p>
+     * When {@code llm.resilience.fallback-enabled = true}, the retry client
+     * is wrapped in a {@link FallbackLLMClient} that routes to the configured
+     * fallback provider on final failure. The fallback provider is resolved
+     * from the Spring context by its bean name and wrapped in its own
+     * {@link TimeoutLLMClient} + {@link SafeLLMClient} to ensure timeout
+     * protection and error normalisation.
+     * </p>
+     *
+     * <p>
+     * When fallback is disabled, this simply returns the retry client as-is.
+     * </p>
+     */
+    @Bean
+    @Primary
+    public LLMClient resilientLLMClient(RetryableLLMClient retryClient,
+            LLMResilienceProperties resilienceProperties,
+            LlmProperties llmProperties,
+            ApplicationEventPublisher eventPublisher,
+            ApplicationContext applicationContext) {
+
+        if (!resilienceProperties.isFallbackEnabled()) {
+            log.info("LLM fallback is disabled — using primary provider only");
+            return retryClient;
+        }
+
+        String fallbackName = resilienceProperties.getFallbackProvider();
+
+        // Resolve fallback provider from the Spring context by bean name
+        LLMClient fallbackRaw;
+        try {
+            fallbackRaw = applicationContext.getBean(fallbackName, LLMClient.class);
+        } catch (Exception ex) {
+            log.error("Failed to resolve fallback LLM provider bean '{}': {}. " +
+                    "Fallback is disabled.", fallbackName, ex.getMessage());
+            return retryClient;
+        }
+
+        // Wrap fallback in TimeoutLLMClient + SafeLLMClient for full protection
+        Duration requestTimeout = Duration.ofMillis(llmProperties.getRequestTimeoutMs());
+        LLMClient fallbackWithTimeout = new TimeoutLLMClient(fallbackRaw, requestTimeout);
+        LLMClient safeFallback = new SafeLLMClient(fallbackWithTimeout);
+
+        log.info("LLM fallback enabled: primary='{}' → fallback='{}' (timeout={}ms)",
+                retryClient.providerName(), fallbackName, requestTimeout.toMillis());
+        return new FallbackLLMClient(retryClient, safeFallback, fallbackName, eventPublisher);
+    }
+
+    /**
+     * Validates cross-field resilience constraints at startup.
+     */
+    @Bean
+    public LLMResilienceProperties validatedResilienceProperties(LLMResilienceProperties props) {
+        props.validate();
+        log.info("LLM resilience configuration validated: {}", props);
+        return props;
+    }
+}

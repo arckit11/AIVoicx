@@ -17,3 +17,20 @@ vnova:
 service:
   name: core-platform
   version: 1.0.0-SNAPSHOT
+
+# =============================================================================
+# LLM Resilience Configuration
+# =============================================================================
+# Retry and fallback policies for the LLM abstraction layer.
+# Override via environment variables:
+#   LLM_RESILIENCE_RETRY_ATTEMPTS=5
+#   LLM_RESILIENCE_RETRY_DELAY_MILLIS=1000
+#   LLM_RESILIENCE_FALLBACK_ENABLED=true
+#   LLM_RESILIENCE_FALLBACK_PROVIDER=anthropic
+# =============================================================================
+llm:
+  resilience:
+    retry-attempts: 3                      # Number of retry attempts (>= 0)
+    retry-delay-millis: 500                # Delay before first retry in ms (>= 0)
+    fallback-enabled: false                # Enable routing to a backup provider
+    fallback-provider: ""                  # Required when fallback-enabled = true
