@@ -1,5 +1,7 @@
 package com.vnova.contracts.llm;
 
+import java.util.concurrent.CompletableFuture;
+
 /**
  * Adapter interface that isolates provider-specific LLM logic.
  *
@@ -14,7 +16,7 @@ package com.vnova.contracts.llm;
  * 
  * <pre>
  * {@code
- * &#64;Service
+ * &#64;Component
  * public class GeminiAdapter implements LLMAdapter {
  *
  *     private final GeminiClient client;
@@ -30,22 +32,14 @@ package com.vnova.contracts.llm;
  *
  *     &#64;Override
  *     public LLMResponse generate(LLMRequest request) {
- *         // 1. Map LLMRequest → Gemini-native request
- *         // 2. Call Gemini API via client
- *         // 3. Map Gemini-native response → LLMResponse
- *         long start = System.currentTimeMillis();
- *         var geminiResult = client.generate(request.getPrompt(), ...);
- *         long latency = System.currentTimeMillis() - start;
+ *         var geminiResult = client.generate(request.getPrompt());
+ *         return mapResponse(geminiResult);
+ *     }
  *
- *         LLMResponse response = new LLMResponse();
- *         response.setContent(geminiResult.getText());
- *         response.setModel(geminiResult.getModelId());
- *         response.setProviderName("Gemini");
- *         response.setLatencyMs(latency);
- *         response.setTokenUsage(LLMResponse.TokenUsage.of(
- *                 geminiResult.getInputTokens(),
- *                 geminiResult.getOutputTokens()));
- *         return response;
+ *     &#64;Override
+ *     public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
+ *         return client.generateAsync(request.getPrompt())
+ *                 .thenApply(this::mapResponse);
  *     }
  * }
  * }
@@ -69,12 +63,25 @@ public interface LLMAdapter {
     LLMProvider getProvider();
 
     /**
-     * Sends a prompt to the underlying LLM provider and returns
-     * a standardized response.
+     * Sends a prompt to the underlying LLM provider synchronously.
      *
      * @param request the vendor-agnostic request
      * @return the vendor-agnostic response
      * @throws LLMException if the provider call fails
      */
     LLMResponse generate(LLMRequest request);
+
+    /**
+     * Sends a prompt to the underlying LLM provider asynchronously.
+     *
+     * <p>
+     * Adapters should prefer using native asynchronous HTTP clients
+     * (like Spring's WebClient or the provider's native async SDK)
+     * rather than blocking threads in a thread pool.
+     * </p>
+     *
+     * @param request the vendor-agnostic request
+     * @return a future that completes with the vendor-agnostic response
+     */
+    CompletableFuture<LLMResponse> generateAsync(LLMRequest request);
 }

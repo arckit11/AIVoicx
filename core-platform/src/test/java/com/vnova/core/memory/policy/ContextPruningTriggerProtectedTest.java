@@ -39,9 +39,7 @@ class ContextPruningTriggerProtectedTest {
                                 "session-1",
                                 List.of(new MemorySnapshot.TurnSummary("user", "message", "hello", Instant.now())),
                                 context,
-                                Map.of(),
-                                Instant.now(),
-                                null);
+                                null, Instant.now());
 
                 int totalTokens = trigger.calculateTotalTokens(snapshot);
 
@@ -71,9 +69,7 @@ class ContextPruningTriggerProtectedTest {
                                 "session-1",
                                 List.of(new MemorySnapshot.TurnSummary("user", "message", "hi", Instant.now())),
                                 context,
-                                Map.of(),
-                                Instant.now(),
-                                null);
+                                null, Instant.now());
 
                 int totalTokens = trigger.calculateTotalTokens(snapshot);
                 assertFalse(policy.needsPruning(totalTokens),
@@ -91,9 +87,7 @@ class ContextPruningTriggerProtectedTest {
                                 List.of(new MemorySnapshot.TurnSummary("user", "message", "show me shoes",
                                                 Instant.now())),
                                 context,
-                                Map.of(),
-                                Instant.now(),
-                                null);
+                                null, Instant.now());
 
                 TokenEstimator estimator = new HeuristicTokenEstimator();
                 int expectedTokens = estimator.estimate("show me shoes") + estimator.estimate(context.toString());
