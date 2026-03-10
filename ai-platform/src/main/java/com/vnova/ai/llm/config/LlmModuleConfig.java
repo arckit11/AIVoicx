@@ -1,7 +1,6 @@
 package com.vnova.ai.llm.config;
 
 import com.vnova.ai.config.LlmProperties;
-import com.vnova.ai.llm.security.sanitization.PromptSanitizationProperties;
 import com.vnova.ai.llm.usage.PricingProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -14,11 +13,7 @@ import java.time.Clock;
 
 @Configuration
 @EnableAsync
-@EnableConfigurationProperties({
-        LlmProperties.class,
-        PricingProperties.class,
-        PromptSanitizationProperties.class
-})
+@EnableConfigurationProperties({LlmProperties.class, PricingProperties.class})
 public class LlmModuleConfig {
 
     @Bean
@@ -37,3 +32,4 @@ public class LlmModuleConfig {
         return executor;
     }
 }
+
