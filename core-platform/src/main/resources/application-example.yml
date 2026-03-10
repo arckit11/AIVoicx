@@ -34,3 +34,26 @@ llm:
     retry-delay-millis: 500                # Delay before first retry in ms (>= 0)
     fallback-enabled: false                # Enable routing to a backup provider
     fallback-provider: ""                  # Required when fallback-enabled = true
+
+# =============================================================================
+# LLM Timeout Configuration
+# =============================================================================
+# Maximum time (ms) the platform waits for a single LLM provider response.
+# Applies to both primary and fallback provider paths.
+# Override via environment variable:
+#   LLM_TIMEOUT_REQUEST_TIMEOUT_MILLIS=60000
+# =============================================================================
+  timeout:
+    request-timeout-millis: 30000          # Default: 30 seconds (must be > 0)
+
+# =============================================================================
+# LLM Performance Monitoring Configuration
+# =============================================================================
+# Duration (ms) after which an LLM response is considered slow.
+# Used for observability — does NOT cancel or reject slow requests.
+# Override via environment variable:
+#   LLM_PERFORMANCE_SLOW_RESPONSE_THRESHOLD_MILLIS=10000
+# =============================================================================
+  performance:
+    slow-response-threshold-millis: 5000   # Default: 5 seconds (must be > 0)
+

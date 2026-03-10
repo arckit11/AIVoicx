@@ -3,6 +3,7 @@ package com.vnova.ai.client;
 import com.vnova.ai.error.LLMTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
@@ -89,8 +90,17 @@ public final class TimeoutLLMClient implements LLMClient {
                 // ── Map TimeoutException → LLMTimeoutException ──
                 .onErrorMap(TimeoutLLMClient::isTimeoutError,
                         throwable -> {
-                            log.warn("LLM request timed out after {} ms — provider='{}' model='{}' requestId='{}'",
-                                    requestTimeout.toMillis(), provider, model, requestId);
+                            try (MDC.MDCCloseable pMdc = MDC.putCloseable("provider", provider);
+                                    MDC.MDCCloseable mMdc = MDC.putCloseable("model",
+                                            model != null ? model : "unknown");
+                                    MDC.MDCCloseable tMdc = MDC.putCloseable("timeoutMillis",
+                                            String.valueOf(requestTimeout.toMillis()));
+                                    MDC.MDCCloseable eMdc = MDC.putCloseable("errorType", "TIMEOUT");
+                                    MDC.MDCCloseable cMdc = MDC.putCloseable("correlationId",
+                                            requestId != null ? requestId : "UNKNOWN")) {
+                                log.warn("LLM request timed out after {} ms",
+                                        requestTimeout.toMillis());
+                            }
                             return LLMTimeoutException.of(
                                     provider,
                                     model,

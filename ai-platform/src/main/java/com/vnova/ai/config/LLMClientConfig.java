@@ -1,6 +1,7 @@
 package com.vnova.ai.config;
 
 import com.vnova.ai.client.FallbackLLMClient;
+import com.vnova.ai.client.LatencyAwareLLMClient;
 import com.vnova.ai.client.LLMClient;
 import com.vnova.ai.client.RetryableLLMClient;
 import com.vnova.ai.client.SafeLLMClient;
@@ -13,6 +14,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import com.vnova.ai.metrics.LLMMetrics;
 
 import java.time.Duration;
 
@@ -28,6 +30,8 @@ import java.time.Duration;
  * provider-specific configuration.</li>
  * <li>{@link TimeoutLLMClient} — enforces the configured request
  * timeout and cancels hanging requests.</li>
+ * <li>{@link LatencyAwareLLMClient} — measures per-request latency
+ * and emits slow-response warnings.</li>
  * <li>{@link SafeLLMClient} — normalises all vendor exceptions
  * (including timeout) into {@link com.vnova.ai.error.LLMException}.</li>
  * <li>{@link RetryableLLMClient} — adds configurable retry with
@@ -44,7 +48,8 @@ import java.time.Duration;
  * @since 1.0.0
  */
 @Configuration
-@EnableConfigurationProperties({ LlmProperties.class, LLMRetryProperties.class, LLMResilienceProperties.class })
+@EnableConfigurationProperties({ LlmProperties.class, LLMRetryProperties.class, LLMResilienceProperties.class,
+        LLMTimeoutProperties.class, LLMPerformanceProperties.class })
 public class LLMClientConfig {
 
     private static final Logger log = LoggerFactory.getLogger(LLMClientConfig.class);
@@ -54,15 +59,28 @@ public class LLMClientConfig {
      */
     @Bean
     public TimeoutLLMClient timeoutLLMClient(LLMClient rawClient,
-            LlmProperties llmProperties) {
-        Duration requestTimeout = Duration.ofMillis(llmProperties.getRequestTimeoutMs());
+            LLMTimeoutProperties timeoutProperties) {
+        Duration requestTimeout = Duration.ofMillis(timeoutProperties.getRequestTimeoutMillis());
         log.info("Wrapping LLM provider '{}' with timeout = {} ms",
                 rawClient.providerName(), requestTimeout.toMillis());
         return new TimeoutLLMClient(rawClient, requestTimeout);
     }
 
     /**
-     * Wraps the timeout-protected client with error normalisation.
+     * Wraps the timeout-protected client with latency measurement.
+     */
+    @Bean
+    @Primary
+    public LLMClient latencyAwareLLMClient(LLMClient resilientLLMClient,
+            LLMPerformanceProperties performanceProperties,
+            LLMMetrics metrics) {
+        log.info("Wrapping resilient LLM client with latency measurement (slow threshold = {} ms)",
+                performanceProperties.getSlowResponseThresholdMillis());
+        return new LatencyAwareLLMClient(resilientLLMClient, performanceProperties, metrics);
+    }
+
+    /**
+     * Wraps the latency-aware client with error normalisation.
      *
      * <p>
      * {@link SafeLLMClient} catches all provider-specific exceptions and
@@ -72,10 +90,10 @@ public class LLMClientConfig {
      * </p>
      */
     @Bean
-    public SafeLLMClient safeLLMClient(TimeoutLLMClient timeoutClient) {
+    public SafeLLMClient safeLLMClient(LatencyAwareLLMClient latencyClient) {
         log.info("Wrapping LLM provider '{}' with SafeLLMClient error handling",
-                timeoutClient.providerName());
-        return new SafeLLMClient(timeoutClient);
+                latencyClient.providerName());
+        return new SafeLLMClient(latencyClient);
     }
 
     /**
@@ -114,7 +132,7 @@ public class LLMClientConfig {
     @Primary
     public LLMClient resilientLLMClient(RetryableLLMClient retryClient,
             LLMResilienceProperties resilienceProperties,
-            LlmProperties llmProperties,
+            LLMTimeoutProperties timeoutProperties,
             ApplicationEventPublisher eventPublisher,
             ApplicationContext applicationContext) {
 
@@ -135,10 +153,14 @@ public class LLMClientConfig {
             return retryClient;
         }
 
-        // Wrap fallback in TimeoutLLMClient + SafeLLMClient for full protection
-        Duration requestTimeout = Duration.ofMillis(llmProperties.getRequestTimeoutMs());
+        // Wrap fallback in TimeoutLLMClient + LatencyAwareLLMClient + SafeLLMClient for
+        // full protection
+        Duration requestTimeout = Duration.ofMillis(timeoutProperties.getRequestTimeoutMillis());
         LLMClient fallbackWithTimeout = new TimeoutLLMClient(fallbackRaw, requestTimeout);
-        LLMClient safeFallback = new SafeLLMClient(fallbackWithTimeout);
+        LLMClient fallbackWithLatency = new LatencyAwareLLMClient(fallbackWithTimeout,
+                applicationContext.getBean(LLMPerformanceProperties.class),
+                applicationContext.getBean(LLMMetrics.class));
+        LLMClient safeFallback = new SafeLLMClient(fallbackWithLatency);
 
         log.info("LLM fallback enabled: primary='{}' → fallback='{}' (timeout={}ms)",
                 retryClient.providerName(), fallbackName, requestTimeout.toMillis());
