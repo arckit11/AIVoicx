@@ -27,6 +27,20 @@ public class LlmProperties {
     @NotNull(message = "vnova.llm.temperature must be provided")
     private Double temperature;
 
+    /**
+     * Maximum time (in milliseconds) to wait for an LLM provider response.
+     * <p>
+     * Applies to both synchronous and asynchronous calls.
+     * When exceeded, the request is cancelled and a timeout exception is thrown.
+     * </p>
+     * <p>
+     * Default: 30000 (30 seconds).
+     * </p>
+     */
+    @NotNull(message = "vnova.llm.request-timeout-ms must be provided")
+    @Positive(message = "vnova.llm.request-timeout-ms must be positive")
+    private Long requestTimeoutMs = 30_000L;
+
     public String getApiKey() {
         return apiKey;
     }
@@ -59,6 +73,14 @@ public class LlmProperties {
         this.temperature = temperature;
     }
 
+    public Long getRequestTimeoutMs() {
+        return requestTimeoutMs;
+    }
+
+    public void setRequestTimeoutMs(Long requestTimeoutMs) {
+        this.requestTimeoutMs = requestTimeoutMs;
+    }
+
     @Override
     public String toString() {
         return "LlmProperties{" +
@@ -66,6 +88,7 @@ public class LlmProperties {
                 "model='" + model + '\'' +
                 ", maxTokens=" + maxTokens +
                 ", temperature=" + temperature +
+                ", requestTimeoutMs=" + requestTimeoutMs +
                 '}';
     }
 }
