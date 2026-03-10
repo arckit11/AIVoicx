@@ -57,7 +57,7 @@ class ContextPruningBehaviorTest {
 
         private MemorySnapshot snapshot(String sessionId, List<MemorySnapshot.TurnSummary> turns,
                         Map<String, Object> contextMetadata) {
-                return new MemorySnapshot(sessionId, turns, contextMetadata, Map.of(), Instant.now(), null);
+                return new MemorySnapshot(sessionId, turns, contextMetadata, null, Instant.now());
         }
 
         /**
@@ -209,12 +209,12 @@ class ContextPruningBehaviorTest {
                                         assertNotNull(pruned, "Stub should produce a result snapshot");
 
                                         // The summary turn should exist at the beginning
-                                        assertTrue(pruned.recentTurns().get(0).type().equals("summary"),
+                                        assertTrue(pruned.recentTurns().get(0).turnType().equals("summary"),
                                                         "First turn should be a summary");
 
                                         // Recent turns should be preserved — check by timestamp
                                         List<MemorySnapshot.TurnSummary> recentTurns = pruned.recentTurns().stream()
-                                                        .filter(t -> !"summary".equals(t.type()))
+                                                        .filter(t -> !"summary".equals(t.turnType()))
                                                         .toList();
                                         assertTrue(recentTurns.stream().anyMatch(t -> t.timestamp().equals(t3)),
                                                         "Turn at t3 should be preserved");
@@ -473,9 +473,8 @@ class ContextPruningBehaviorTest {
                                         snapshot.sessionId(),
                                         result,
                                         snapshot.contextMetadata(),
-                                        snapshot.userMetadata(),
-                                        snapshot.snapshotTimestamp(),
-                                        snapshot.sessionContext());
+                                        snapshot.sessionContext(),
+                                        snapshot.createdAt());
 
                         return Mono.empty();
                 }

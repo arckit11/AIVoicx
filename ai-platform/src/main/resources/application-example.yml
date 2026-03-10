@@ -1,0 +1,46 @@
+vnova:
+  llm:
+    api-key: ${VNOVA_LLM_API_KEY:}
+    credentials:
+      refresh-interval: PT15M
+    model: gemini-2.5-flash
+    max-tokens: 1024
+    temperature: 0.2
+    base-url: https://generativelanguage.googleapis.com
+    security:
+      sanitization:
+        enabled: true
+        strict-mode: false
+        default-action: MASK
+        rule-actions:
+          bearer_token: BLOCK
+          api_key: BLOCK
+          password: REDACT
+          card_number: REDACT
+          sensitive_field_name: REDACT
+        sensitive-field-names:
+          - password
+          - secret
+          - token
+          - authorization
+          - api_key
+          - apikey
+          - access_key
+          - client_secret
+          - card_number
+          - cvv
+          - tenant_internal_id
+          - customer_internal_id
+          - private_key
+    pricing:
+      providers:
+        gemini:
+          models:
+            gemini-2.5-flash:
+              input-cost-per-million-tokens: 0.30
+              output-cost-per-million-tokens: 2.50
+              cached-input-cost-per-million-tokens: 0.03
+            gemini-2.5-pro:
+              input-cost-per-million-tokens: 1.25
+              output-cost-per-million-tokens: 10.00
+              cached-input-cost-per-million-tokens: 0.125

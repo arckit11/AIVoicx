@@ -2,9 +2,9 @@ package com.vnova.core.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import javax.annotation.PostConstruct;
-import javax.persistence.AttributeConverter;
-import javax.persistence.Converter;
+import jakarta.annotation.PostConstruct;
+import jakarta.persistence.AttributeConverter;
+import jakarta.persistence.Converter;
 import java.util.Base64;
 
 @Converter
@@ -23,7 +23,8 @@ public class EncryptedStringConverter implements AttributeConverter<String, Stri
 
     @Override
     public String convertToDatabaseColumn(String attribute) {
-        if (attribute == null || attribute.isEmpty()) return attribute;
+        if (attribute == null || attribute.isEmpty())
+            return attribute;
         // Prevent double encryption: check if already base64 and decryptable
         try {
             String decrypted = aesUtil.decrypt(attribute);
@@ -38,7 +39,8 @@ public class EncryptedStringConverter implements AttributeConverter<String, Stri
 
     @Override
     public String convertToEntityAttribute(String dbData) {
-        if (dbData == null || dbData.isEmpty()) return dbData;
+        if (dbData == null || dbData.isEmpty())
+            return dbData;
         try {
             // No logging of decrypted values
             return aesUtil.decrypt(dbData);

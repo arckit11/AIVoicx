@@ -1,0 +1,21 @@
+package com.vnova.ai.reasoning;
+
+import com.vnova.contracts.memory.MemorySnapshot;
+import org.springframework.stereotype.Component;
+
+import java.util.stream.Collectors;
+
+@Component
+public class ConversationFormatter {
+
+    public String format(MemorySnapshot memory) {
+        if (memory == null || memory.recentTurns().isEmpty()) {
+            return "";
+        }
+
+        return memory.recentTurns().stream()
+                .map(t -> t.role() + ": " + t.content())
+                .collect(Collectors.joining("\n"));
+    }
+}
+
