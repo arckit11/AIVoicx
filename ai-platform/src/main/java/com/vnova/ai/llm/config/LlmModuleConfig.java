@@ -1,5 +1,8 @@
 package com.vnova.ai.llm.config;
 
+import com.vnova.ai.llm.api.LlmClient;
+import com.vnova.ai.llm.provider.gemini.GeminiAdapter;
+
 import com.vnova.ai.config.LlmProperties;
 import com.vnova.ai.llm.usage.PricingProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -31,5 +34,12 @@ public class LlmModuleConfig {
         executor.initialize();
         return executor;
     }
+
+    
+
+    @Bean
+public LlmClient geminiClient(LlmProperties properties) {
+    return new GeminiAdapter(properties.getGemini().getApiKey());
+}
 }
 
