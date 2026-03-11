@@ -1,0 +1,28 @@
+vnova:
+  llm:
+    gemini:
+      apiKey: ${GEMINI_API_KEY}   # Gemini API key from env variable
+      model: "gemini-pro"
+      maxTokens: 1024
+      temperature: 0.7
+      base-url: "https://generativelanguage.googleapis.com/v1beta"
+    claude:
+      apiKey: ${CLAUDE_API_KEY}   # Claude API key from env variable
+      model: "claude-2"
+      maxTokens: 1024
+      temperature: 0.7
+      base-url: "https://api.claude.ai"
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/vnova
+    username: vnova_user
+    password: vnova_pass
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update       # or update if you want Spring to auto-create missing tables
+    show-sql: true
+    properties:
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
