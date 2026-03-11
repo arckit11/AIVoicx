@@ -25,8 +25,16 @@ import reactor.core.publisher.Mono;
  *
  * @since 1.0.0
  */
-@FunctionalInterface
 public interface LLMClient {
+
+    /**
+     * Accepts a fully constructed prompt, sends it to the LLM provider,
+     * and returns a structured LLMResponse object.
+     *
+     * @param prompt the fully constructed prompt
+     * @return a structured LLMResponse object
+     */
+    LLMResponse sendPrompt(String prompt);
 
     /**
      * Send a request to the LLM provider and return the response.
