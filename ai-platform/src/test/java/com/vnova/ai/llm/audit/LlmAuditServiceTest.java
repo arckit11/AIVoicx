@@ -3,6 +3,9 @@ package com.vnova.ai.llm.audit;
 import com.vnova.ai.llm.api.LlmRequest;
 import com.vnova.ai.llm.security.sanitization.PromptSanitizationResult;
 import com.vnova.ai.llm.security.sanitization.SanitizationAction;
+import com.vnova.ai.llm.support.RequestContext;
+import com.vnova.ai.llm.support.RequestContextHolder;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -21,6 +24,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class LlmAuditServiceTest {
+
+    @AfterEach
+    void cleanup() {
+        RequestContextHolder.clear();
+    }
 
     @Test
     void captureProviderResponse_persistsSuccessAuditRecord() {
@@ -44,6 +52,15 @@ class LlmAuditServiceTest {
                 false
         );
 
+        RequestContextHolder.set(new RequestContext(
+                "tenant-1",
+                "session-1",
+                "request-1",
+                "/ai/intent",
+                "intent_detection",
+                "corr-1"
+        ));
+
         service.captureProviderResponse(request, "gemini", "gemini-2.5-flash", sanitization, "request-1");
 
         org.mockito.ArgumentCaptor<LlmAuditRecord> captor = org.mockito.ArgumentCaptor.forClass(LlmAuditRecord.class);
@@ -55,11 +72,13 @@ class LlmAuditServiceTest {
         assertThat(record.getSanitizedPrompt()).isEqualTo("safe prompt");
         assertThat(record.getPromptHash()).isNotBlank();
         assertThat(record.getTokenUsageReference()).isEqualTo("request-1");
+        assertThat(record.getCorrelationId()).isEqualTo("corr-1");
 
         org.mockito.ArgumentCaptor<LlmAuditEvent> eventCaptor = org.mockito.ArgumentCaptor.forClass(LlmAuditEvent.class);
         verify(publisher).publish(eventCaptor.capture());
         LlmAuditEvent event = eventCaptor.getValue();
         assertThat(event.status()).isEqualTo("PROVIDER_RESPONSE_RECEIVED");
+        assertThat(event.correlationId()).isEqualTo("corr-1");
         assertThat(event.toString()).doesNotContain("safe prompt");
     }
 
@@ -137,6 +156,7 @@ class LlmAuditServiceTest {
         assertThat(record.getErrorMessage()).doesNotContain("supersecret");
         assertThat(record.getErrorMessage()).doesNotContain("abcd123456");
         assertThat(record.getErrorMessage()).contains("[REDACTED]");
+        assertThat(record.getCorrelationId()).isEqualTo("request-1");
     }
 
     @Test
@@ -165,12 +185,14 @@ class LlmAuditServiceTest {
         Instant to = Instant.parse("2026-03-09T23:59:59Z");
 
         repository.findByRequestIdOrderByEventTimestampAsc("request-1");
+        repository.findByCorrelationIdOrderByEventTimestampAsc("corr-1");
         repository.findBySessionIdOrderByEventTimestampAsc("session-1");
         repository.findByTenantIdAndEventTimestampBetweenOrderByEventTimestampAsc("tenant-1", from, to);
         repository.findByTenantIdAndProviderAndModelAndEventTimestampBetweenOrderByEventTimestampAsc(
                 "tenant-1", "gemini", "gemini-2.5-flash", from, to);
 
         verify(repository).findByRequestIdOrderByEventTimestampAsc("request-1");
+        verify(repository).findByCorrelationIdOrderByEventTimestampAsc("corr-1");
         verify(repository).findBySessionIdOrderByEventTimestampAsc("session-1");
         verify(repository).findByTenantIdAndEventTimestampBetweenOrderByEventTimestampAsc("tenant-1", from, to);
         verify(repository).findByTenantIdAndProviderAndModelAndEventTimestampBetweenOrderByEventTimestampAsc(

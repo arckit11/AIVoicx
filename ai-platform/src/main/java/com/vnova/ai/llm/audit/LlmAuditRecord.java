@@ -17,7 +17,8 @@ import java.util.UUID;
                 @Index(name = "idx_llm_audit_tenant_time", columnList = "tenant_id,event_timestamp"),
                 @Index(name = "idx_llm_audit_request_id", columnList = "request_id"),
                 @Index(name = "idx_llm_audit_session_id", columnList = "session_id"),
-                @Index(name = "idx_llm_audit_provider_model", columnList = "provider,model")
+                @Index(name = "idx_llm_audit_provider_model", columnList = "provider,model"),
+                @Index(name = "idx_llm_audit_correlation_id", columnList = "correlation_id")
         })
 public class LlmAuditRecord {
 
@@ -33,6 +34,9 @@ public class LlmAuditRecord {
 
     @Column(name = "request_id", nullable = false, length = 100)
     private String requestId;
+
+    @Column(name = "correlation_id", length = 100)
+    private String correlationId;
 
     @Column(name = "provider", nullable = false, length = 50)
     private String provider;
@@ -87,6 +91,7 @@ public class LlmAuditRecord {
             String tenantId,
             String sessionId,
             String requestId,
+            String correlationId,
             String provider,
             String model,
             String useCase,
@@ -107,6 +112,7 @@ public class LlmAuditRecord {
         record.tenantId = tenantId;
         record.sessionId = sessionId;
         record.requestId = requestId;
+        record.correlationId = correlationId;
         record.provider = provider;
         record.model = model;
         record.useCase = useCase;
@@ -139,6 +145,10 @@ public class LlmAuditRecord {
 
     public String getRequestId() {
         return requestId;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
     }
 
     public String getProvider() {

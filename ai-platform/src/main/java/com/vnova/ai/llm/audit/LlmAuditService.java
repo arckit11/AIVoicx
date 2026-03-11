@@ -1,9 +1,12 @@
 package com.vnova.ai.llm.audit;
 
 import com.vnova.ai.llm.api.LlmRequest;
+import com.vnova.ai.llm.context.MdcContextUtil;
 import com.vnova.ai.llm.security.SecretRedactionUtil;
 import com.vnova.ai.llm.security.sanitization.PromptSanitizationResult;
 import com.vnova.ai.llm.security.sanitization.SanitizationAction;
+import com.vnova.ai.llm.support.RequestContext;
+import com.vnova.ai.llm.support.RequestContextHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -173,6 +176,7 @@ public class LlmAuditService {
                 request.tenantId(),
                 request.sessionId(),
                 request.requestId(),
+                resolveCorrelationId(request),
                 provider,
                 model,
                 request.useCase(),
@@ -219,6 +223,30 @@ public class LlmAuditService {
             return "unknown";
         }
         return String.valueOf(metadata.getOrDefault("endpoint", "unknown"));
+    }
+
+    private String resolveCorrelationId(LlmRequest request) {
+        RequestContext context = RequestContextHolder.get();
+        if (context != null && context.correlationId() != null && !context.correlationId().isBlank()) {
+            return context.correlationId();
+        }
+
+        String mdcCorrelationId = MdcContextUtil.currentCorrelationId();
+        if (mdcCorrelationId != null && !mdcCorrelationId.isBlank()) {
+            return mdcCorrelationId;
+        }
+
+        if (request.metadata() != null) {
+            Object correlationId = request.metadata().get("correlationId");
+            if (correlationId == null) {
+                correlationId = request.metadata().get("correlation_id");
+            }
+            if (correlationId != null) {
+                return String.valueOf(correlationId);
+            }
+        }
+
+        return request.requestId();
     }
 
     private String truncate(String value, int maxLength) {
