@@ -9,6 +9,8 @@ import java.util.UUID;
 public interface LlmAuditRepository extends JpaRepository<LlmAuditRecord, UUID> {
     List<LlmAuditRecord> findByRequestIdOrderByEventTimestampAsc(String requestId);
 
+    List<LlmAuditRecord> findByCorrelationIdOrderByEventTimestampAsc(String correlationId);
+
     List<LlmAuditRecord> findByTenantIdAndEventTimestampBetweenOrderByEventTimestampAsc(
             String tenantId,
             Instant from,

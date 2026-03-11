@@ -1,6 +1,7 @@
 package com.vnova.ai.llm.provider.gemini;
 
 import com.vnova.ai.config.LlmProperties;
+import com.vnova.ai.llm.context.MdcContextUtil;
 import com.vnova.ai.llm.security.SecretRedactionUtil;
 import com.vnova.ai.llm.security.credentials.CredentialAccessException;
 import com.vnova.ai.llm.security.credentials.LlmCredentialMetrics;
@@ -19,6 +20,8 @@ import java.util.Map;
 
 @Component
 public class GeminiApiClient {
+
+    private static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
 
     private final RestClient restClient;
     private final LlmProperties llmProperties;
@@ -52,12 +55,19 @@ public class GeminiApiClient {
         );
 
         try {
-            return restClient.post()
+            RestClient.RequestBodySpec requestSpec = restClient.post()
                     .uri(uriBuilder -> uriBuilder
                             .path("/v1beta/models/{model}:generateContent")
                             .queryParam(credential.queryParameterName(), credential.secret())
                             .build(model))
-                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+
+            String correlationId = MdcContextUtil.currentCorrelationId();
+            if (correlationId != null && !correlationId.isBlank()) {
+                requestSpec = requestSpec.header(CORRELATION_ID_HEADER, correlationId);
+            }
+
+            return requestSpec
                     .body(payload)
                     .retrieve()
                     .body(GeminiDtos.GeminiGenerateResponse.class);

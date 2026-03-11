@@ -1,6 +1,7 @@
 package com.vnova.ai.llm.config;
 
 import com.vnova.ai.config.LlmProperties;
+import com.vnova.ai.llm.context.ContextCopyingTaskDecorator;
 import com.vnova.ai.llm.security.sanitization.PromptSanitizationProperties;
 import com.vnova.ai.llm.usage.PricingProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -33,6 +34,7 @@ public class LlmModuleConfig {
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(8);
         executor.setQueueCapacity(1000);
+        executor.setTaskDecorator(new ContextCopyingTaskDecorator());
         executor.initialize();
         return executor;
     }

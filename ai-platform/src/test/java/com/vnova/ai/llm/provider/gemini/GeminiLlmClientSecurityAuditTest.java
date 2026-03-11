@@ -4,6 +4,13 @@ import com.vnova.ai.config.LlmProperties;
 import com.vnova.ai.llm.api.LlmRequest;
 import com.vnova.ai.llm.api.LlmResponse;
 import com.vnova.ai.llm.audit.LlmAuditService;
+import com.vnova.ai.llm.context.CorrelationContextManager;
+import com.vnova.ai.llm.context.CorrelationScope;
+import com.vnova.ai.llm.observability.events.LlmTraceEmitter;
+import com.vnova.ai.llm.observability.events.LlmTraceStage;
+import com.vnova.ai.llm.observability.logging.LlmLogMetadata;
+import com.vnova.ai.llm.observability.logging.LlmLogMetadataMapper;
+import com.vnova.ai.llm.observability.logging.LlmSafeLogger;
 import com.vnova.ai.llm.security.sanitization.PromptBlockedException;
 import com.vnova.ai.llm.security.sanitization.PromptSanitizationResult;
 import com.vnova.ai.llm.security.sanitization.PromptSanitizer;
@@ -11,6 +18,7 @@ import com.vnova.ai.llm.security.sanitization.SanitizationAction;
 import com.vnova.ai.llm.usage.LlmUsageService;
 import com.vnova.ai.llm.usage.TokenUsage;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -20,10 +28,15 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,24 +44,12 @@ class GeminiLlmClientSecurityAuditTest {
 
     @Test
     void blockedPrompt_doesNotCallProvider() {
-        GeminiApiClient apiClient = mock(GeminiApiClient.class);
-        GeminiUsageMapper usageMapper = mock(GeminiUsageMapper.class);
-        LlmUsageService usageService = mock(LlmUsageService.class);
-        LlmProperties properties = llmProperties();
-        PromptSanitizer sanitizer = mock(PromptSanitizer.class);
-        LlmAuditService auditService = mock(LlmAuditService.class);
+        TestFixture fixture = fixture();
 
-        GeminiLlmClient client = new GeminiLlmClient(
-                apiClient,
-                usageMapper,
-                usageService,
-                properties,
-                sanitizer,
-                auditService
-        );
+        GeminiLlmClient client = fixture.client();
 
         LlmRequest request = request("Authorization: Bearer super-secret");
-        when(sanitizer.sanitize(request, "gemini", "gemini-2.5-flash"))
+        when(fixture.sanitizer.sanitize(request, "gemini", "gemini-2.5-flash"))
                 .thenReturn(new PromptSanitizationResult(
                         request.prompt().length(),
                         "[REDACTED]",
@@ -61,28 +62,38 @@ class GeminiLlmClientSecurityAuditTest {
                 .isInstanceOf(PromptBlockedException.class)
                 .hasMessageContaining("blocked");
 
-        verify(apiClient, never()).generateContent(any(), any());
-        verify(usageService, never()).capture(any(), any());
-        verify(auditService).captureRequestBlocked(eq(request), eq("gemini"), eq("gemini-2.5-flash"), any());
+        verify(fixture.apiClient, never()).generateContent(any(), any());
+        verify(fixture.usageService, never()).capture(any(), any());
+        verify(fixture.auditService).captureRequestBlocked(eq(request), eq("gemini"), eq("gemini-2.5-flash"), any());
+
+        ArgumentCaptor<LlmTraceStage> stageCaptor = ArgumentCaptor.forClass(LlmTraceStage.class);
+        verify(fixture.traceEmitter, times(4)).emit(
+                stageCaptor.capture(),
+                any(),
+                eq("corr-1"),
+                eq(request),
+                eq("gemini"),
+                eq("gemini-2.5-flash"),
+                any(),
+                any(),
+                any(),
+                any(),
+                anyBoolean()
+        );
+        assertThat(stageCaptor.getAllValues()).containsExactly(
+                LlmTraceStage.LLM_REQUEST_RECEIVED,
+                LlmTraceStage.LLM_PROMPT_SANITIZED,
+                LlmTraceStage.LLM_REQUEST_BLOCKED,
+                LlmTraceStage.LLM_FLOW_COMPLETED
+        );
+        verify(fixture.scope).close();
     }
 
     @Test
-    void normalPrompt_keepsExistingFlowAndCapturesAudit() {
-        GeminiApiClient apiClient = mock(GeminiApiClient.class);
-        GeminiUsageMapper usageMapper = mock(GeminiUsageMapper.class);
-        LlmUsageService usageService = mock(LlmUsageService.class);
-        LlmProperties properties = llmProperties();
-        PromptSanitizer sanitizer = mock(PromptSanitizer.class);
-        LlmAuditService auditService = mock(LlmAuditService.class);
+    void normalPrompt_keepsExistingFlowAndCapturesObservability() {
+        TestFixture fixture = fixture();
 
-        GeminiLlmClient client = new GeminiLlmClient(
-                apiClient,
-                usageMapper,
-                usageService,
-                properties,
-                sanitizer,
-                auditService
-        );
+        GeminiLlmClient client = fixture.client();
 
         LlmRequest request = request("hello world");
         PromptSanitizationResult sanitizationResult = new PromptSanitizationResult(
@@ -92,7 +103,7 @@ class GeminiLlmClientSecurityAuditTest {
                 SanitizationAction.ALLOW,
                 false
         );
-        when(sanitizer.sanitize(request, "gemini", "gemini-2.5-flash")).thenReturn(sanitizationResult);
+        when(fixture.sanitizer.sanitize(request, "gemini", "gemini-2.5-flash")).thenReturn(sanitizationResult);
 
         GeminiDtos.GeminiGenerateResponse raw = new GeminiDtos.GeminiGenerateResponse();
         raw.responseId = "resp-1";
@@ -103,10 +114,10 @@ class GeminiLlmClientSecurityAuditTest {
         candidate.content.parts = java.util.List.of(part);
         raw.candidates = java.util.List.of(candidate);
 
-        when(apiClient.generateContent("gemini-2.5-flash", "hello world")).thenReturn(raw);
+        when(fixture.apiClient.generateContent("gemini-2.5-flash", "hello world")).thenReturn(raw);
         TokenUsage usage = sampleUsage();
-        when(usageMapper.map("gemini-2.5-flash", raw.usageMetadata)).thenReturn(usage);
-        doNothing().when(usageService).capture(any(), any());
+        when(fixture.usageMapper.map("gemini-2.5-flash", raw.usageMetadata)).thenReturn(usage);
+        doNothing().when(fixture.usageService).capture(any(), any());
 
         LlmResponse response = client.generate(request);
 
@@ -118,32 +129,58 @@ class GeminiLlmClientSecurityAuditTest {
         assertThat(response.tokenUsage()).isEqualTo(usage);
         assertThat(response.rawResponseId()).isEqualTo("resp-1");
 
-        verify(apiClient).generateContent("gemini-2.5-flash", "hello world");
-        verify(usageService).capture(eq(request), any(LlmResponse.class));
-        verify(auditService).captureRequestReceived(eq(request), eq("gemini"), eq("gemini-2.5-flash"));
-        verify(auditService).capturePromptSanitized(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult));
-        verify(auditService).captureProviderCallStarted(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult));
-        verify(auditService).captureProviderResponse(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult), eq("request-1"));
-        verify(auditService, never()).captureProviderFailure(any(), any(), any(), any(), any());
+        verify(fixture.apiClient).generateContent("gemini-2.5-flash", "hello world");
+        verify(fixture.usageService).capture(eq(request), any(LlmResponse.class));
+        verify(fixture.auditService).captureRequestReceived(eq(request), eq("gemini"), eq("gemini-2.5-flash"));
+        verify(fixture.auditService).capturePromptSanitized(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult));
+        verify(fixture.auditService).captureProviderCallStarted(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult));
+        verify(fixture.auditService).captureProviderResponse(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult), eq("request-1"));
+        verify(fixture.auditService, never()).captureProviderFailure(any(), any(), any(), any(), any());
+        verify(fixture.logMetadataMapper, atLeastOnce()).map(
+                anyString(),
+                eq(request),
+                eq("corr-1"),
+                eq("gemini"),
+                eq("gemini-2.5-flash"),
+                any(),
+                any(),
+                any(),
+                anyBoolean(),
+                anyString(),
+                any()
+        );
+
+        ArgumentCaptor<LlmTraceStage> stageCaptor = ArgumentCaptor.forClass(LlmTraceStage.class);
+        verify(fixture.traceEmitter, times(7)).emit(
+                stageCaptor.capture(),
+                any(),
+                eq("corr-1"),
+                eq(request),
+                eq("gemini"),
+                eq("gemini-2.5-flash"),
+                any(),
+                any(),
+                any(),
+                any(),
+                anyBoolean()
+        );
+        assertThat(stageCaptor.getAllValues()).containsExactly(
+                LlmTraceStage.LLM_REQUEST_RECEIVED,
+                LlmTraceStage.LLM_PROMPT_SANITIZED,
+                LlmTraceStage.LLM_PROVIDER_CALL_STARTED,
+                LlmTraceStage.LLM_PROVIDER_CALL_COMPLETED,
+                LlmTraceStage.LLM_USAGE_RECORDED,
+                LlmTraceStage.LLM_AUDIT_RECORDED,
+                LlmTraceStage.LLM_FLOW_COMPLETED
+        );
+        verify(fixture.scope).close();
     }
 
     @Test
-    void providerFailure_isAuditedAndPropagated() {
-        GeminiApiClient apiClient = mock(GeminiApiClient.class);
-        GeminiUsageMapper usageMapper = mock(GeminiUsageMapper.class);
-        LlmUsageService usageService = mock(LlmUsageService.class);
-        LlmProperties properties = llmProperties();
-        PromptSanitizer sanitizer = mock(PromptSanitizer.class);
-        LlmAuditService auditService = mock(LlmAuditService.class);
+    void providerFailure_isAuditedAndEmitsFailureStages() {
+        TestFixture fixture = fixture();
 
-        GeminiLlmClient client = new GeminiLlmClient(
-                apiClient,
-                usageMapper,
-                usageService,
-                properties,
-                sanitizer,
-                auditService
-        );
+        GeminiLlmClient client = fixture.client();
 
         LlmRequest request = request("hello world");
         PromptSanitizationResult sanitizationResult = new PromptSanitizationResult(
@@ -153,16 +190,85 @@ class GeminiLlmClientSecurityAuditTest {
                 SanitizationAction.ALLOW,
                 false
         );
-        when(sanitizer.sanitize(request, "gemini", "gemini-2.5-flash")).thenReturn(sanitizationResult);
-        when(apiClient.generateContent("gemini-2.5-flash", "hello world"))
+        when(fixture.sanitizer.sanitize(request, "gemini", "gemini-2.5-flash")).thenReturn(sanitizationResult);
+        when(fixture.apiClient.generateContent("gemini-2.5-flash", "hello world"))
                 .thenThrow(new IllegalStateException("provider unavailable"));
 
         assertThatThrownBy(() -> client.generate(request))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("provider unavailable");
 
-        verify(auditService).captureProviderFailure(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult), any(Throwable.class));
-        verify(usageService, never()).capture(any(), any());
+        verify(fixture.auditService).captureProviderFailure(eq(request), eq("gemini"), eq("gemini-2.5-flash"), eq(sanitizationResult), any(Throwable.class));
+        verify(fixture.usageService, never()).capture(any(), any());
+
+        ArgumentCaptor<LlmTraceStage> stageCaptor = ArgumentCaptor.forClass(LlmTraceStage.class);
+        verify(fixture.traceEmitter, times(5)).emit(
+                stageCaptor.capture(),
+                any(),
+                eq("corr-1"),
+                eq(request),
+                eq("gemini"),
+                eq("gemini-2.5-flash"),
+                any(),
+                any(),
+                any(),
+                any(),
+                anyBoolean()
+        );
+        assertThat(stageCaptor.getAllValues()).containsExactly(
+                LlmTraceStage.LLM_REQUEST_RECEIVED,
+                LlmTraceStage.LLM_PROMPT_SANITIZED,
+                LlmTraceStage.LLM_PROVIDER_CALL_STARTED,
+                LlmTraceStage.LLM_PROVIDER_CALL_FAILED,
+                LlmTraceStage.LLM_FLOW_COMPLETED
+        );
+        verify(fixture.scope).close();
+    }
+
+    private TestFixture fixture() {
+        GeminiApiClient apiClient = mock(GeminiApiClient.class);
+        GeminiUsageMapper usageMapper = mock(GeminiUsageMapper.class);
+        LlmUsageService usageService = mock(LlmUsageService.class);
+        LlmProperties properties = llmProperties();
+        PromptSanitizer sanitizer = mock(PromptSanitizer.class);
+        LlmAuditService auditService = mock(LlmAuditService.class);
+        CorrelationContextManager correlationContextManager = mock(CorrelationContextManager.class);
+        CorrelationScope scope = mock(CorrelationScope.class);
+        when(scope.correlationId()).thenReturn("corr-1");
+        when(correlationContextManager.openScope(any(LlmRequest.class))).thenReturn(scope);
+
+        LlmLogMetadataMapper logMetadataMapper = mock(LlmLogMetadataMapper.class);
+        when(logMetadataMapper.map(anyString(), any(), anyString(), anyString(), anyString(), any(), any(), any(), anyBoolean(), anyString(), any()))
+                .thenReturn(dummyMetadata());
+
+        LlmSafeLogger safeLogger = mock(LlmSafeLogger.class);
+        LlmTraceEmitter traceEmitter = mock(LlmTraceEmitter.class);
+
+        GeminiLlmClient client = new GeminiLlmClient(
+                apiClient,
+                usageMapper,
+                usageService,
+                properties,
+                sanitizer,
+                auditService,
+                correlationContextManager,
+                logMetadataMapper,
+                safeLogger,
+                traceEmitter
+        );
+
+        return new TestFixture(
+                client,
+                apiClient,
+                usageMapper,
+                usageService,
+                sanitizer,
+                auditService,
+                correlationContextManager,
+                scope,
+                logMetadataMapper,
+                traceEmitter
+        );
     }
 
     private LlmRequest request(String prompt) {
@@ -199,5 +305,47 @@ class GeminiLlmClientSecurityAuditTest {
                 new BigDecimal("0.00010000"),
                 Instant.parse("2026-03-09T12:00:00Z")
         );
+    }
+
+    private LlmLogMetadata dummyMetadata() {
+        return new LlmLogMetadata(
+                "EVENT",
+                "tenant-1",
+                "session-1",
+                "request-1",
+                "corr-1",
+                "gemini",
+                "gemini-2.5-flash",
+                "intent_detection",
+                "/ai/intent",
+                10,
+                10,
+                1L,
+                1,
+                1,
+                2,
+                false,
+                0,
+                "ALLOW",
+                "hash-1",
+                "hash-2",
+                "SUCCESS",
+                null,
+                Instant.parse("2026-03-10T10:00:00Z")
+        );
+    }
+
+    private record TestFixture(
+            GeminiLlmClient client,
+            GeminiApiClient apiClient,
+            GeminiUsageMapper usageMapper,
+            LlmUsageService usageService,
+            PromptSanitizer sanitizer,
+            LlmAuditService auditService,
+            CorrelationContextManager correlationContextManager,
+            CorrelationScope scope,
+            LlmLogMetadataMapper logMetadataMapper,
+            LlmTraceEmitter traceEmitter
+    ) {
     }
 }
