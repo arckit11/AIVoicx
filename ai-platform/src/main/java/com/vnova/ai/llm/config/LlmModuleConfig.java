@@ -4,6 +4,8 @@ import com.vnova.ai.llm.api.LlmClient;
 import com.vnova.ai.llm.provider.gemini.GeminiAdapter;
 
 import com.vnova.ai.config.LlmProperties;
+import com.vnova.ai.llm.context.ContextCopyingTaskDecorator;
+import com.vnova.ai.llm.security.sanitization.PromptSanitizationProperties;
 import com.vnova.ai.llm.usage.PricingProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -16,7 +18,11 @@ import java.time.Clock;
 
 @Configuration
 @EnableAsync
-@EnableConfigurationProperties({LlmProperties.class, PricingProperties.class})
+@EnableConfigurationProperties({
+        LlmProperties.class,
+        PricingProperties.class,
+        PromptSanitizationProperties.class
+})
 public class LlmModuleConfig {
 
     @Bean
@@ -31,6 +37,7 @@ public class LlmModuleConfig {
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(8);
         executor.setQueueCapacity(1000);
+        executor.setTaskDecorator(new ContextCopyingTaskDecorator());
         executor.initialize();
         return executor;
     }
@@ -42,4 +49,3 @@ public LlmClient geminiClient(LlmProperties properties) {
     return new GeminiAdapter(properties.getGemini().getApiKey());
 }
 }
-

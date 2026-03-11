@@ -23,6 +23,21 @@ public class InMemorySessionRepository implements SessionRepository {
     private final List<SessionEntity> store = new ArrayList<>();
 
     @Override
+    public Mono<SessionEntity> findByTenantIdAndSessionId(UUID tenantId, UUID sessionId) {
+        return Mono.justOrEmpty(store.stream()
+                .filter(s -> s.getTenantId() != null && s.getTenantId().equals(tenantId))
+                .filter(s -> s.getId() != null && s.getId().equals(sessionId))
+                .findFirst());
+    }
+
+    @Override
+    public Mono<Void> deleteByTenantIdAndSessionId(UUID tenantId, UUID sessionId) {
+        store.removeIf(s -> s.getTenantId() != null && s.getTenantId().equals(tenantId)
+                && s.getId() != null && s.getId().equals(sessionId));
+        return Mono.empty();
+    }
+
+    @Override
     public Flux<UUID> findExpiredSessionIdsByTenantId(UUID tenantId, Instant threshold) {
         return Flux.fromIterable(store.stream()
                 .filter(s -> s.getTenantId() != null && s.getTenantId().equals(tenantId))

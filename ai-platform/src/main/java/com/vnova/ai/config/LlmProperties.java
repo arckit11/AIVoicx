@@ -29,6 +29,19 @@ public class LlmProperties {
 
     // Nested Gemini properties
     private GeminiProperties gemini = new GeminiProperties();
+    /**
+     * Maximum time (in milliseconds) to wait for an LLM provider response.
+     * <p>
+     * Applies to both synchronous and asynchronous calls.
+     * When exceeded, the request is cancelled and a timeout exception is thrown.
+     * </p>
+     * <p>
+     * Default: 30000 (30 seconds).
+     * </p>
+     */
+    @NotNull(message = "vnova.llm.request-timeout-ms must be provided")
+    @Positive(message = "vnova.llm.request-timeout-ms must be positive")
+    private Long requestTimeoutMs = 30_000L;
 
     public String getApiKey() {
         return apiKey;
@@ -68,6 +81,12 @@ public class LlmProperties {
 
     public void setGemini(GeminiProperties gemini) {
         this.gemini = gemini;
+    public Long getRequestTimeoutMs() {
+        return requestTimeoutMs;
+    }
+
+    public void setRequestTimeoutMs(Long requestTimeoutMs) {
+        this.requestTimeoutMs = requestTimeoutMs;
     }
 
     @Override
@@ -78,6 +97,7 @@ public class LlmProperties {
                 ", maxTokens=" + maxTokens +
                 ", temperature=" + temperature +
                 ", gemini=" + gemini +
+                ", requestTimeoutMs=" + requestTimeoutMs +
                 '}';
     }
 
