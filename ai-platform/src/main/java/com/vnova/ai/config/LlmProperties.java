@@ -27,6 +27,8 @@ public class LlmProperties {
     @NotNull(message = "vnova.llm.temperature must be provided")
     private Double temperature;
 
+    // Nested Gemini properties
+    private GeminiProperties gemini = new GeminiProperties();
     /**
      * Maximum time (in milliseconds) to wait for an LLM provider response.
      * <p>
@@ -73,6 +75,12 @@ public class LlmProperties {
         this.temperature = temperature;
     }
 
+    public GeminiProperties getGemini() {
+        return gemini;
+    }
+
+    public void setGemini(GeminiProperties gemini) {
+        this.gemini = gemini;
     public Long getRequestTimeoutMs() {
         return requestTimeoutMs;
     }
@@ -88,7 +96,30 @@ public class LlmProperties {
                 "model='" + model + '\'' +
                 ", maxTokens=" + maxTokens +
                 ", temperature=" + temperature +
+                ", gemini=" + gemini +
                 ", requestTimeoutMs=" + requestTimeoutMs +
                 '}';
+    }
+
+    // Nested class for Gemini-specific configuration
+    public static class GeminiProperties {
+
+        @NotBlank(message = "vnova.llm.gemini.api-key must be provided")
+        private String apiKey;
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
+        }
+
+        @Override
+        public String toString() {
+            return "GeminiProperties{" +
+                    "apiKey='******'" +
+                    '}';
+        }
     }
 }
