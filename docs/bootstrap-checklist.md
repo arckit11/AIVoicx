@@ -3,7 +3,7 @@
 Use this checklist to verify the operational health of a Core AI Platform instance during deployment or maintenance.
 
 ## 1. Environment Validation
-- [ ] **JDK Version**: Verify Java 25 is installed (`java -version`).
+- [ ] **JDK Version**: Verify Java 21+ is installed (`java -version`).
 - [ ] **Git Status**: Ensure the working directory is clean or on the expected branch.
 - [ ] **Port Availability**: Check that port `8080` (or configured `server.port`) is not in use.
 
