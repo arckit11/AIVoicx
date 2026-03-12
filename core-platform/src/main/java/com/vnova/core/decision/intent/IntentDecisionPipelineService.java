@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.vnova.core.decision.intent.ambiguity.AmbiguousIntent;
@@ -33,6 +34,7 @@ public class IntentDecisionPipelineService {
     private final Clock clock;
     private final IntentNormalizerService normalizerService;
 
+    @Autowired
     public IntentDecisionPipelineService(
             IntentInterpretationService interpretationService,
             AmbiguousIntentNormalizer ambiguousIntentNormalizer,

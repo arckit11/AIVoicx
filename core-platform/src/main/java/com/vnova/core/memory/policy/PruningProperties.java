@@ -67,6 +67,11 @@ public class PruningProperties {
     @Max(value = MAX_TRIGGER_PCT, message = "trigger-percentage must be at most " + MAX_TRIGGER_PCT)
     private int triggerPercentage = 80;
 
+    /**
+     * Maximum number of conversation turns to include in the prompt context.
+     */
+    private int maxContextTurns = 50;
+
     public boolean isEnabled() {
         return enabled;
     }
@@ -89,5 +94,13 @@ public class PruningProperties {
 
     public void setTriggerPercentage(int triggerPercentage) {
         this.triggerPercentage = triggerPercentage;
+    }
+
+    public int getMaxContextTurns() {
+        return maxContextTurns;
+    }
+
+    public void setMaxContextTurns(int maxContextTurns) {
+        this.maxContextTurns = maxContextTurns;
     }
 }

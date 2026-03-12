@@ -3,6 +3,10 @@ package com.vnova.core.memory.entity;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
 /**
  * Represents a single conversation turn persisted in the database.
  *
@@ -12,14 +16,32 @@ import java.util.UUID;
  * (e.g. "message", "summary").
  * </p>
  */
+@Table("conversation_turns")
 public class ConversationTurnEntity {
 
+    @Id
+    @Column("id")
     private UUID id;
+
+    @Column("tenant_id")
     private UUID tenantId;
+
+    @Column("session_id")
     private UUID sessionId;
+
+    @Column("role")
     private String role;
+
+    @Column("turn_type")
     private String turnType;
+
+    @Column("content")
     private String content;
+
+    @Column("metadata")
+    private String metadata;
+
+    @Column("created_at")
     private Instant createdAt;
 
     public ConversationTurnEntity() {
@@ -73,6 +95,14 @@ public class ConversationTurnEntity {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public String getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(String metadata) {
+        this.metadata = metadata;
     }
 
     public Instant getCreatedAt() {

@@ -37,10 +37,10 @@ public class ProtectedContextKeys {
 
     public ProtectedContextKeys(ProtectedContextProperties properties) {
         Set<String> merged = new LinkedHashSet<>(DEFAULT_KEYS);
-        if (properties.getProtectedKeys() != null && !properties.getProtectedKeys().isEmpty()) {
-            merged.addAll(properties.getProtectedKeys());
+        if (properties.getKeys() != null && !properties.getKeys().isEmpty()) {
+            merged.addAll(properties.getKeys());
             log.info("Protected context keys configured: {} (includes {} custom keys)",
-                    merged.size(), properties.getProtectedKeys().size());
+                    merged.size(), properties.getKeys().size());
         } else {
             log.info("Protected context keys configured: {} (defaults only)", merged.size());
         }
