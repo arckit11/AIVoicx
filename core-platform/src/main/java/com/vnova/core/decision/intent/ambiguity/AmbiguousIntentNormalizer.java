@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.vnova.core.decision.intent.NormalizedIntent;
@@ -29,6 +30,7 @@ public class AmbiguousIntentNormalizer {
     private final Clock clock;
     private final IntentEventPublisher eventPublisher;
 
+    @Autowired
     public AmbiguousIntentNormalizer(IntentAmbiguityDetector detector, IntentEventPublisher eventPublisher) {
         this(detector, eventPublisher, Clock.systemUTC());
     }

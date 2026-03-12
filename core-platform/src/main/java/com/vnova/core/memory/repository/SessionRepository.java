@@ -5,12 +5,14 @@ import com.vnova.core.memory.entity.SessionEntity;
 import org.springframework.data.repository.query.ReactiveQueryByExampleExecutor;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import org.springframework.data.repository.reactive.ReactiveSortingRepository;
+import org.springframework.stereotype.Repository;
 
 import reactor.core.publisher.Flux;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@Repository
 /**
  * Reactive repository for session entities.
  */

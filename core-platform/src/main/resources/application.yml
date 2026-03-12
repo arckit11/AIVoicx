@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+vnova:
+  security:
+    jwt-secret: "dev-secret-key-12345678901234567890"
+
+memory:
+  session:
+    ttl-seconds: 3600
+  protected-context:
+    keys:
+      - tenantId
+      - sessionId
+      - userId
+  pruning:
+    max-context-turns: 50
+spring:
+  r2dbc:
+    url: r2dbc:postgresql://103.86.177.181:5435/voixdb
+    username: voixuser
+    password: voixpass123
+
+data:
+  protection:
+    encryption-key: my-super-secure-key-123456789
