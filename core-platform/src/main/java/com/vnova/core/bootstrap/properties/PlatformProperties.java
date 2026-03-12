@@ -16,10 +16,12 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "vnova.platform")
 public class PlatformProperties {
 
-    /**
-     * The runtime environment this instance is deployed in.
-     */
     private Environment environment = Environment.DEV;
+
+    @jakarta.validation.constraints.NotNull
+    private Boolean tenantMode;
+
+    private Integer maxSessionTimeout;
 
     public enum Environment {
         DEV, STAGING, PROD
@@ -31,5 +33,21 @@ public class PlatformProperties {
 
     public void setEnvironment(Environment environment) {
         this.environment = environment;
+    }
+
+    public Boolean getTenantMode() {
+        return tenantMode;
+    }
+
+    public void setTenantMode(Boolean tenantMode) {
+        this.tenantMode = tenantMode;
+    }
+
+    public Integer getMaxSessionTimeout() {
+        return maxSessionTimeout;
+    }
+
+    public void setMaxSessionTimeout(Integer maxSessionTimeout) {
+        this.maxSessionTimeout = maxSessionTimeout;
     }
 }

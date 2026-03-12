@@ -7,7 +7,8 @@ public enum LLMVendor {
     GEMINI("gemini"),
     OPENAI("openai"),
     LLAMA("llama"),
-    OTHER("other");
+    OTHER("other"),
+    UNKNOWN("unknown");
 
     private final String identifier;
 

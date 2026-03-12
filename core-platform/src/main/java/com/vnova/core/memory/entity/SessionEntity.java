@@ -10,8 +10,11 @@ public class SessionEntity {
 
     private UUID id;
     private UUID tenantId;
+    private UUID userId;
+    private Instant startedAt;
     private Instant lastActiveAt;
     private Instant createdAt;
+    private Instant updatedAt;
 
     public SessionEntity() {
     }
@@ -32,6 +35,22 @@ public class SessionEntity {
         this.tenantId = tenantId;
     }
 
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(Instant startedAt) {
+        this.startedAt = startedAt;
+    }
+
     public Instant getLastActiveAt() {
         return lastActiveAt;
     }
@@ -46,5 +65,13 @@ public class SessionEntity {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

@@ -93,10 +93,10 @@ class ConversationTurnEntityEncryptionIT {
     @DisplayName("ConversationTurnEntity.content field has @Convert annotation")
     void contentFieldHasConvertAnnotation() throws NoSuchFieldException {
         var field = ConversationTurnEntity.class.getDeclaredField("content");
-        assertThat(field.isAnnotationPresent(javax.persistence.Convert.class))
+        assertThat(field.isAnnotationPresent(jakarta.persistence.Convert.class))
                 .as("content field must be annotated @Convert to enable at-rest encryption")
                 .isTrue();
-        var convert = field.getAnnotation(javax.persistence.Convert.class);
+        var convert = field.getAnnotation(jakarta.persistence.Convert.class);
         assertThat(convert.converter().getSimpleName()).isEqualTo("EncryptedStringConverter");
     }
 
