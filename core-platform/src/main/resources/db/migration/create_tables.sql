@@ -117,3 +117,24 @@ CREATE TABLE summaries (
 
 CREATE INDEX idx_summaries_tenant_session ON summaries (tenant_id, session_id);
 CREATE INDEX idx_summaries_created        ON summaries (created_at);
+
+-- =============================================================================
+-- MODEL_ROUTING_LOGS — logs each LLM routing decision for traceability
+-- =============================================================================
+CREATE TABLE model_routing_logs (
+    id SERIAL PRIMARY KEY,
+    tenant_id UUID REFERENCES tenants(id),
+    timestamp TIMESTAMPTZ NOT NULL DEFAULT now(),
+    request_id VARCHAR(255) NOT NULL,
+    model_name VARCHAR(100) NOT NULL,
+    routing_reason VARCHAR(255),
+    input_type VARCHAR(50),
+    user_id UUID
+);
+
+-- Optional: enable row-level security
+ALTER TABLE model_routing_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_routing_logs
+    ON model_routing_logs FOR ALL
+    USING (tenant_id = current_setting('app.tenant_id')::UUID);
