@@ -1,6 +1,7 @@
 package com.vnova.core.memory.cleanup;
 
 import java.time.Instant;
+import java.time.Duration;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -45,7 +46,7 @@ public class SessionCleanupScheduler {
     public void cleanup() {
         log.debug("Starting background session cleanup...");
 
-        Instant threshold = Instant.now().minus(sessionMemoryProperties.getTtlDuration());
+        Instant threshold = Instant.now().minus(Duration.ofSeconds(sessionMemoryProperties.getTtlSeconds()));
         String tenantId;
         try {
             tenantId = TenantContextHolder.getTenantId();

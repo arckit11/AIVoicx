@@ -3,17 +3,34 @@ package com.vnova.core.memory.entity;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
 /**
  * Represents a session for tracking activity and expiration.
  */
+@Table("sessions")
 public class SessionEntity {
 
+    @Id
+    @Column("id")
     private UUID id;
+
+    @Column("tenant_id")
     private UUID tenantId;
     private UUID userId;
     private Instant startedAt;
     private Instant lastActiveAt;
+
+    @Column("ended_at")
+    private Instant endedAt;
+
+    @Column("created_at")
     private Instant createdAt;
+    private Instant updatedAt;
+
+    @Column("updated_at")
     private Instant updatedAt;
 
     public SessionEntity() {
@@ -57,6 +74,14 @@ public class SessionEntity {
 
     public void setLastActiveAt(Instant lastActiveAt) {
         this.lastActiveAt = lastActiveAt;
+    }
+
+    public Instant getEndedAt() {
+        return endedAt;
+    }
+
+    public void setEndedAt(Instant endedAt) {
+        this.endedAt = endedAt;
     }
 
     public Instant getCreatedAt() {
