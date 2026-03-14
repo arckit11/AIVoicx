@@ -362,11 +362,11 @@ class DataProtectionFeatureTest {
                 throws NoSuchFieldException {
             Field contentField = ConversationTurnEntity.class.getDeclaredField("content");
 
-            assertThat(contentField.isAnnotationPresent(javax.persistence.Convert.class))
+            assertThat(contentField.isAnnotationPresent(jakarta.persistence.Convert.class))
                     .as("ConversationTurnEntity.content must be encrypted via @Convert")
                     .isTrue();
 
-            var convert = contentField.getAnnotation(javax.persistence.Convert.class);
+            var convert = contentField.getAnnotation(jakarta.persistence.Convert.class);
             assertThat(convert.converter().getSimpleName())
                     .as("Converter must be EncryptedStringConverter")
                     .isEqualTo("EncryptedStringConverter");
@@ -378,11 +378,11 @@ class DataProtectionFeatureTest {
                 throws NoSuchFieldException {
             Field contextField = MemorySnapshotEntity.class.getDeclaredField("context");
 
-            assertThat(contextField.isAnnotationPresent(javax.persistence.Convert.class))
+            assertThat(contextField.isAnnotationPresent(jakarta.persistence.Convert.class))
                     .as("MemorySnapshotEntity.context must be encrypted via @Convert")
                     .isTrue();
 
-            var convert = contextField.getAnnotation(javax.persistence.Convert.class);
+            var convert = contextField.getAnnotation(jakarta.persistence.Convert.class);
             assertThat(convert.converter().getSimpleName())
                     .as("Converter must be EncryptedStringConverter")
                     .isEqualTo("EncryptedStringConverter");
@@ -691,11 +691,10 @@ class DataProtectionFeatureTest {
         void givenEncryptionPropertiesClass_whenEncryptionKeyFieldInspected_thenNotBlankAnnotationPresent()
                 throws NoSuchFieldException {
             Field f = EncryptionProperties.class.getDeclaredField("encryptionKey");
-            // Uses javax.validation (legacy annotation used in this class)
-            boolean hasJavax = f.isAnnotationPresent(javax.validation.constraints.NotBlank.class);
+            // Uses jakarta.validation (Spring Boot 3 / Java 21)
             boolean hasJakarta = f.isAnnotationPresent(jakarta.validation.constraints.NotBlank.class);
 
-            assertThat(hasJavax || hasJakarta)
+            assertThat(hasJakarta)
                     .as("encryptionKey must be annotated with @NotBlank to prevent empty-string keys")
                     .isTrue();
         }

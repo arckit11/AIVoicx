@@ -1,58 +1,61 @@
 package com.vnova.core.memory.entity;
 
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Entity representing a persisted memory snapshot in the database.
- *
- * <p>
- * Stores a serialized JSON snapshot of session memory state, scoped
- * to a tenant and session.
- * </p>
  */
 public class MemorySnapshotEntity {
 
-    private String snapshotId;
-    private String tenantId;
-    private String sessionId;
-    private String data;
+    private UUID id;
+    private UUID tenantId;
+    private UUID sessionId;
+    private String context;
+    private int tokenCount;
     private Instant createdAt;
 
     public MemorySnapshotEntity() {
     }
 
-    // ── getters & setters ────────────────────────────────────────
-
-    public String getSnapshotId() {
-        return snapshotId;
+    public UUID getId() {
+        return id;
     }
 
-    public void setSnapshotId(String snapshotId) {
-        this.snapshotId = snapshotId;
+    public void setId(UUID id) {
+        this.id = id;
     }
 
-    public String getTenantId() {
+    public UUID getTenantId() {
         return tenantId;
     }
 
-    public void setTenantId(String tenantId) {
+    public void setTenantId(UUID tenantId) {
         this.tenantId = tenantId;
     }
 
-    public String getSessionId() {
+    public UUID getSessionId() {
         return sessionId;
     }
 
-    public void setSessionId(String sessionId) {
+    public void setSessionId(UUID sessionId) {
         this.sessionId = sessionId;
     }
 
-    public String getData() {
-        return data;
+    public String getContext() {
+        return context;
     }
 
-    public void setData(String data) {
-        this.data = data;
+    public void setContext(String context) {
+        this.context = context;
+    }
+
+    public int getTokenCount() {
+        return tokenCount;
+    }
+
+    public void setTokenCount(int tokenCount) {
+        this.tokenCount = tokenCount;
     }
 
     public Instant getCreatedAt() {

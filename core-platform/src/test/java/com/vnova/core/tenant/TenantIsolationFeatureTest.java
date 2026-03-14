@@ -13,6 +13,8 @@ import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.entity.UserMemoryEntity;
 import com.vnova.core.memory.guard.MemoryAccessValidator;
 import com.vnova.core.memory.repository.*;
+import com.vnova.core.memory.record.repository.MemoryRecordRepository;
+import com.vnova.core.memory.record.repository.InMemoryMemoryRecordRepository;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -280,8 +282,8 @@ class TenantIsolationFeatureTest {
     @DisplayName("2. Memory Isolation — In-Memory Repository Layer")
     class MemoryIsolationTests {
 
-        private InMemoryMemoryRepository memoryRepo;
-        private InMemoryConversationRepository conversationRepo;
+        private MemoryRepository memoryRepo;
+        private ConversationRepository conversationRepo;
 
         @BeforeEach
         void setUp() {
@@ -623,10 +625,12 @@ class TenantIsolationFeatureTest {
     class RepositoryIsolationTests {
 
         private InMemoryUserMemoryRepository userMemoryRepo;
+        private MemoryRepository memoryRepo;
 
         @BeforeEach
         void setUp() {
             userMemoryRepo = new InMemoryUserMemoryRepository();
+            memoryRepo = new InMemoryMemoryRepository();
         }
 
         // ── UserMemory Isolation ─────────────────────────────────────────────

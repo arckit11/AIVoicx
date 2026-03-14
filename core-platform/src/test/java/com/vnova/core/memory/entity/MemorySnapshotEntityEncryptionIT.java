@@ -87,10 +87,10 @@ class MemorySnapshotEntityEncryptionIT {
     @DisplayName("MemorySnapshotEntity.context field has @Convert annotation")
     void contextFieldHasConvertAnnotation() throws NoSuchFieldException {
         var field = MemorySnapshotEntity.class.getDeclaredField("context");
-        assertThat(field.isAnnotationPresent(javax.persistence.Convert.class))
+        assertThat(field.isAnnotationPresent(jakarta.persistence.Convert.class))
                 .as("context field must be annotated @Convert to enable at-rest encryption")
                 .isTrue();
-        var convert = field.getAnnotation(javax.persistence.Convert.class);
+        var convert = field.getAnnotation(jakarta.persistence.Convert.class);
         assertThat(convert.converter().getSimpleName()).isEqualTo("EncryptedStringConverter");
     }
 
