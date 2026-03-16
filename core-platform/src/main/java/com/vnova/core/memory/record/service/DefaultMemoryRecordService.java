@@ -7,7 +7,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -215,9 +214,12 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         String checksum = checksum(canonicalJson);
         Instant expiresAt = Instant.now().plusSeconds(ttlSeconds);
         String createdBy = isBlank(request.createdBy()) ? actor : request.createdBy();
-
+        
+        // Corrected: use request.key() instead of undefined 'key'
+        long seed = (namespace.canonical() + request.key() + System.nanoTime()).hashCode();
+        
         StoredMemoryRecord draft = new StoredMemoryRecord(
-                UUID.randomUUID(),
+                DeterministicUUID.fromSeed(seed),
                 namespace.canonical(),
                 namespace.service(),
                 namespace.agent(),
@@ -259,9 +261,11 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         String checksum = checksum(canonicalJson);
         Instant expiresAt = Instant.now().plusSeconds(ttlSeconds);
         String createdBy = isBlank(request.updatedBy()) ? actor : request.updatedBy();
-
+        
+        long seed = (namespace.canonical() + key + System.nanoTime()).hashCode();
+        
         StoredMemoryRecord draft = new StoredMemoryRecord(
-                UUID.randomUUID(),
+                DeterministicUUID.fromSeed(seed),
                 namespace.canonical(),
                 namespace.service(),
                 namespace.agent(),
@@ -309,9 +313,10 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
         String createdBy = isBlank(deletedBy) ? actor : deletedBy;
         String payload = "{\"deleted\":true}";
-
+        long seed = (namespace.canonical() + key + System.nanoTime()).hashCode();
+        
         StoredMemoryRecord draft = new StoredMemoryRecord(
-                UUID.randomUUID(),
+                DeterministicUUID.fromSeed(seed),
                 namespace.canonical(),
                 namespace.service(),
                 namespace.agent(),
@@ -384,10 +389,11 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
 
                     Map<String, String> metadata = new LinkedHashMap<>(target.metadata());
                     metadata.put("rollbackFromVersion", String.valueOf(request.targetVersion()));
-
+                    long seed = (namespace.canonical() + key + System.nanoTime()).hashCode();
                     String rolledBackBy = isBlank(request.rolledBackBy()) ? actor : request.rolledBackBy();
+                    
                     StoredMemoryRecord draft = new StoredMemoryRecord(
-                            UUID.randomUUID(),
+                            DeterministicUUID.fromSeed(seed),
                             namespace.canonical(),
                             namespace.service(),
                             namespace.agent(),

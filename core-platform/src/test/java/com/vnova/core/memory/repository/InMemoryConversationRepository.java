@@ -51,19 +51,26 @@ public class InMemoryConversationRepository implements ConversationRepository {
     }
 
     @Override
-    public <S extends ConversationTurnEntity> Mono<S> save(S entity) {
-        if (entity.getId() == null) {
-            entity.setId(UUID.randomUUID());
-        }
-        if (entity.getCreatedAt() == null) {
-            entity.setCreatedAt(Instant.now());
-        }
-        if (entity.getTenantId() == null) {
-            return Mono.error(new IllegalArgumentException("tenantId is required"));
-        }
-        store.add(entity);
-        return Mono.just(entity);
+public <S extends ConversationTurnEntity> Mono<S> save(S entity) {
+
+    long seq = sequence.incrementAndGet();
+
+    if (entity.getId() == null) {
+        entity.setId(UUID.nameUUIDFromBytes(
+                ("conversation-turn-" + seq).getBytes()));
     }
+
+    if (entity.getCreatedAt() == null) {
+        entity.setCreatedAt(Instant.ofEpochMilli(seq));
+    }
+
+    if (entity.getTenantId() == null) {
+        return Mono.error(new IllegalArgumentException("tenantId is required"));
+    }
+
+    store.add(entity);
+    return Mono.just(entity);
+}
 
     public Mono<ConversationTurnEntity> findByIdAndTenantId(UUID id, UUID tenantId) {
         return Mono.justOrEmpty(store.stream()

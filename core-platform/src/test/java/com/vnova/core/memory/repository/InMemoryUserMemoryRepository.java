@@ -16,6 +16,8 @@ import java.util.function.Function;
 public class InMemoryUserMemoryRepository implements UserMemoryRepository {
 
     private final List<UserMemoryEntity> store = new ArrayList<>();
+    private final java.util.concurrent.atomic.AtomicLong sequence =
+        new java.util.concurrent.atomic.AtomicLong();
 
     @Override
     public Mono<UserMemoryEntity> findByTenantIdAndUserIdAndMemoryType(UUID tenantId, UUID userId, String memoryType) {
@@ -30,8 +32,10 @@ public class InMemoryUserMemoryRepository implements UserMemoryRepository {
     @Override
     public <S extends UserMemoryEntity> Mono<S> save(S entity) {
         if (entity.getId() == null) {
-            entity.setId(UUID.randomUUID());
-        }
+    long seq = sequence.incrementAndGet();
+    entity.setId(UUID.nameUUIDFromBytes(
+            ("user-memory-" + seq).getBytes()));
+}
         store.removeIf(e -> e.getId().equals(entity.getId()));
         store.add(entity);
         return Mono.just(entity);

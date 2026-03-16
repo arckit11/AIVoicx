@@ -1,6 +1,8 @@
 package com.vnova.core.events;
 
 import com.vnova.observability.event.BaseEvent;
+import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventTimeProvider;
 
 /**
  * Emitted when a tenant attempts to access data that belongs to another tenant.
@@ -26,7 +28,7 @@ public class TenantAccessViolationEvent extends BaseEvent {
 
     public TenantAccessViolationEvent(String entityId, String requestedTenantId, String actualTenantId,
             String tenantId, String correlationId) {
-        super(SOURCE);
+        super(SOURCE, new EventIdGenerator(), new EventTimeProvider());
         this.entityId = entityId;
         this.requestedTenantId = requestedTenantId;
         this.actualTenantId = actualTenantId;
