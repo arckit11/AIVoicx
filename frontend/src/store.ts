@@ -1,0 +1,111 @@
+import { create } from 'zustand'
+
+export interface Product {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  category: string;
+  description: string;
+  sizes?: string[];
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+  selectedSize?: string;
+}
+
+export interface AssistantState {
+  isListening: boolean;
+  transcript: string;
+  response: string | null;
+}
+
+export interface PaymentState {
+  step: 'shipping' | 'payment' | 'processing';
+  cardName: string;
+  cardNumber: string;
+  expiry: string;
+  cvv: string;
+}
+
+interface CartStore {
+  items: CartItem[];
+  addItem: (product: Product, selectedSize?: string) => void;
+  removeItem: (productId: string, selectedSize?: string) => void;
+  updateQuantity: (productId: string, quantity: number, selectedSize?: string) => void;
+  clearCart: () => void;
+  getCartTotal: () => number;
+  
+  // Voice Assistant
+  assistant: AssistantState;
+  setListening: (isListening: boolean) => void;
+  setTranscript: (transcript: string) => void;
+  setAssistantResponse: (response: string | null) => void;
+
+  // Checkout process
+  payment: PaymentState;
+  updatePayment: (data: Partial<PaymentState>) => void;
+  resetCheckout: () => void;
+}
+
+export const useCartStore = create<CartStore>((set, get) => ({
+  items: [],
+  addItem: (product, selectedSize) => {
+    set((state) => {
+      const existingItemIndex = state.items.findIndex(
+        (item) => item.product.id === product.id && item.selectedSize === selectedSize
+      );
+
+      if (existingItemIndex > -1) {
+        const updatedItems = [...state.items];
+        updatedItems[existingItemIndex].quantity += 1;
+        return { items: updatedItems };
+      }
+
+      return { items: [...state.items, { product, quantity: 1, selectedSize }] };
+    });
+  },
+  removeItem: (productId, selectedSize) => {
+    set((state) => ({
+      items: state.items.filter(
+        (item) => !(item.product.id === productId && item.selectedSize === selectedSize)
+      ),
+    }));
+  },
+  updateQuantity: (productId, quantity, selectedSize) => {
+    set((state) => ({
+      items: state.items.map((item) =>
+        item.product.id === productId && item.selectedSize === selectedSize
+          ? { ...item, quantity }
+          : item
+      ),
+    }));
+  },
+  clearCart: () => set({ items: [] }),
+  getCartTotal: () => {
+    return get().items.reduce((total, item) => total + item.product.price * item.quantity, 0);
+  },
+
+  // Assistant
+  assistant: {
+    isListening: false,
+    transcript: '',
+    response: null,
+  },
+  setListening: (isListening) => set((state) => ({ assistant: { ...state.assistant, isListening } })),
+  setTranscript: (transcript) => set((state) => ({ assistant: { ...state.assistant, transcript } })),
+  setAssistantResponse: (response) => set((state) => ({ assistant: { ...state.assistant, response } })),
+
+  // Payment
+  payment: {
+    step: 'shipping',
+    cardName: '',
+    cardNumber: '',
+    expiry: '',
+    cvv: '',
+  },
+  updatePayment: (data) => set((state) => ({ payment: { ...state.payment, ...data } })),
+  resetCheckout: () => set({ payment: { step: 'shipping', cardName: '', cardNumber: '', expiry: '', cvv: '' } }),
+}));
