@@ -1,6 +1,5 @@
 package com.vnova.core.memory.event;
 
-import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.events.EventPublisher;
 import com.vnova.observability.logging.LogConstants;
 import io.micrometer.core.instrument.Counter;
@@ -130,12 +129,7 @@ public class MemoryEventPublisher {
     }
 
     private String resolveTenantFromContext() {
-        try {
-            return TenantContextHolder.getTenantId();
-        } catch (RuntimeException ex) {
-            log.warn("Tenant context missing, skipping compatibility memory event publish");
-            return null;
-        }
+        return MDC.get(LogConstants.TENANT_ID);
     }
 
     private String resolveCorrelationId(String sessionId) {

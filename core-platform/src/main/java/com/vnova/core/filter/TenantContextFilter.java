@@ -3,6 +3,7 @@ package com.vnova.core.filter;
 import com.vnova.core.context.TenantContext;
 import com.vnova.core.context.TenantContextHolder;
 import com.vnova.core.exception.MissingTenantContextException;
+import com.vnova.observability.logging.LogConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -26,9 +27,6 @@ public class TenantContextFilter implements WebFilter {
     private static final String TENANT_ID_HEADER = "X-Tenant-Id";
     private static final String SESSION_ID_HEADER = "X-Session-Id";
 
-    private static final String MDC_TENANT_ID_KEY = "tenantId";
-    private static final String MDC_SESSION_ID_KEY = "sessionId";
-
     @Override
     @org.springframework.lang.NonNull
     public Mono<Void> filter(@org.springframework.lang.NonNull ServerWebExchange exchange,
@@ -39,17 +37,22 @@ public class TenantContextFilter implements WebFilter {
         TenantContext tenantContext = new TenantContext(tenantId, sessionId);
         TenantContextHolder.set(tenantContext);
 
-        MDC.put(MDC_TENANT_ID_KEY, tenantContext.getTenantId());
-        MDC.put(MDC_SESSION_ID_KEY, tenantContext.getSessionId());
+        // Set MDC for any synchronous work; for reactive pipelines, MdcContextLifter will
+        // continuously lift these values from Reactor Context across thread boundaries.
+        MDC.put(LogConstants.TENANT_ID, tenantContext.getTenantId());
+        MDC.put(LogConstants.SESSION_ID, tenantContext.getSessionId());
 
         LOGGER.debug("Tenant context initialized for tenantId={} sessionId={}",
                 tenantContext.getTenantId(), tenantContext.getSessionId());
 
         return chain.filter(exchange)
+                .contextWrite(ctx -> ctx
+                        .put(LogConstants.TENANT_ID, tenantContext.getTenantId())
+                        .put(LogConstants.SESSION_ID, tenantContext.getSessionId()))
                 .doFinally(signalType -> {
                     TenantContextHolder.clear();
-                    MDC.remove(MDC_TENANT_ID_KEY);
-                    MDC.remove(MDC_SESSION_ID_KEY);
+                    MDC.remove(LogConstants.TENANT_ID);
+                    MDC.remove(LogConstants.SESSION_ID);
                 });
     }
 

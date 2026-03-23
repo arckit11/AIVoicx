@@ -43,7 +43,7 @@ public class SessionMemoryService {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
                     String key = buildKey(tenantId, sessionId);
-                    Duration ttl = sessionMemoryProperties.getTtlDuration();
+                    Duration ttl = Duration.ofSeconds(sessionMemoryProperties.getTtlSeconds());
 
                     log.debug("Creating Redis session key={} ttl={}s", key, ttl.getSeconds());
 
@@ -61,7 +61,7 @@ public class SessionMemoryService {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
                     String key = buildKey(tenantId, sessionId);
-                    Duration ttl = sessionMemoryProperties.getTtlDuration();
+                    Duration ttl = Duration.ofSeconds(sessionMemoryProperties.getTtlSeconds());
 
                     log.debug("Updating Redis session tenantId={} sessionId={} (sliding TTL reset to {}s)",
                             tenantId, sessionId, ttl.getSeconds());
@@ -75,7 +75,7 @@ public class SessionMemoryService {
         return com.vnova.core.authorization.ReactiveTenantContext.getTenantId()
                 .flatMap(tenantId -> {
                     String key = buildKey(tenantId, sessionId);
-                    Duration ttl = sessionMemoryProperties.getTtlDuration();
+                    Duration ttl = Duration.ofSeconds(sessionMemoryProperties.getTtlSeconds());
 
                     log.debug("Refreshing TTL on Redis session tenantId={} sessionId={} to {}s",
                             tenantId, sessionId, ttl.getSeconds());
