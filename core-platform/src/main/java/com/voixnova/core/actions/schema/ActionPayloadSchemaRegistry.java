@@ -28,6 +28,8 @@ public class ActionPayloadSchemaRegistry {
         map.put(ActionType.CART_ADD,       List.of("sku_id", "quantity"));
         map.put(ActionType.CART_VIEW,      List.of("session_id"));
         map.put(ActionType.ORDER_STATUS,   List.of("order_id"));
+        map.put(ActionType.ADMIN_OVERRIDE_ORDER_STATUS, List.of("order_id", "status"));
+        map.put(ActionType.ADMIN_CLEAR_ORDER_OVERRIDE,  List.of("order_id"));
 
         SCHEMA = Collections.unmodifiableMap(map);
     }
