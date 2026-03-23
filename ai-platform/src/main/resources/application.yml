@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/vnova
+    username: vnova_user
+    password: vnova_pass
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

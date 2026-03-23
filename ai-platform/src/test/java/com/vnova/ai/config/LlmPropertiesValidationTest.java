@@ -47,7 +47,8 @@ class LlmPropertiesValidationTest {
                         "vnova.llm.api-key=test-key",
                         "vnova.llm.model=test-model",
                         "vnova.llm.max-tokens=1000",
-                        "vnova.llm.temperature=0.7")
+                        "vnova.llm.temperature=0.7",
+                        "vnova.llm.deterministic=false")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     LlmProperties props = context.getBean(LlmProperties.class);

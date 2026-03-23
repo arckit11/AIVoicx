@@ -27,6 +27,9 @@ public class LlmProperties {
     @NotNull(message = "vnova.llm.temperature must be provided")
     private Double temperature;
 
+    @NotNull(message = "vnova.llm.deterministic must be provided")
+private Boolean deterministic;
+
     // Nested Gemini properties
     private GeminiProperties gemini = new GeminiProperties();
     /**
@@ -75,15 +78,25 @@ public class LlmProperties {
         this.temperature = temperature;
     }
 
+    public Boolean getDeterministic() {
+    return deterministic;
+}
+
+public void setDeterministic(Boolean deterministic) {
+    this.deterministic = deterministic;
+}
+
     public GeminiProperties getGemini() {
         return gemini;
     }
 
     public void setGemini(GeminiProperties gemini) {
         this.gemini = gemini;
+    }
     public Long getRequestTimeoutMs() {
         return requestTimeoutMs;
     }
+
 
     public void setRequestTimeoutMs(Long requestTimeoutMs) {
         this.requestTimeoutMs = requestTimeoutMs;
@@ -96,6 +109,7 @@ public class LlmProperties {
                 "model='" + model + '\'' +
                 ", maxTokens=" + maxTokens +
                 ", temperature=" + temperature +
+                ", deterministic=" + deterministic +
                 ", gemini=" + gemini +
                 ", requestTimeoutMs=" + requestTimeoutMs +
                 '}';

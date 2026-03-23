@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import com.vnova.ai.utils.DeterministicUUID;
 
 @Entity
 @Table(name = "llm_usage",
@@ -79,7 +80,8 @@ public class LlmUsageRecord {
             TokenUsage usage
     ) {
         LlmUsageRecord record = new LlmUsageRecord();
-        record.id = UUID.randomUUID();
+        long seed = (tenantId + requestId + usage.capturedAt().toEpochMilli()).hashCode();
+        record.id = DeterministicUUID.fromSeed(seed);
         record.tenantId = tenantId;
         record.sessionId = sessionId;
         record.requestId = requestId;
