@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.vnova.core.commerce.model.Product;
-import com.vnova.core.commerce.plugin.ProductExecutionGateway;
+import com.vnova.execution.plugin.ProductExecutionGateway;
+import com.vnova.execution.plugin.model.Product;
 
 /**
  * REST API controller for product catalog operations.
