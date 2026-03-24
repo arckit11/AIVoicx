@@ -35,6 +35,10 @@
             <groupId>com.vnova</groupId>
             <artifactId>shared-observability</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.vnova</groupId>
+            <artifactId>execution-layer</artifactId>
+        </dependency>
 
         <!-- Spring Boot starters -->
         <dependency>
