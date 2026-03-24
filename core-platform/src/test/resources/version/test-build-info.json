@@ -1,8 +1,0 @@
-{
-  "serviceName": "core-platform-test",
-  "version": "2.1.0",
-  "buildVersion": "2.1.0+42",
-  "buildTime": "2026-02-26T10:00:00Z",
-  "commitHash": "abc1234",
-  "environment": "staging"
-}

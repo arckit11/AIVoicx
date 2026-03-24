@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from './store';
-import { PRODUCTS } from './data';
 import { Mic, MessageSquare, Sparkles, X } from 'lucide-react';
 
 const GEMINI_API_KEY = 'AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg';
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 export default function VoiceAssistant() {
-  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items } = useCartStore();
+  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products } = useCartStore();
   const navigate = useNavigate();
   const recognitionRef = useRef<any>(null);
   const [showTranscript, setShowTranscript] = useState(false);
@@ -55,7 +54,7 @@ export default function VoiceAssistant() {
     // Store transcript locally for display
     useCartStore.getState().setTranscript(transcript);
 
-    const productList = PRODUCTS.map(p => p.name).join(', ');
+    const productList = products.map(p => p.name).join(', ');
     
     const prompt = `
       You are an AI assistant for "Voix Nova", a premium e-commerce site.
@@ -111,7 +110,7 @@ export default function VoiceAssistant() {
         break;
 
       case 'ADD_TO_CART':
-        const product = PRODUCTS.find((p: any) => p.name.toLowerCase().includes(target.toLowerCase()));
+        const product = products.find((p: any) => p.name.toLowerCase().includes(target.toLowerCase()));
         if (product) {
           addItem(product, (product as any).sizes?.[0]);
         }
