@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { PRODUCTS } from './data';
 import { useCartStore } from './store';
 import { Star, Truck, ShieldCheck, ArrowLeft } from 'lucide-react';
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const product = PRODUCTS.find(p => p.id === id);
+  const { products } = useCartStore();
+  const product = products.find(p => p.id === id);
   const addItem = useCartStore(state => state.addItem);
 
   const [selectedSize, setSelectedSize] = useState<string>(product?.sizes ? product.sizes[0] : '');

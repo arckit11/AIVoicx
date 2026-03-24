@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ShoppingBag, Search, User, Menu, Mic } from 'lucide-react';
 import { useCartStore } from './store';
+import { fetchProducts } from './services/productService';
 import VoiceAssistant from './VoiceAssistant';
 import type { FakeOrderModel, OrderStatus } from './types';
 
@@ -175,8 +176,29 @@ function Tracking() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
-  const { items } = useCartStore();
+  const { items, products, setProducts, setProductsLoading, setProductsError } = useCartStore();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  useEffect(() => {
+    const initializeProducts = async () => {
+      setProductsLoading(true);
+      try {
+        const fetchedProducts = await fetchProducts();
+        setProducts(fetchedProducts);
+        setProductsError(null);
+      } catch (error) {
+        console.error('Failed to load products:', error);
+        setProductsError('Failed to load products');
+      } finally {
+        setProductsLoading(false);
+      }
+    };
+
+    // Only fetch if products are not already loaded
+    if (products.length === 0) {
+      initializeProducts();
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-white font-sans flex flex-col relative selection:bg-indigo-100 selection:text-indigo-900">

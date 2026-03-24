@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { PRODUCTS } from './data';
 import { ArrowRight, Star } from 'lucide-react';
 import { useCartStore } from './store';
 
 export default function Home() {
-  const trending = PRODUCTS.slice(0, 3);
+  const { products } = useCartStore();
+  const trending = products.slice(0, 3);
   const addItem = useCartStore(state => state.addItem);
 
   return (
