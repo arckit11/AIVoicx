@@ -18,11 +18,11 @@
     <name>VNova Core AI Parent</name>
 
     <modules>
-        <module>shared-contracts</module>
-        <module>shared-security</module>
-        <module>shared-observability</module>
-        <module>core-platform</module>
-        <module>ai-platform</module>
+        <module>backend/shared-contracts/shared-contracts</module>
+        <module>backend/shared-security/shared-security</module>
+        <module>backend/shared-observability/shared-observability</module>
+        <module>backend/core-platform/core-platform</module>
+        <module>backend/ai-platform/ai-platform</module>
     </modules>
 
     <properties>

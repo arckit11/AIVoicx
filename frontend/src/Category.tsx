@@ -1,13 +1,13 @@
 import { useParams, Link } from 'react-router-dom';
-import { PRODUCTS } from './data';
 import { Star } from 'lucide-react';
 import { useCartStore } from './store';
 
 export default function Category() {
   const { id } = useParams<{ id: string }>();
   const categoryId = id ? id.toLowerCase() : '';
+  const { products } = useCartStore();
   
-  const categoryProducts = PRODUCTS.filter(p => p.category === categoryId);
+  const categoryProducts = products.filter(p => p.category === categoryId);
   const addItem = useCartStore(state => state.addItem);
 
   // Capitalize title

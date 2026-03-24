@@ -38,6 +38,14 @@ interface CartStore {
   clearCart: () => void;
   getCartTotal: () => number;
   
+  // Products
+  products: Product[];
+  productsLoading: boolean;
+  productsError: string | null;
+  setProducts: (products: Product[]) => void;
+  setProductsLoading: (loading: boolean) => void;
+  setProductsError: (error: string | null) => void;
+  
   // Voice Assistant
   assistant: AssistantState;
   setListening: (isListening: boolean) => void;
@@ -87,6 +95,14 @@ export const useCartStore = create<CartStore>((set, get) => ({
   getCartTotal: () => {
     return get().items.reduce((total, item) => total + item.product.price * item.quantity, 0);
   },
+
+  // Products
+  products: [],
+  productsLoading: false,
+  productsError: null,
+  setProducts: (products) => set({ products }),
+  setProductsLoading: (loading) => set({ productsLoading: loading }),
+  setProductsError: (error) => set({ productsError: error }),
 
   // Assistant
   assistant: {
