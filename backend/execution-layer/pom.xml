@@ -9,6 +9,11 @@
         <groupId>com.vnova</groupId>
         <artifactId>vnova-parent</artifactId>
         <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>execution-layer</artifactId>
+    <packaging>jar</packaging>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
