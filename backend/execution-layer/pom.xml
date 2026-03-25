@@ -14,10 +14,7 @@
 
     <artifactId>execution-layer</artifactId>
     <packaging>jar</packaging>
-        <relativePath>../pom.xml</relativePath>
-    </parent>
 
-    <artifactId>execution-layer</artifactId>
     <name>Execution Layer</name>
     <description>Plugin infrastructure and execution orchestration</description>
 
