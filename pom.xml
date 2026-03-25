@@ -23,7 +23,7 @@
         <module>backend/shared-observability/shared-observability</module>
         <module>backend/execution-layer</module>
         <module>backend/core-platform/core-platform</module>
-        <module>backend/ai-platform/ai-platform</module>
+        <!-- <module>backend/ai-platform/ai-platform</module> -->
     </modules>
 
     <properties>
