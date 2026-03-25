@@ -1,12 +1,13 @@
 package com.vnova.core.config;
 
-import com.vnova.core.authorization.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+
+import com.vnova.core.authorization.JwtAuthenticationFilter;
 
 /**
  * Reactive security configuration for core-platform.
@@ -24,15 +25,13 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
         return http
-                // ✅ ADD SECURITY HEADERS
-                .headers(headers -> headers
-                        .contentSecurityPolicy("script-src 'self'")
-                )
+                .headers(headers -> headers.disable())
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/api/v1/health/**", "/api/v1/readiness/**", "/api/system/version",
-                                "/api/system/status")
+                                "/api/system/status", "/api/v1/products/**")
                         .permitAll()
-                        .anyExchange().authenticated())
+                        .anyExchange()
+                        .authenticated())
                 .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .build();
     }

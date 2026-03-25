@@ -1,17 +1,17 @@
 package com.vnova.core.memory.repository;
 
-import com.vnova.core.memory.entity.SessionEntity;
+import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.data.repository.query.ReactiveQueryByExampleExecutor;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import org.springframework.data.repository.reactive.ReactiveSortingRepository;
 import org.springframework.stereotype.Repository;
 
+import com.vnova.core.memory.entity.SessionEntity;
+
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.Instant;
-import java.util.UUID;
 
 @Repository
 /**
@@ -22,9 +22,9 @@ public interface SessionRepository
         ReactiveSortingRepository<SessionEntity, UUID>,
         ReactiveQueryByExampleExecutor<SessionEntity> {
 
-    Mono<SessionEntity> findByTenantIdAndSessionId(UUID tenantId, UUID sessionId);
+    Mono<SessionEntity> findByTenantIdAndId(UUID tenantId, UUID id);
 
-    Mono<Void> deleteByTenantIdAndSessionId(UUID tenantId, UUID sessionId);
+    Mono<Void> deleteByTenantIdAndId(UUID tenantId, UUID id);
 
     /**
      * Finds session IDs that have been inactive since before the given threshold.
