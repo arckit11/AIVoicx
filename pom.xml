@@ -21,8 +21,9 @@
         <module>backend/shared-contracts/shared-contracts</module>
         <module>backend/shared-security/shared-security</module>
         <module>backend/shared-observability/shared-observability</module>
+        <module>backend/execution-layer</module>
         <module>backend/core-platform/core-platform</module>
-        <module>backend/ai-platform/ai-platform</module>
+        <!-- <module>backend/ai-platform/ai-platform</module> -->
     </modules>
 
     <properties>
@@ -48,6 +49,11 @@
             <dependency>
                 <groupId>com.vnova</groupId>
                 <artifactId>shared-observability</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.vnova</groupId>
+                <artifactId>execution-layer</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

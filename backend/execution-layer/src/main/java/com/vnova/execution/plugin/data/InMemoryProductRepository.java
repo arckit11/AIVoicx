@@ -1,4 +1,4 @@
-package com.vnova.core.commerce.plugin.data;
+package com.vnova.execution.plugin.data;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
 
-import com.vnova.core.commerce.model.Product;
+import com.vnova.execution.plugin.model.Product;
 
 /**
  * In-memory product repository with 42 deterministic fake products.

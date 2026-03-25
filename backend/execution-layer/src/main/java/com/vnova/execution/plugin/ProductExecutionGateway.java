@@ -1,11 +1,11 @@
-package com.vnova.core.commerce.plugin;
+package com.vnova.execution.plugin;
 
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
-import com.vnova.core.commerce.model.Product;
+import com.vnova.execution.plugin.model.Product;
 
 /**
  * Execution gateway for product catalog operations.

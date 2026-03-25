@@ -29,8 +29,8 @@ public class RestClientProperties {
     }
 
     public void setBaseUrl(String baseUrl) {
-        if (baseUrl == null || !baseUrl.trim().toLowerCase().startsWith("https://")) {
-            throw new IllegalArgumentException("AI Platform base URL must use HTTPS (vnova.rest.base-url)");
+        if (baseUrl == null || baseUrl.trim().isEmpty()) {
+            throw new IllegalArgumentException("AI Platform base URL cannot be empty (vnova.rest.base-url)");
         }
         this.baseUrl = baseUrl;
     }
@@ -40,8 +40,8 @@ public class RestClientProperties {
     }
 
     public void setExecutionLayerUrl(String executionLayerUrl) {
-        if (executionLayerUrl == null || !executionLayerUrl.trim().toLowerCase().startsWith("https://")) {
-            throw new IllegalArgumentException("Execution Layer base URL must use HTTPS (vnova.rest.execution-layer-url)");
+        if (executionLayerUrl == null || executionLayerUrl.trim().isEmpty()) {
+            throw new IllegalArgumentException("Execution Layer base URL cannot be empty (vnova.rest.execution-layer-url)");
         }
         this.executionLayerUrl = executionLayerUrl;
     }

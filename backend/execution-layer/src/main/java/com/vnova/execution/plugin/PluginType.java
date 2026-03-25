@@ -1,4 +1,4 @@
-package com.vnova.core.commerce.plugin;
+package com.vnova.execution.plugin;
 
 /**
  * Enumeration of available product catalog plugin types.

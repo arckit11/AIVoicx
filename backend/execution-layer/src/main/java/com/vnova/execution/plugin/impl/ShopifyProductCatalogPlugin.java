@@ -1,4 +1,4 @@
-package com.vnova.core.commerce.plugin.impl;
+package com.vnova.execution.plugin.impl;
 
 import java.util.Collections;
 import java.util.List;
@@ -6,8 +6,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
-import com.vnova.core.commerce.model.Product;
-import com.vnova.core.commerce.plugin.ProductCatalogPlugin;
+import com.vnova.execution.plugin.ProductCatalogPlugin;
+import com.vnova.execution.plugin.model.Product;
 
 /**
  * Shopify product catalog plugin stub.

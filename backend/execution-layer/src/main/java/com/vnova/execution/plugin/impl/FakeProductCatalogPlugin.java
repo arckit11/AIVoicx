@@ -1,13 +1,13 @@
-package com.vnova.core.commerce.plugin.impl;
+package com.vnova.execution.plugin.impl;
 
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
-import com.vnova.core.commerce.model.Product;
-import com.vnova.core.commerce.plugin.ProductCatalogPlugin;
-import com.vnova.core.commerce.plugin.data.InMemoryProductRepository;
+import com.vnova.execution.plugin.ProductCatalogPlugin;
+import com.vnova.execution.plugin.data.InMemoryProductRepository;
+import com.vnova.execution.plugin.model.Product;
 
 /**
  * ✓ DETERMINISM CONFIRMED: Delegates all calls to InMemoryProductRepository

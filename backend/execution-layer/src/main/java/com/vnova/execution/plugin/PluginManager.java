@@ -1,12 +1,12 @@
-package com.vnova.core.commerce.plugin;
+package com.vnova.execution.plugin;
 
 import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.vnova.core.commerce.plugin.impl.FakeProductCatalogPlugin;
-import com.vnova.core.commerce.plugin.impl.ShopifyProductCatalogPlugin;
+import com.vnova.execution.plugin.impl.FakeProductCatalogPlugin;
+import com.vnova.execution.plugin.impl.ShopifyProductCatalogPlugin;
 
 /**
  * Plugin manager using registry pattern.
