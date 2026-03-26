@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * </ol>
  * </p>
  */
+@SuppressWarnings("null")
 class LLMFailureSimulationTest {
 
     private static final String PROVIDER = "simulated-provider";
@@ -289,6 +290,7 @@ class LLMFailureSimulationTest {
 
     @Test
     @DisplayName("Simulate Error Context Event Emission -> Platform Publisher Non-Blocking")
+    @SuppressWarnings("null")
     void simulateErrorContext_ShouldEmitValidPlatformEvent() {
         // Setup raw provider to just throw a dumb illegal state exception
         rawAdapter.setBehavior(req -> Mono.error(new IllegalStateException("Hardware fault")));

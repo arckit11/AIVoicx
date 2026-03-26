@@ -29,6 +29,7 @@ public class LlmUsageService {
     }
 
     @Transactional
+    @SuppressWarnings("null")
     public void capture(LlmRequest request, LlmResponse response) {
         validate(response.tokenUsage());
 

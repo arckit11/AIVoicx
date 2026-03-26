@@ -3,13 +3,15 @@ package com.vnova.ai.llm.context;
 import com.vnova.ai.llm.support.RequestContext;
 import com.vnova.ai.llm.support.RequestContextHolder;
 import org.springframework.core.task.TaskDecorator;
+import org.springframework.lang.NonNull;
 
 import java.util.Map;
 
 public class ContextCopyingTaskDecorator implements TaskDecorator {
 
     @Override
-    public Runnable decorate(Runnable runnable) {
+    @NonNull
+    public Runnable decorate(@NonNull Runnable runnable) {
         Map<String, String> callerMdc = MdcContextUtil.snapshot();
         RequestContext callerContext = RequestContextHolder.get();
 

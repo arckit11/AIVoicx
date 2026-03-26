@@ -16,50 +16,44 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
             "email",
             Pattern.compile("(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"),
             SanitizationAction.MASK,
-            "[MASKED:EMAIL]"
-    );
+            "[MASKED:EMAIL]");
 
     static final SanitizationRule PHONE_RULE = new SanitizationRule(
             "phone",
             Pattern.compile("(?<!\\d)(?:\\+?\\d[\\d().\\s-]{7,}\\d)(?!\\d)"),
             SanitizationAction.MASK,
-            "[MASKED:PHONE]"
-    );
+            "[MASKED:PHONE]");
 
     static final SanitizationRule BEARER_TOKEN_RULE = new SanitizationRule(
             "bearer_token",
             Pattern.compile("(?i)\\bBearer\\s+[A-Za-z0-9._\\-+/=]+"),
             SanitizationAction.BLOCK,
-            "[REDACTED:TOKEN]"
-    );
+            "[REDACTED:TOKEN]");
 
     static final SanitizationRule API_KEY_RULE = new SanitizationRule(
             "api_key",
-            Pattern.compile("(?i)(?:api[_-]?key|x-api-key)\\s*[:=]\\s*[A-Za-z0-9_\\-]{10,}|\\bAIza[0-9A-Za-z\\-_]{20,}\\b"),
+            Pattern.compile(
+                    "(?i)(?:api[_-]?key|x-api-key)\\s*[:=]\\s*[A-Za-z0-9_\\-]{10,}|\\bAIza[0-9A-Za-z\\-_]{20,}\\b"),
             SanitizationAction.BLOCK,
-            "[REDACTED:API_KEY]"
-    );
+            "[REDACTED:API_KEY]");
 
     static final SanitizationRule PASSWORD_RULE = new SanitizationRule(
             "password",
             Pattern.compile("(?i)\\b(password|passwd|secret)\\b\\s*[:=]\\s*[^\\s,;]+"),
             SanitizationAction.REDACT,
-            "[REDACTED:PASSWORD]"
-    );
+            "[REDACTED:PASSWORD]");
 
     static final SanitizationRule CARD_RULE = new SanitizationRule(
             "card_number",
             Pattern.compile("\\b(?:\\d[ -]*?){13,19}\\b"),
             SanitizationAction.REDACT,
-            "[REDACTED:CARD]"
-    );
+            "[REDACTED:CARD]");
 
     static final SanitizationRule SENSITIVE_FIELD_RULE = new SanitizationRule(
             "sensitive_field_name",
             null,
             SanitizationAction.REDACT,
-            "[REDACTED:FIELD]"
-    );
+            "[REDACTED:FIELD]");
 
     private static final List<SanitizationRule> TEXT_RULES = List.of(
             EMAIL_RULE,
@@ -67,11 +61,11 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
             BEARER_TOKEN_RULE,
             API_KEY_RULE,
             PASSWORD_RULE,
-            CARD_RULE
-    );
+            CARD_RULE);
 
     @Override
-    public List<SensitiveDataFinding> detect(String prompt, Map<String, Object> metadata, PromptSanitizationPolicy policy) {
+    public List<SensitiveDataFinding> detect(String prompt, Map<String, Object> metadata,
+            PromptSanitizationPolicy policy) {
         List<SensitiveDataFinding> findings = new ArrayList<>();
         detectInText(prompt == null ? "" : prompt, "prompt", findings);
         detectInMetadata(metadata, "metadata", policy.sensitiveFieldNames(), findings);
@@ -90,13 +84,11 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void detectInMetadata(
             Object value,
             String location,
             Set<String> sensitiveFieldNames,
-            List<SensitiveDataFinding> findings
-    ) {
+            List<SensitiveDataFinding> findings) {
         if (value == null) {
             return;
         }

@@ -38,7 +38,7 @@ class LatencyAwareLLMClientTest {
 
     @Test
     @DisplayName("Fast response invokes DEBUG log with full MDC context")
-    void fastResponse_LogsDebugWithMdc() {
+    void fastResponse_LogsDebugWithMdc() throws InterruptedException {
         LLMPerformanceProperties props = new LLMPerformanceProperties();
         props.setSlowResponseThresholdMillis(5000L); // 5 sec threshold
 
@@ -63,6 +63,11 @@ class LatencyAwareLLMClientTest {
 
         // Attach a ListAppender to capture logs
         Logger logger = (Logger) LoggerFactory.getLogger(LatencyAwareLLMClient.class);
+
+        // Save original level and set to DEBUG
+        ch.qos.logback.classic.Level originalLevel = logger.getLevel();
+        logger.setLevel(ch.qos.logback.classic.Level.DEBUG);
+
         ListAppender<ILoggingEvent> listAppender = new ListAppender<>();
         listAppender.start();
         logger.addAppender(listAppender);
@@ -73,6 +78,9 @@ class LatencyAwareLLMClientTest {
                             .put("sessionId", "session-456")))
                     .expectNextMatches(resp -> "Fast reply".equals(resp.content()))
                     .verifyComplete();
+
+            // Wait for async logging to complete
+            Thread.sleep(100);
 
             // Verify logged event
             List<ILoggingEvent> logsList = listAppender.list;
@@ -95,12 +103,13 @@ class LatencyAwareLLMClientTest {
             verify(mockMetrics).recordSuccess(eq(PROVIDER), eq(MODEL), anyLong());
         } finally {
             logger.detachAppender(listAppender);
+            logger.setLevel(originalLevel);
         }
     }
 
     @Test
     @DisplayName("Slow response invokes WARN log with full MDC context")
-    void slowResponse_LogsWarnWithMdc() {
+    void slowResponse_LogsWarnWithMdc() throws InterruptedException {
         LLMPerformanceProperties props = new LLMPerformanceProperties();
         props.setSlowResponseThresholdMillis(10L); // tiny threshold to guarantee slow response
 
@@ -141,6 +150,9 @@ class LatencyAwareLLMClientTest {
                             .put("sessionId", "session-007")))
                     .expectNextMatches(resp -> "Slow reply".equals(resp.content()))
                     .verifyComplete();
+
+            // Wait for async logging to complete
+            Thread.sleep(100);
 
             List<ILoggingEvent> logsList = listAppender.list;
             assertFalse(logsList.isEmpty(), "Expected log events to be captured");

@@ -5,10 +5,10 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.5</version>
-        <relativePath/>
+        <groupId>com.vnova</groupId>
+        <artifactId>vnova-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../vnova-parent</relativePath>
     </parent>
 
     <groupId>com.vnova</groupId>
@@ -18,11 +18,7 @@
     <description>LLM integration layer - provider adapters, reasoning, and error handling</description>
 
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <maven.compiler.release>21</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Properties inherited from vnova-parent -->
     </properties>
 
     <dependencies>
