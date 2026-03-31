@@ -1,16 +1,14 @@
 package com.vnova.core.decision.execution;
 
-import com.vnova.contracts.execution.ExecutionResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.stereotype.Component;
+
+import com.vnova.contracts.execution.ExecutionResponse;
 
 /**
  * Safe default execution gateway used when no external execution adapter is wired.
+ * Note: Not registered as a bean - use DefaultExecutionGateway instead for bootstrap.
  */
-@Component
-@ConditionalOnMissingBean(ExecutionGateway.class)
 public class NoOpExecutionGateway implements ExecutionGateway {
 
     private static final Logger log = LoggerFactory.getLogger(NoOpExecutionGateway.class);
