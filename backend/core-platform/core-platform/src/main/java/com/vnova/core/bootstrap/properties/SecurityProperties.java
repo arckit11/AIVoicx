@@ -15,6 +15,8 @@ public class SecurityProperties {
     @NotBlank(message = "vnova.security.jwt-secret must be provided")
     private String jwtSecret;
 
+    private long tokenExpirationSeconds = 3600;
+
     public String getJwtSecret() {
         return jwtSecret;
     }
@@ -23,10 +25,19 @@ public class SecurityProperties {
         this.jwtSecret = jwtSecret;
     }
 
+    public long getTokenExpirationSeconds() {
+        return tokenExpirationSeconds;
+    }
+
+    public void setTokenExpirationSeconds(long tokenExpirationSeconds) {
+        this.tokenExpirationSeconds = tokenExpirationSeconds;
+    }
+
     @Override
     public String toString() {
         return "SecurityProperties{" +
                 "jwtSecret='******'" +
+                ", tokenExpirationSeconds=" + tokenExpirationSeconds +
                 '}';
     }
 }

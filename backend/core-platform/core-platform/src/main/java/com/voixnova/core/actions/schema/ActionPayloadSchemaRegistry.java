@@ -30,6 +30,8 @@ public class ActionPayloadSchemaRegistry {
         map.put(ActionType.ORDER_STATUS,   List.of("order_id"));
         map.put(ActionType.ADMIN_OVERRIDE_ORDER_STATUS, List.of("order_id", "status"));
         map.put(ActionType.ADMIN_CLEAR_ORDER_OVERRIDE,  List.of("order_id"));
+        map.put(ActionType.INITIATE_CHECKOUT,           List.of("session_id"));
+        map.put(ActionType.ORDER_CREATE,                List.of("checkout_session_id", "payment_token"));
 
         SCHEMA = Collections.unmodifiableMap(map);
     }

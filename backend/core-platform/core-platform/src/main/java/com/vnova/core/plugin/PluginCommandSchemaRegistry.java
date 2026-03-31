@@ -40,6 +40,15 @@ public class PluginCommandSchemaRegistry {
                 PluginPayloadFieldDef.stringField("order_id")
         ));
 
+        map.put(PluginAction.INITIATE_CHECKOUT, List.of(
+                PluginPayloadFieldDef.stringField("session_id")
+        ));
+
+        map.put(PluginAction.ORDER_CREATE, List.of(
+                PluginPayloadFieldDef.stringField("checkout_session_id"),
+                PluginPayloadFieldDef.stringField("payment_token")
+        ));
+
         SCHEMAS = Collections.unmodifiableMap(map);
     }
 

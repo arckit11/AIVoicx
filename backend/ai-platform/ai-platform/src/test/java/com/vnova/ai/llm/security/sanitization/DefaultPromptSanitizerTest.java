@@ -114,6 +114,118 @@ class DefaultPromptSanitizerTest {
         assertThat(event.triggeredRules()).contains("bearer_token");
     }
 
+    @Test
+    void cvvCode_isBlockedBySanitizer() {
+        CapturingPublisher publisher = new CapturingPublisher();
+        DefaultPromptSanitizer sanitizer = sanitizer(false, publisher, Map.of());
+
+        LlmRequest request = new LlmRequest(
+                "tenant-1", "session-1", "request-cvv", "intent_detection",
+                "gemini-2.5-flash",
+                "My CVV is 456",
+                Map.of("endpoint", "/ai/intent")
+        );
+
+        PromptSanitizationResult result = sanitizer.sanitize(request, "gemini", "gemini-2.5-flash");
+
+        assertThat(result.triggeredRules()).contains("cvv_code");
+        assertThat(result.sanitizedPrompt()).doesNotContain("456");
+    }
+
+    @Test
+    void otpCode_isBlockedBySanitizer() {
+        CapturingPublisher publisher = new CapturingPublisher();
+        DefaultPromptSanitizer sanitizer = sanitizer(false, publisher, Map.of());
+
+        LlmRequest request = new LlmRequest(
+                "tenant-1", "session-1", "request-otp", "intent_detection",
+                "gemini-2.5-flash",
+                "My OTP is 789012",
+                Map.of("endpoint", "/ai/intent")
+        );
+
+        PromptSanitizationResult result = sanitizer.sanitize(request, "gemini", "gemini-2.5-flash");
+
+        assertThat(result.triggeredRules()).contains("otp_code");
+        assertThat(result.sanitizedPrompt()).doesNotContain("789012");
+    }
+
+    @Test
+    void bankingPin_isBlockedBySanitizer() {
+        CapturingPublisher publisher = new CapturingPublisher();
+        DefaultPromptSanitizer sanitizer = sanitizer(false, publisher, Map.of());
+
+        LlmRequest request = new LlmRequest(
+                "tenant-1", "session-1", "request-pin", "intent_detection",
+                "gemini-2.5-flash",
+                "My ATM pin is 4321",
+                Map.of("endpoint", "/ai/intent")
+        );
+
+        PromptSanitizationResult result = sanitizer.sanitize(request, "gemini", "gemini-2.5-flash");
+
+        assertThat(result.triggeredRules()).contains("banking_pin");
+        assertThat(result.sanitizedPrompt()).doesNotContain("4321");
+    }
+
+    @Test
+    void bankAccountNumber_isBlockedBySanitizer() {
+        CapturingPublisher publisher = new CapturingPublisher();
+        DefaultPromptSanitizer sanitizer = sanitizer(false, publisher, Map.of());
+
+        LlmRequest request = new LlmRequest(
+                "tenant-1", "session-1", "request-bank", "intent_detection",
+                "gemini-2.5-flash",
+                "My account number is 123456789012",
+                Map.of("endpoint", "/ai/intent")
+        );
+
+        PromptSanitizationResult result = sanitizer.sanitize(request, "gemini", "gemini-2.5-flash");
+
+        assertThat(result.triggeredRules()).contains("bank_account_number");
+        assertThat(result.sanitizedPrompt()).doesNotContain("123456789012");
+    }
+
+    @Test
+    void cardNumber_isNowBlockedInsteadOfRedacted() {
+        CapturingPublisher publisher = new CapturingPublisher();
+        DefaultPromptSanitizer sanitizer = sanitizer(true, publisher, Map.of());
+
+        LlmRequest request = new LlmRequest(
+                "tenant-1", "session-1", "request-card-block", "intent_detection",
+                "gemini-2.5-flash",
+                "Pay with card 4111 1111 1111 1111",
+                Map.of("endpoint", "/ai/intent")
+        );
+
+        PromptSanitizationResult result = sanitizer.sanitize(request, "gemini", "gemini-2.5-flash");
+
+        assertThat(result.blocked()).isTrue();
+        assertThat(result.actionTaken()).isEqualTo(SanitizationAction.BLOCK);
+        assertThat(result.triggeredRules()).contains("card_number");
+        assertThat(result.sanitizedPrompt()).doesNotContain("4111 1111 1111 1111");
+    }
+
+    @Test
+    void mixedFinancialPII_allDetected() {
+        CapturingPublisher publisher = new CapturingPublisher();
+        DefaultPromptSanitizer sanitizer = sanitizer(false, publisher, Map.of());
+
+        LlmRequest request = new LlmRequest(
+                "tenant-1", "session-1", "request-mixed", "intent_detection",
+                "gemini-2.5-flash",
+                "card 4111 1111 1111 1111 CVV is 123 OTP is 456789",
+                Map.of("endpoint", "/ai/intent")
+        );
+
+        PromptSanitizationResult result = sanitizer.sanitize(request, "gemini", "gemini-2.5-flash");
+
+        assertThat(result.triggeredRules()).contains("card_number", "cvv_code", "otp_code");
+        assertThat(result.sanitizedPrompt()).doesNotContain("4111 1111 1111 1111");
+        assertThat(result.sanitizedPrompt()).doesNotContain("123");
+        assertThat(result.sanitizedPrompt()).doesNotContain("456789");
+    }
+
     private DefaultPromptSanitizer sanitizer(
             boolean strictMode,
             CapturingPublisher publisher,

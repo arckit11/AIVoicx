@@ -15,8 +15,8 @@ public enum ActionType {
     /** Add an item to the shopping cart. */
     ADD_TO_CART,
 
-    /** Proceed to checkout. */
-    CHECKOUT,
+    /** Initiate a secure checkout session — payment is handled client-side. */
+    INITIATE_CHECKOUT,
 
     /** General conversational response — no side-effect action. */
     GENERAL
