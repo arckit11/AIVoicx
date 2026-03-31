@@ -17,7 +17,7 @@ import com.vnova.execution.plugin.model.Product;
  * - Route to appropriate plugin implementation
  * - Handle cross-tenant isolation
  */
-@Service
+@Service("executionProductGateway")
 public class ProductExecutionGateway {
     
     private final PluginManager pluginManager;

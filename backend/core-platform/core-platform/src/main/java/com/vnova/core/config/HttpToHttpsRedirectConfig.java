@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.apache.catalina.connector.Connector;
 
 @Configuration
+@org.springframework.context.annotation.Profile("prod")
 public class HttpToHttpsRedirectConfig {
     @Bean
     public WebServerFactoryCustomizer<TomcatServletWebServerFactory> containerCustomizer() {

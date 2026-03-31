@@ -12,7 +12,7 @@ import com.vnova.execution.plugin.impl.ShopifyProductCatalogPlugin;
  * Plugin manager using registry pattern.
  * Supports multiple concurrent plugin implementations for tenant-aware routing.
  */
-@Component
+@Component("executionPluginManager")
 public class PluginManager {
     
     private final Map<PluginType, ProductCatalogPlugin> pluginRegistry;
