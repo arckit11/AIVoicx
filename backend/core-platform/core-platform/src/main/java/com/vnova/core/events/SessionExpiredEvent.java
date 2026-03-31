@@ -1,6 +1,8 @@
 package com.vnova.core.events;
 
 import com.vnova.observability.event.BaseEvent;
+import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventTimeProvider;
 
 /**
  * Emitted when a session has expired due to inactivity.
@@ -19,7 +21,9 @@ public class SessionExpiredEvent extends BaseEvent {
     private final String correlationId;
 
     public SessionExpiredEvent(String sessionId, String tenantId, String correlationId) {
-        super(SOURCE);
+        super(SOURCE,
+              new EventIdGenerator(),
+              new EventTimeProvider());
         this.sessionId = sessionId;
         this.tenantId = tenantId;
         this.correlationId = correlationId;

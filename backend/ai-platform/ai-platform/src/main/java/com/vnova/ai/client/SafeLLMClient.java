@@ -66,8 +66,25 @@ public final class SafeLLMClient implements LLMClient {
         final String model = request.model();
         final String requestId = request.requestId();
 
-        return delegate.invoke(request)
-                // ── Guard: null or blank content ────────────────
+        return Mono.defer(() -> delegate.invoke(request))
+                // return delegate.invoke(request)
+
+                // ✅ STEP 1: RETRY FIRST (on raw exceptions)
+                // .retryWhen(
+                // reactor.util.retry.Retry.fixedDelay(2, java.time.Duration.ofMillis(100))
+                // .filter(this::isRetryableError)
+                // .onRetryExhaustedThrow((spec, signal) -> signal.failure())
+                // )
+
+                // ✅ STEP 2: MAP AFTER retry
+                .onErrorMap(throwable -> {
+                    if (throwable instanceof LLMException) {
+                        return throwable;
+                    }
+                    return mapToLLMException(throwable, provider, model, requestId);
+                })
+
+                // ✅ STEP 3: VALIDATE response
                 .flatMap(response -> {
                     if (response == null || isBlank(response.content())) {
                         log.warn("LLM provider '{}' (model: {}, requestId: {}) returned empty content",
@@ -82,19 +99,15 @@ public final class SafeLLMClient implements LLMClient {
                     }
                     return Mono.just(response);
                 })
-                // ── Catch-all: map every throwable to LLMException ──
-                .onErrorMap(throwable -> !(throwable instanceof LLMException),
-                        throwable -> mapToLLMException(throwable, provider, model, requestId))
-                // ── Structured Logging (no event emission — that belongs to the outermost
-                // retry layer) ──
-                .doOnError(LLMException.class, ex -> {
-                    try (org.slf4j.MDC.MDCCloseable pId = org.slf4j.MDC.putCloseable("provider", provider);
-                            org.slf4j.MDC.MDCCloseable mId = org.slf4j.MDC.putCloseable("model", model);
-                            org.slf4j.MDC.MDCCloseable eId = org.slf4j.MDC.putCloseable("errorType",
-                                    ex.errorType().name());
-                            org.slf4j.MDC.MDCCloseable cId = org.slf4j.MDC.putCloseable("correlationId",
-                                    requestId != null ? requestId : "UNKNOWN")) {
 
+                // ✅ STEP 4: LOGGING
+                .doOnError(LLMException.class, ex -> {
+                    try (
+                            var pId = org.slf4j.MDC.putCloseable("provider", provider);
+                            var mId = org.slf4j.MDC.putCloseable("model", model);
+                            var eId = org.slf4j.MDC.putCloseable("errorType", ex.errorType().name());
+                            var cId = org.slf4j.MDC.putCloseable("correlationId",
+                                    requestId != null ? requestId : "UNKNOWN")) {
                         log.error("LLM provider execution failed: {}", ex.getMessage());
                     }
                 });

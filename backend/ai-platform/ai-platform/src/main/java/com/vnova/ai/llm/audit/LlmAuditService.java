@@ -143,6 +143,7 @@ public class LlmAuditService {
         );
     }
 
+    @SuppressWarnings("null")
     private void append(
             LlmRequest request,
             String provider,

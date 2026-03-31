@@ -28,6 +28,7 @@ public class GeminiApiClient {
     private final LlmCredentialProvider credentialProvider;
     private final LlmCredentialMetrics credentialMetrics;
 
+    @SuppressWarnings("null")
     public GeminiApiClient(
             RestClient.Builder builder,
             LlmProperties llmProperties,
@@ -41,6 +42,7 @@ public class GeminiApiClient {
         this.credentialMetrics = credentialMetrics;
     }
 
+    @SuppressWarnings("null")
     public GeminiDtos.GeminiGenerateResponse generateContent(String model, String prompt) {
         ProviderCredential credential = credentialProvider.getCredential("gemini", null);
 
