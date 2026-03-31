@@ -11,5 +11,11 @@ public enum ActionType {
     CART_VIEW,
     ORDER_STATUS,
     ADMIN_OVERRIDE_ORDER_STATUS,
-    ADMIN_CLEAR_ORDER_OVERRIDE
+    ADMIN_CLEAR_ORDER_OVERRIDE,
+
+    /** Initiate a secure checkout session — delegates payment to client-side gateway UI. */
+    INITIATE_CHECKOUT,
+
+    /** Create an order after receiving payment confirmation from the payment gateway. */
+    ORDER_CREATE
 }

@@ -20,7 +20,8 @@ public class PromptSanitizationProperties {
         sensitiveFieldNames.addAll(Set.of(
                 "password", "secret", "token", "authorization", "api_key", "apikey",
                 "access_key", "client_secret", "card_number", "cvv", "tenant_internal_id",
-                "customer_internal_id", "private_key"
+                "customer_internal_id", "private_key",
+                "otp", "pin", "bank_account", "routing_number", "cvc", "security_code"
         ));
     }
 

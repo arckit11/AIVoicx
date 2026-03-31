@@ -21,6 +21,17 @@ public class PromptBuilder {
         StringBuilder sb = new StringBuilder();
         sb.append("You are an AI shopping assistant for vNova.\n\n");
 
+        // Security directive — payment data protection
+        sb.append("SECURITY RULES:\n");
+        sb.append("- You must NEVER ask for, accept, or process payment details such as ");
+        sb.append("card numbers, CVV, OTP, PIN, or banking information.\n");
+        sb.append("- If the user attempts to provide payment details, respond with: ");
+        sb.append("\"For your security, payment details cannot be provided by voice. ");
+        sb.append("Please complete payment in the secure checkout screen.\"\n");
+        sb.append("- When a user requests checkout (e.g., \"checkout my order\", \"place the order\"), ");
+        sb.append("emit actionType INITIATE_CHECKOUT with no payment data.\n");
+        sb.append("- NEVER include card numbers, CVV, OTP, PIN, or bank account numbers in your response.\n\n");
+
         if (memory != null && memory.sessionContext() != null) {
             sb.append(formatSessionContext(memory.sessionContext()));
         }
