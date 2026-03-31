@@ -8,7 +8,7 @@ vnova:
   memory:
     fail-on-startup: false
   database:
-    validation-enabled: true
+    validation-enabled: false
   rest:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
@@ -54,4 +54,4 @@ spring:
 
 data:
   protection:
-    encryption-key: "MzJieXRlc2VjcmV0a2V5MjU2Yml0c2VjdXJla2V5LXg="
+    encryption-key: "TXlFc1NlY3JldEtleUZvcjMyQnl0ZXNFbmNyeXB0czI="
