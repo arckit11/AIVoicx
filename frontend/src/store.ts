@@ -30,6 +30,21 @@ export interface PaymentState {
   cvv: string;
 }
 
+export interface User {
+  userId: string;
+  tenantId: string;
+  email: string;
+  roles: string[];
+}
+
+export interface AuthState {
+  token: string | null;
+  user: User | null;
+  isAuthenticated: boolean;
+  login: (token: string, user: User) => void;
+  logout: () => void;
+}
+
 interface CartStore {
   items: CartItem[];
   addItem: (product: Product, selectedSize?: string) => void;
@@ -58,7 +73,19 @@ interface CartStore {
   resetCheckout: () => void;
 }
 
-export const useCartStore = create<CartStore>((set, get) => ({
+// Initial auth state from localStorage
+const storedToken = localStorage.getItem('vnova_auth_token');
+const storedUserStr = localStorage.getItem('vnova_auth_user');
+let initialUser = null;
+if (storedUserStr) {
+  try {
+    initialUser = JSON.parse(storedUserStr);
+  } catch (e) {
+    console.error('Failed to parse stored user', e);
+  }
+}
+
+export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   items: [],
   addItem: (product, selectedSize) => {
     set((state) => {
@@ -124,4 +151,19 @@ export const useCartStore = create<CartStore>((set, get) => ({
   },
   updatePayment: (data) => set((state) => ({ payment: { ...state.payment, ...data } })),
   resetCheckout: () => set({ payment: { step: 'shipping', cardName: '', cardNumber: '', expiry: '', cvv: '' } }),
+
+  // Auth
+  token: storedToken,
+  user: initialUser,
+  isAuthenticated: !!storedToken,
+  login: (token, user) => {
+    localStorage.setItem('vnova_auth_token', token);
+    localStorage.setItem('vnova_auth_user', JSON.stringify(user));
+    set({ token, user, isAuthenticated: true });
+  },
+  logout: () => {
+    localStorage.removeItem('vnova_auth_token');
+    localStorage.removeItem('vnova_auth_user');
+    set({ token: null, user: null, isAuthenticated: false });
+  },
 }));

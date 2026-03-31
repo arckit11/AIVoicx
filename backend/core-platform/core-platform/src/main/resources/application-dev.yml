@@ -23,13 +23,19 @@ memory:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5435/voixdb?serverTimezone=Asia/Kolkata
+    url: jdbc:postgresql://localhost:5435/voixdb?serverTimezone=UTC
     username: voixuser
     password: voixpass123
+    hikari:
+      maximum-pool-size: 2
   r2dbc:
-    url: r2dbc:postgresql://103.86.177.181:5435/voixdb?options=-c%20TimeZone=Asia/Kolkata
+    url: r2dbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser
     password: voixpass123
+    pool:
+      enabled: true
+      initial-size: 1
+      max-size: 2
 
 data:
   protection:

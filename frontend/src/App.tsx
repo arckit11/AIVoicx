@@ -12,6 +12,7 @@ import ProductDetail from './ProductDetail';
 import Cart from './Cart';
 import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
+import Login from './Login';
 
 // Embedded Original Dashboard as Tracking Page
 function Tracking() {
@@ -176,8 +177,9 @@ function Tracking() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
-  const { items, products, setProducts, setProductsLoading, setProductsError } = useCartStore();
+  const { items, products, setProducts, setProductsLoading, setProductsError, isAuthenticated, user, logout } = useCartStore();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
   useEffect(() => {
     const initializeProducts = async () => {
@@ -232,9 +234,46 @@ function Layout({ children }: { children: React.ReactNode }) {
               <button className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-full transition-all">
                 <Search className="w-5 h-5" />
               </button>
-              <button className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-full transition-all">
-                <User className="w-5 h-5" />
-              </button>
+              
+              {/* User Menu / Login */}
+              <div className="relative">
+                {isAuthenticated ? (
+                  <button 
+                    onClick={() => setShowUserMenu(!showUserMenu)}
+                    className="flex items-center gap-2 p-1.5 pr-4 bg-gray-50 hover:bg-gray-100 rounded-full transition-all border border-gray-100"
+                  >
+                    <div className="w-7 h-7 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center text-xs font-bold">
+                      {user?.email.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="text-xs font-bold text-gray-700 max-w-[100px] truncate">
+                      {user?.email.split('@')[0]}
+                    </span>
+                  </button>
+                ) : (
+                  <Link to="/login" className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 rounded-full transition-all flex items-center justify-center">
+                    <User className="w-5 h-5" />
+                  </Link>
+                )}
+
+                {/* Dropdown Menu */}
+                {isAuthenticated && showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 animation-fade-in">
+                    <div className="px-4 py-2 border-b border-gray-50 mb-2">
+                      <p className="text-xs font-medium text-gray-500 truncate">{user?.email}</p>
+                    </div>
+                    <Link to="/tracking" onClick={() => setShowUserMenu(false)} className="block px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-indigo-600 transition-colors">
+                      My Orders
+                    </Link>
+                    <button 
+                      onClick={() => { logout(); setShowUserMenu(false); }}
+                      className="w-full text-left px-4 py-2 text-sm font-bold text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <Link to="/cart" className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-full transition-all relative">
                 <ShoppingBag className="w-5 h-5" />
                 {cartCount > 0 && (
@@ -299,6 +338,7 @@ function App() {
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
           <Route path="/tracking" element={<Tracking />} />
         </Routes>

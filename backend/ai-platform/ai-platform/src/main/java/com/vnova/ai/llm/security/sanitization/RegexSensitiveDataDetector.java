@@ -50,8 +50,36 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
     static final SanitizationRule CARD_RULE = new SanitizationRule(
             "card_number",
             Pattern.compile("\\b(?:\\d[ -]*?){13,19}\\b"),
-            SanitizationAction.REDACT,
+            SanitizationAction.BLOCK,
             "[REDACTED:CARD]"
+    );
+
+    static final SanitizationRule CVV_RULE = new SanitizationRule(
+            "cvv_code",
+            Pattern.compile("(?i)(?:cvv|cvc|security\\s*code)\\s*(?:is|:|=)?\\s*\\d{3,4}"),
+            SanitizationAction.BLOCK,
+            "[REDACTED:CVV]"
+    );
+
+    static final SanitizationRule OTP_RULE = new SanitizationRule(
+            "otp_code",
+            Pattern.compile("(?i)(?:otp|one[\\s-]?time|verification\\s*code)\\s*(?:is|:|=)?\\s*\\d{4,8}"),
+            SanitizationAction.BLOCK,
+            "[REDACTED:OTP]"
+    );
+
+    static final SanitizationRule PIN_RULE = new SanitizationRule(
+            "banking_pin",
+            Pattern.compile("(?i)(?:(?:bank|atm|debit|credit)\\s*)?pin\\s*(?:is|:|=)?\\s*\\d{4,6}"),
+            SanitizationAction.BLOCK,
+            "[REDACTED:PIN]"
+    );
+
+    static final SanitizationRule BANK_ACCOUNT_RULE = new SanitizationRule(
+            "bank_account_number",
+            Pattern.compile("(?i)(?:account|routing)\\s*(?:number|no|#)?\\s*(?:is|:|=)?\\s*\\d{9,18}"),
+            SanitizationAction.BLOCK,
+            "[REDACTED:BANK_ACCOUNT]"
     );
 
     static final SanitizationRule SENSITIVE_FIELD_RULE = new SanitizationRule(
@@ -67,7 +95,11 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
             BEARER_TOKEN_RULE,
             API_KEY_RULE,
             PASSWORD_RULE,
-            CARD_RULE
+            CARD_RULE,
+            CVV_RULE,
+            OTP_RULE,
+            PIN_RULE,
+            BANK_ACCOUNT_RULE
     );
 
     @Override
