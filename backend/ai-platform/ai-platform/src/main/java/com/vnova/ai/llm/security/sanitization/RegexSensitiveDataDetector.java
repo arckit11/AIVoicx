@@ -61,7 +61,12 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
             BEARER_TOKEN_RULE,
             API_KEY_RULE,
             PASSWORD_RULE,
-            CARD_RULE);
+            CARD_RULE,
+            CVV_RULE,
+            OTP_RULE,
+            PIN_RULE,
+            BANK_ACCOUNT_RULE
+    );
 
     @Override
     public List<SensitiveDataFinding> detect(String prompt, Map<String, Object> metadata,

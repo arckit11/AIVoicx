@@ -41,7 +41,7 @@ public class DefaultActionValidator implements ActionValidator {
         return switch (normalizedIntent.actionType()) {
             case SEARCH_PRODUCT -> validateSearchProduct(normalizedIntent.actionPayload());
             case ADD_TO_CART -> validateAddToCart(normalizedIntent.actionPayload());
-            case CHECKOUT -> validateCheckout(normalizedIntent.actionPayload());
+            case INITIATE_CHECKOUT -> validateInitiateCheckout(normalizedIntent.actionPayload());
             case GENERAL -> ActionValidationResult.pass();
         };
     }
@@ -64,10 +64,11 @@ public class DefaultActionValidator implements ActionValidator {
         return ActionValidationResult.pass();
     }
 
-    private ActionValidationResult validateCheckout(Map<String, Object> payload) {
-        if (isBlank(stringValue(payload.get("cartId")))) {
-            return ActionValidationResult.fail("CART_ID_MISSING", "CHECKOUT requires cartId");
-        }
+    /**
+     * INITIATE_CHECKOUT validation — no payment data is required or accepted.
+     * The checkout session is created from the user's session context.
+     */
+    private ActionValidationResult validateInitiateCheckout(Map<String, Object> payload) {
         return ActionValidationResult.pass();
     }
 

@@ -20,5 +20,11 @@ public enum PluginAction {
     CART_VIEW,
 
     /** Retrieve the status of an existing order. */
-    ORDER_STATUS
+    ORDER_STATUS,
+
+    /** Initiate a secure checkout session — delegates payment to client-side gateway UI. */
+    INITIATE_CHECKOUT,
+
+    /** Create an order after receiving payment confirmation from the payment gateway. */
+    ORDER_CREATE
 }

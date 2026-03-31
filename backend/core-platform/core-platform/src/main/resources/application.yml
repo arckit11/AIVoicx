@@ -4,6 +4,7 @@ server:
 vnova:
   security:
     jwt-secret: "dev-secret-key-12345678901234567890"
+    token-expiration-seconds: 3600
   memory:
     fail-on-startup: false
   database:
@@ -28,15 +29,20 @@ spring:
     exclude:
       - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
       - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.reactive.ReactiveSecurityAutoConfiguration
   datasource:
     url: jdbc:postgresql://103.86.177.181:5435/voixdb?serverTimezone=UTC
     username: voixuser
     password: voixpass123
+    hikari:
+      maximum-pool-size: 2
   r2dbc:
     url: r2dbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser
     password: voixpass123
+    pool:
+      enabled: true
+      initial-size: 1
+      max-size: 2
   jpa:
     hibernate:
       ddl-auto: validate
