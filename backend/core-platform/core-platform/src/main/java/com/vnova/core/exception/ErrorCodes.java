@@ -28,4 +28,13 @@ public final class ErrorCodes {
 
     /** The session has expired due to inactivity. */
     public static final String SESSION_EXPIRED = "SESSION_EXPIRED";
+
+    /** Session creation failed due to a persistence or infrastructure error. */
+    public static final String SESSION_CREATION_FAILED = "SESSION_CREATION_FAILED";
+
+    /** The session is already closed and cannot be modified. */
+    public static final String SESSION_ALREADY_CLOSED = "SESSION_ALREADY_CLOSED";
+
+    /** The tenant in the request does not match the authenticated tenant. */
+    public static final String TENANT_MISMATCH = "TENANT_MISMATCH";
 }
