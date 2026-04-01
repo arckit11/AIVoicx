@@ -138,3 +138,50 @@ ALTER TABLE model_routing_logs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_routing_logs
     ON model_routing_logs FOR ALL
     USING (tenant_id = current_setting('app.tenant_id')::UUID);
+
+-- =============================================================================
+-- EXECUTION_TRACES — aggregated execution traces for replay and debugging
+-- =============================================================================
+CREATE TABLE execution_traces (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    execution_id    VARCHAR(255) NOT NULL UNIQUE,
+    session_id      VARCHAR(255) NOT NULL,
+    tenant_id       UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    total_steps     INTEGER DEFAULT 0,
+    completed_steps INTEGER DEFAULT 0,
+    failed_steps    INTEGER DEFAULT 0,
+    status          VARCHAR(32) NOT NULL DEFAULT 'RECORDING', -- RECORDING, COMPLETED, REPLAYED
+    started_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at    TIMESTAMPTZ,
+    replayed_at     TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_execution_traces_execution_id ON execution_traces (execution_id);
+CREATE INDEX idx_execution_traces_session_id   ON execution_traces (session_id);
+CREATE INDEX idx_execution_traces_tenant_user  ON execution_traces (tenant_id, user_id);
+CREATE INDEX idx_execution_traces_status       ON execution_traces (status);
+CREATE INDEX idx_execution_traces_started_at   ON execution_traces (started_at);
+CREATE INDEX idx_execution_traces_replayed_at  ON execution_traces (replayed_at);
+-- =============================================================================
+-- EXECUTION_STEP_LOGS - step-by-step execution details for replay/debugging
+-- =============================================================================
+CREATE TABLE execution_step_logs (
+    id             VARCHAR(64) PRIMARY KEY,
+    execution_id   VARCHAR(255) NOT NULL,
+    step_number    INTEGER NOT NULL,
+    step_name      VARCHAR(255) NOT NULL,
+    timestamp      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    status         VARCHAR(32) NOT NULL,
+    input_payload  TEXT,
+    output_payload TEXT,
+    error_message  TEXT,
+    session_id     VARCHAR(255),
+    agent_id       VARCHAR(255)
+);
+
+CREATE INDEX idx_execution_step_logs_execution_id ON execution_step_logs (execution_id);
+CREATE INDEX idx_execution_step_logs_step_number  ON execution_step_logs (execution_id, step_number);
+CREATE INDEX idx_execution_step_logs_session_id   ON execution_step_logs (session_id);

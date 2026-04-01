@@ -1,71 +1,74 @@
 package com.vnova.core.logging;
 
-import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.UUID;
 
-@Entity
-@Table(name = "execution_step_logs")
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
+@Table("execution_step_logs")
 public class ExecutionStepLog {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column("id")
     private String id;
 
-    @Column(nullable = false)
+    @Column("execution_id")
     private String executionId;
 
-    @Column(nullable = false)
+    @Column("step_number")
     private int stepNumber;
 
-    @Column(nullable = false)
+    @Column("step_name")
     private String stepName;
 
-    @Column(nullable = false)
+    @Column("timestamp")
     private Instant timestamp;
 
-    @Column(nullable = false)
+    @Column("status")
     private String status;
 
-    @Column(columnDefinition = "TEXT")
+    @Column("input_payload")
     private String inputPayload;
 
-    @Column(columnDefinition = "TEXT")
+    @Column("output_payload")
     private String outputPayload;
 
-    @Column(columnDefinition = "TEXT")
+    @Column("error_message")
     private String errorMessage;
 
-    @Column
-private String sessionId;
+    @Column("session_id")
+    private String sessionId;
 
-@Column
-private String agentId;
+    @Column("agent_id")
+    private String agentId;
 
     public ExecutionStepLog() {
     }
 
     public ExecutionStepLog(
-        String executionId,
-        String sessionId,
-        String agentId,
-        int stepNumber,
-        String stepName,
-        String status,
-        String inputPayload,
-        String outputPayload,
-        String errorMessage) {
-
-    this.executionId = executionId;
-    this.sessionId = sessionId;
-    this.agentId = agentId;
-    this.stepNumber = stepNumber;
-    this.stepName = stepName;
-    this.timestamp = Instant.now(); // ✅ keep your design
-    this.status = status;
-    this.inputPayload = inputPayload;
-    this.outputPayload = outputPayload;
-    this.errorMessage = errorMessage;
-}
+            String executionId,
+            String sessionId,
+            String agentId,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        this.id = UUID.randomUUID().toString();
+        this.executionId = executionId;
+        this.sessionId = sessionId;
+        this.agentId = agentId;
+        this.stepNumber = stepNumber;
+        this.stepName = stepName;
+        this.timestamp = Instant.now();
+        this.status = status;
+        this.inputPayload = inputPayload;
+        this.outputPayload = outputPayload;
+        this.errorMessage = errorMessage;
+    }
 
     public String getId() {
         return id;
@@ -103,6 +106,18 @@ private String agentId;
         return errorMessage;
     }
 
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public String getAgentId() {
+        return agentId;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public void setExecutionId(String executionId) {
         this.executionId = executionId;
     }
@@ -113,6 +128,10 @@ private String agentId;
 
     public void setStepName(String stepName) {
         this.stepName = stepName;
+    }
+
+    public void setTimestamp(Instant timestamp) {
+        this.timestamp = timestamp;
     }
 
     public void setStatus(String status) {
@@ -129,5 +148,13 @@ private String agentId;
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public void setAgentId(String agentId) {
+        this.agentId = agentId;
     }
 }

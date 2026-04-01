@@ -1,12 +1,12 @@
 package com.vnova.core.logging;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
+import reactor.core.publisher.Flux;
 
 @Repository
-public interface ExecutionStepLogRepository extends JpaRepository<ExecutionStepLog, String> {
+public interface ExecutionStepLogRepository extends R2dbcRepository<ExecutionStepLog, String> {
 
-    List<ExecutionStepLog> findByExecutionIdOrderByStepNumberAsc(String executionId);
+    Flux<ExecutionStepLog> findByExecutionIdOrderByStepNumberAsc(String executionId);
 }

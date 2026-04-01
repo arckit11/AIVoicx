@@ -1,12 +1,12 @@
 package com.vnova.core.logging;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 @Repository
-public interface AuditEventRepository extends JpaRepository<AuditEvent, String> {
+public interface AuditEventRepository extends R2dbcRepository<AuditEvent, String> {
 
     List<AuditEvent> findByExecutionIdOrderByTimestampAsc(String executionId);
 
