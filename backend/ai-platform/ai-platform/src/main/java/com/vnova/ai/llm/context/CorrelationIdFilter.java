@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.lang.NonNull;
 
 import java.io.IOException;
 import java.util.Map;
@@ -25,10 +26,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain
-    ) throws ServletException, IOException {
+            @NonNull HttpServletRequest request,
+            @NonNull HttpServletResponse response,
+            @NonNull FilterChain filterChain) throws ServletException, IOException {
         RequestContext previousContext = RequestContextHolder.get();
         Map<String, String> previousMdc = MdcContextUtil.snapshot();
 
@@ -43,8 +43,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
                 headerOrNull(request, "X-Request-Id"),
                 request.getRequestURI(),
                 null,
-                correlationId
-        );
+                correlationId);
 
         RequestContextHolder.set(currentContext);
         MdcContextUtil.putRequestContext(currentContext);

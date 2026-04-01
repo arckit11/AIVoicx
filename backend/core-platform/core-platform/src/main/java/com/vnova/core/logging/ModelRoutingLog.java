@@ -1,26 +1,40 @@
-package com.vnova.logging;
+package com.vnova.core.logging;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 
-@Entity
-@Table(name = "model_routing_logs")
+@Table("model_routing_logs")
 public class ModelRoutingLog {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column("id")
     private Long id;
 
+    @Column("tenant_id")
     private String tenantId;
-    private String sessionId;
-    private String model;
-    private String inputText;
-    private String outputText;
 
-    private Instant createdAt;
+    @Column("timestamp")
+    private Instant timestamp;
+
+    @Column("request_id")
+    private String requestId;
+
+    @Column("model_name")
+    private String modelName;
+
+    @Column("routing_reason")
+    private String routingReason;
+
+    @Column("input_type")
+    private String inputType;
+
+    @Column("user_id")
+    private String userId;
 
     public ModelRoutingLog() {
-        this.createdAt = Instant.now();
+        this.timestamp = Instant.now();
     }
 
     // Getters and Setters
@@ -30,18 +44,21 @@ public class ModelRoutingLog {
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }
 
-    public String getSessionId() { return sessionId; }
-    public void setSessionId(String sessionId) { this.sessionId = sessionId; }
+    public Instant getTimestamp() { return timestamp; }
+    public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
 
-    public String getModel() { return model; }
-    public void setModel(String model) { this.model = model; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
 
-    public String getInputText() { return inputText; }
-    public void setInputText(String inputText) { this.inputText = inputText; }
+    public String getModelName() { return modelName; }
+    public void setModelName(String modelName) { this.modelName = modelName; }
 
-    public String getOutputText() { return outputText; }
-    public void setOutputText(String outputText) { this.outputText = outputText; }
+    public String getRoutingReason() { return routingReason; }
+    public void setRoutingReason(String routingReason) { this.routingReason = routingReason; }
 
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getInputType() { return inputType; }
+    public void setInputType(String inputType) { this.inputType = inputType; }
+
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
 }

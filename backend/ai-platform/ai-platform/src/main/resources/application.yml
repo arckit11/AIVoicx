@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://103.86.177.181:5435/voixdb
+    username: voixuser
+    password: voixpass123
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

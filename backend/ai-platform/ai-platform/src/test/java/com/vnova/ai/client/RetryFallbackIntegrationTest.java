@@ -41,6 +41,7 @@ import static org.mockito.Mockito.*;
  * across retry and fallback layers.</li>
  * </ul>
  */
+@SuppressWarnings("null")
 class RetryFallbackIntegrationTest {
 
     private static final String PRIMARY_PROVIDER = "primary-provider";

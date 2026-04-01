@@ -7,7 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-
+import com.vnova.ai.utils.DeterministicUUID; 
 import java.time.Instant;
 import java.util.UUID;
 
@@ -108,7 +108,8 @@ public class LlmAuditRecord {
             Instant eventTimestamp
     ) {
         LlmAuditRecord record = new LlmAuditRecord();
-        record.auditId = UUID.randomUUID();
+ long seed = (tenantId + requestId + eventTimestamp.toEpochMilli()).hashCode(); // single-threaded
+record.auditId = DeterministicUUID.fromSeed(seed);
         record.tenantId = tenantId;
         record.sessionId = sessionId;
         record.requestId = requestId;

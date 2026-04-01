@@ -18,11 +18,13 @@ public abstract class BaseEvent {
     private final String source;
     private final Instant timestamp;
 
-    protected BaseEvent(String source) {
-        this.eventId = UUID.randomUUID().toString();
-        this.source = source;
-        this.timestamp = Instant.now();
-    }
+    protected BaseEvent(String source,
+                    EventIdGenerator idGenerator,
+                    EventTimeProvider timeProvider) {
+    this.eventId = idGenerator.generate();
+    this.source = source;
+    this.timestamp = timeProvider.now();
+}
 
     /**
      * Returns a string that classifies this event (e.g. "TENANT_ACCESS_VIOLATION").

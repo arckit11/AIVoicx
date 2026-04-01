@@ -36,6 +36,9 @@ spring:
       enabled: true
       initial-size: 1
       max-size: 2
+  flyway:
+    enabled: true
+    locations: classpath:db/core-platform-migration
 
 data:
   protection:

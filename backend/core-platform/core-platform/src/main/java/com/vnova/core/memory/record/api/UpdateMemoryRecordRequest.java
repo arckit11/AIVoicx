@@ -16,4 +16,9 @@ public record UpdateMemoryRecordRequest(
         Map<String, String> metadata,
         String updatedBy,
         String idempotencyKey) {
+
+    public String key() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'key'");
+    }
 }

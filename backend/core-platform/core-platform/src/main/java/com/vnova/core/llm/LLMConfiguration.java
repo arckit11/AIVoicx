@@ -7,10 +7,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.contracts.llm.LLMAdapter;
 import com.vnova.contracts.llm.LLMService;
+import com.vnova.core.execution.service.ExecutionRecorder;
 import com.vnova.core.llm.internal.DefaultLLMService;
 import com.vnova.core.llm.internal.LLMAdapterFactory;
+import com.vnova.ai.config.LlmProperties;
 
 /**
  * Centralized LLM wiring configuration.
@@ -67,19 +72,26 @@ public class LLMConfiguration {
      * @param factory            the adapter factory
      * @param activeProviderName the configured provider name
      *                           (from {@code vnova.llm.provider})
+     * @param llmProperties      deterministic and other LLM configuration
+     * @param executionRecorder  optional recorder for execution tracing
+     * @param objectMapper       JSON mapper for serializing execution steps
      * @return a fully-wired {@link LLMService}
      */
     @Bean
     public LLMService llmService(
             LLMAdapterFactory factory,
-            @org.springframework.beans.factory.annotation.Value("${vnova.llm.provider:GEMINI}") String activeProviderName) {
+            @org.springframework.beans.factory.annotation.Value("${vnova.llm.provider:GEMINI}") String activeProviderName,
+            LlmProperties llmProperties,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) ExecutionRecorder executionRecorder,
+            ObjectMapper objectMapper) {
 
         var provider = com.vnova.contracts.llm.LLMProvider.fromString(activeProviderName);
         var adapter = factory.getAdapter(provider);
 
-        log.info("[LLMConfiguration] Active LLM provider: {} (adapter: {})",
-                provider, adapter.getClass().getSimpleName());
+        log.info("[LLMConfiguration] Active LLM provider: {} (adapter: {}) | deterministic={} | recording={}",
+                provider, adapter.getClass().getSimpleName(), llmProperties.getDeterministic(),
+                executionRecorder != null ? "enabled" : "disabled");
 
-        return new DefaultLLMService(adapter);
+        return new DefaultLLMService(adapter, llmProperties, executionRecorder, objectMapper);
     }
 }
