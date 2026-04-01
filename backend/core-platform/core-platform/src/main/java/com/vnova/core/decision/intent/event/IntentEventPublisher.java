@@ -9,6 +9,7 @@ import com.vnova.core.decision.intent.ambiguity.AmbiguityEvaluation;
 import com.vnova.core.decision.intent.ambiguity.AmbiguityReason;
 import com.vnova.core.events.EventPublisher;
 import com.vnova.core.decision.intent.NormalizedIntent;
+import com.vnova.core.logging.AuditEventService;
 import com.vnova.observability.logging.LogConstants;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -32,10 +33,19 @@ public class IntentEventPublisher {
 
     private final EventPublisher eventPublisher;
     private final MeterRegistry meterRegistry;
+    private final AuditEventService auditEventService;
 
     public IntentEventPublisher(EventPublisher eventPublisher, MeterRegistry meterRegistry) {
+        this(eventPublisher, meterRegistry, null);
+    }
+
+    public IntentEventPublisher(
+            EventPublisher eventPublisher,
+            MeterRegistry meterRegistry,
+            AuditEventService auditEventService) {
         this.eventPublisher = eventPublisher;
         this.meterRegistry = meterRegistry;
+        this.auditEventService = auditEventService;
     }
 
     public void publishInterpreted(NormalizedIntent intent) {
@@ -75,6 +85,15 @@ public class IntentEventPublisher {
             log.error("Failed to publish intent interpreted event for session {}", sessionId, publishError);
             // Best-effort: do not affect routing.
         }
+
+        recordDecisionAudit(
+                tenantId,
+                sessionId,
+                event.getEventType(),
+                "RECORDED",
+                "action=" + intent.action().name(),
+                "action=" + intent.action().name() + ", confidence=" + intent.confidence(),
+                "interpretedAt=" + intent.interpretedAt());
 
         log.debug("[INTENT] interpreted | tenantId={} | sessionId={} | action={} | confidence={} | interpretedAt={}",
                 tenantId, sessionId, intent.action().name(), intent.confidence(), intent.interpretedAt());
@@ -136,6 +155,17 @@ public class IntentEventPublisher {
             log.error("Failed to publish ambiguous intent event for session {}", sessionId, publishError);
             // Best-effort: do not affect routing.
         }
+
+        recordDecisionAudit(
+                tenantId,
+                sessionId,
+                event.getEventType(),
+                "RECORDED",
+                "action=" + intent.action().name(),
+                "action=" + intent.action().name()
+                        + ", confidence=" + intent.confidence()
+                        + ", primaryReason=" + event.getAmbiguityReason().name(),
+                "detectedAt=" + at + ", reasons=" + event.getReasons());
 
         log.debug("[INTENT] ambiguous | tenantId={} | sessionId={} | action={} | confidence={} | reason={} | detectedAt={}",
                 tenantId, sessionId, intent.action().name(), intent.confidence(), event.getAmbiguityReason().name(), at);
@@ -216,6 +246,17 @@ public class IntentEventPublisher {
             // Best-effort: do not affect routing.
         }
 
+        recordDecisionAudit(
+                tenantId,
+                sessionId,
+                event.getEventType(),
+                "RECORDED",
+                "action=" + intent.action().name(),
+                "action=" + intent.action().name()
+                        + ", confidence=" + intent.confidence()
+                        + ", outcome=" + outcome.name(),
+                "decidedAt=" + at);
+
         log.debug("[INTENT] routing-decision | tenantId={} | sessionId={} | action={} | confidence={} | outcome={} | decidedAt={}",
                 tenantId, sessionId, intent.action().name(), intent.confidence(), outcome.name(), at);
 
@@ -233,5 +274,26 @@ public class IntentEventPublisher {
 
     private String resolveSessionFromContext() {
         return MDC.get(LogConstants.SESSION_ID);
+    }
+
+    private void recordDecisionAudit(
+            String tenantId,
+            String sessionId,
+            String eventType,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        if (auditEventService == null) {
+            return;
+        }
+        auditEventService.recordDecisionEvent(
+                tenantId,
+                sessionId,
+                eventType,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata);
     }
 }

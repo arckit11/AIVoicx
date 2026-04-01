@@ -1,6 +1,7 @@
 package com.vnova.ai.client;
 
 import com.vnova.ai.error.LLMException;
+import com.vnova.ai.error.LLMTimeoutException;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;

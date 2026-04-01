@@ -1,7 +1,8 @@
-package com.vnova.core.execution.service;
+package com.vnova.core.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
 import com.vnova.core.execution.repository.ExecutionTraceRepository;
+import com.vnova.core.execution.service.ExecutionRecorder;
+import com.vnova.core.logging.AuditEventService;
 import com.vnova.core.logging.ExecutionStepLog;
 import com.vnova.core.logging.ExecutionStepLogger;
 
@@ -24,7 +27,8 @@ class ExecutionRecorderTest {
     void recordStepPersistsExecutionStep() {
         ExecutionTraceRepository traceRepository = mock(ExecutionTraceRepository.class);
         ExecutionStepLogger stepLogger = mock(ExecutionStepLogger.class);
-        ExecutionRecorder recorder = new ExecutionRecorder(traceRepository, stepLogger);
+        AuditEventService auditEventService = mock(AuditEventService.class);
+        ExecutionRecorder recorder = new ExecutionRecorder(traceRepository, stepLogger, auditEventService);
 
         ExecutionStepLog persisted = new ExecutionStepLog(
                 "exec-1",
@@ -39,6 +43,8 @@ class ExecutionRecorderTest {
 
         when(stepLogger.logStepReactive(any(), any(), any(), any(Integer.class), any(), any(), any(), any(), any()))
                 .thenReturn(Mono.just(persisted));
+        when(auditEventService.recordActionEventReactive(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(Mono.empty());
 
         ExecutionStepLog result = recorder.recordStep(
                 "exec-1",
@@ -62,6 +68,15 @@ class ExecutionRecorderTest {
                 "{}",
                 "{}",
                 null);
+        verify(auditEventService).recordActionEventReactive(
+                eq("exec-1"),
+                eq("session-1"),
+                eq("agent-1"),
+                eq("STEP_A"),
+                eq("SUCCESS"),
+                eq("{}"),
+                eq("{}"),
+                eq("stepStatus=SUCCESS"));
     }
 
     @Test

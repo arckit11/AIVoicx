@@ -53,7 +53,13 @@ public class DecisionResolver {
     }
 
     public boolean shouldApplyFallback(FailureType emptyResponse) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'shouldApplyFallback'");
+        if (emptyResponse == null) {
+            return false;
+        }
+
+        return switch (emptyResponse) {
+            case TRANSIENT, EMPTY_RESPONSE, TIMEOUT, NETWORK_ERROR, RATE_LIMIT, UNKNOWN -> true;
+            case PERMANENT -> false;
+        };
     }
 }

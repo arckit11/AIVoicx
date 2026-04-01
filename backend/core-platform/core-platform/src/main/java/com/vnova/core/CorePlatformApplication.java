@@ -15,9 +15,14 @@ import java.util.TimeZone;
 @EnableR2dbcRepositories
 public class CorePlatformApplication {
 
+    static {
+        // Flyway/JDBC connects during Spring bootstrap, so timezone must be set
+        // before the application context starts creating datasource beans.
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+    }
+
     @PostConstruct
     public void init() {
-        // Set JVM timezone to UTC for standard datastore communication
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
     }
 
