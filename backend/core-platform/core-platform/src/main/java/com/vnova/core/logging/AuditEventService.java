@@ -1,9 +1,21 @@
 package com.vnova.core.logging;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import reactor.core.publisher.Mono;
 
 @Service
 public class AuditEventService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuditEventService.class);
+    private static final String DECISION_CATEGORY = "DECISION";
+    private static final String ACTION_CATEGORY = "ACTION";
+    private static final String DECISION_AGENT_ID = "core-decision-engine";
+    private static final String ACTION_AGENT_ID = "platform-executor";
+    private static final String ACTION_EVENT_TYPE = "EXECUTION_STEP_RECORDED";
+    private static final String ACTION_STEP_NAME = "execution-step";
 
     private final AuditEventRepository repository;
     private final SensitivePayloadRedactor redactor;
@@ -16,7 +28,30 @@ public class AuditEventService {
         this.redactor = redactor;
     }
 
-    public void recordEvent(
+    public void recordDecisionEvent(
+            String tenantId,
+            String sessionId,
+            String eventType,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        recordEventReactive(
+                null,
+                sessionId,
+                tenantId,
+                DECISION_AGENT_ID,
+                DECISION_CATEGORY,
+                eventType,
+                eventType,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata)
+                .subscribe();
+    }
+
+    public Mono<AuditEvent> recordActionEventReactive(
             String executionId,
             String sessionId,
             String agentId,
@@ -25,14 +60,71 @@ public class AuditEventService {
             String inputPayload,
             String outputPayload,
             String metadata) {
+        return recordEventReactive(
+                executionId,
+                sessionId,
+                null,
+                normalizeAgentId(agentId, ACTION_AGENT_ID),
+                ACTION_CATEGORY,
+                ACTION_EVENT_TYPE,
+                stepName != null ? stepName : ACTION_STEP_NAME,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata);
+    }
+
+    public void recordEvent(
+            String executionId,
+            String sessionId,
+            String tenantId,
+            String agentId,
+            String eventCategory,
+            String eventType,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        recordEventReactive(
+                executionId,
+                sessionId,
+                tenantId,
+                agentId,
+                eventCategory,
+                eventType,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata)
+                .subscribe();
+    }
+
+    public Mono<AuditEvent> recordEventReactive(
+            String executionId,
+            String sessionId,
+            String tenantId,
+            String agentId,
+            String eventCategory,
+            String eventType,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
 
         String safeInput = redactor.redact(inputPayload);
         String safeOutput = redactor.redact(outputPayload);
+        String resolvedAgentId = normalizeAgentId(agentId, defaultAgentIdForCategory(eventCategory));
 
         AuditEvent event = new AuditEvent(
                 executionId,
                 sessionId,
-                agentId,
+                tenantId,
+                resolvedAgentId,
+                eventCategory,
+                eventType,
                 stepName,
                 status,
                 safeInput,
@@ -40,6 +132,25 @@ public class AuditEventService {
                 metadata
         );
 
-        repository.save(event);
+        return repository.save(event)
+                .doOnError(error -> logger.error(
+                        "Failed to persist immutable audit event category={} type={} executionId={} sessionId={}",
+                        eventCategory,
+                        eventType,
+                        executionId,
+                        sessionId,
+                        error))
+                .onErrorResume(error -> Mono.empty());
+    }
+
+    private String normalizeAgentId(String agentId, String fallbackAgentId) {
+        if (agentId == null || agentId.isBlank()) {
+            return fallbackAgentId;
+        }
+        return agentId;
+    }
+
+    private String defaultAgentIdForCategory(String eventCategory) {
+        return DECISION_CATEGORY.equals(eventCategory) ? DECISION_AGENT_ID : ACTION_AGENT_ID;
     }
 }

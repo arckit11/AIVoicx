@@ -49,6 +49,30 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
             SanitizationAction.REDACT,
             "[REDACTED:CARD]");
 
+    static final SanitizationRule CVV_RULE = new SanitizationRule(
+            "cvv",
+            Pattern.compile("(?i)\\b(?:cvv|cvc|security\\s*code)\\b\\s*[:=]?\\s*\\d{3,4}\\b"),
+            SanitizationAction.REDACT,
+            "[REDACTED:CVV]");
+
+    static final SanitizationRule OTP_RULE = new SanitizationRule(
+            "otp",
+            Pattern.compile("(?i)\\b(?:otp|one[ -]?time[ -]?password|verification\\s*code)\\b\\s*[:=]?\\s*\\d{4,8}\\b"),
+            SanitizationAction.REDACT,
+            "[REDACTED:OTP]");
+
+    static final SanitizationRule PIN_RULE = new SanitizationRule(
+            "pin",
+            Pattern.compile("(?i)\\bpin\\b\\s*[:=]?\\s*\\d{4,6}\\b"),
+            SanitizationAction.REDACT,
+            "[REDACTED:PIN]");
+
+    static final SanitizationRule BANK_ACCOUNT_RULE = new SanitizationRule(
+            "bank_account",
+            Pattern.compile("(?i)\\b(?:account\\s*number|bank\\s*account)\\b\\s*[:=]?\\s*[A-Z0-9\\-]{6,20}\\b"),
+            SanitizationAction.REDACT,
+            "[REDACTED:BANK_ACCOUNT]");
+
     static final SanitizationRule SENSITIVE_FIELD_RULE = new SanitizationRule(
             "sensitive_field_name",
             null,

@@ -1,87 +1,163 @@
 package com.vnova.core.logging;
 
-import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.UUID;
 
-@Entity
-@Table(name = "audit_events")
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.PersistenceCreator;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
+@Table("audit_events")
 public class AuditEvent {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private String id;
+    @Column("id")
+    private final String id;
 
-    @Column(nullable = false)
-    private String executionId;
+    @Column("execution_id")
+    private final String executionId;
 
-    @Column(nullable = false)
-    private String sessionId;
+    @Column("session_id")
+    private final String sessionId;
 
-    @Column(nullable = false)
-    private String agentId;
+    @Column("tenant_id")
+    private final String tenantId;
 
-    @Column(nullable = false)
-    private String stepName;
+    @Column("agent_id")
+    private final String agentId;
 
-    @Column(nullable = false)
-    private Instant timestamp;
+    @Column("event_category")
+    private final String eventCategory;
 
-    @Column(nullable = false)
-    private String status;
+    @Column("event_type")
+    private final String eventType;
 
-    @Column(columnDefinition = "TEXT")
-    private String inputPayload;
+    @Column("step_name")
+    private final String stepName;
 
-    @Column(columnDefinition = "TEXT")
-    private String outputPayload;
+    @Column("timestamp")
+    private final Instant timestamp;
 
-    @Column(columnDefinition = "TEXT")
-    private String metadata;
+    @Column("status")
+    private final String status;
 
-    public AuditEvent() {}
+    @Column("input_payload")
+    private final String inputPayload;
+
+    @Column("output_payload")
+    private final String outputPayload;
+
+    @Column("metadata")
+    private final String metadata;
 
     public AuditEvent(
             String executionId,
             String sessionId,
+            String tenantId,
             String agentId,
+            String eventCategory,
+            String eventType,
             String stepName,
             String status,
             String inputPayload,
             String outputPayload,
-            String metadata
-    ) {
+            String metadata) {
+        this(
+                UUID.randomUUID().toString(),
+                executionId,
+                sessionId,
+                tenantId,
+                agentId,
+                eventCategory,
+                eventType,
+                stepName,
+                Instant.now(),
+                status,
+                inputPayload,
+                outputPayload,
+                metadata);
+    }
+
+    @PersistenceCreator
+    public AuditEvent(
+            String id,
+            String executionId,
+            String sessionId,
+            String tenantId,
+            String agentId,
+            String eventCategory,
+            String eventType,
+            String stepName,
+            Instant timestamp,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        this.id = id;
         this.executionId = executionId;
         this.sessionId = sessionId;
+        this.tenantId = tenantId;
         this.agentId = agentId;
+        this.eventCategory = eventCategory;
+        this.eventType = eventType;
         this.stepName = stepName;
-        this.timestamp = Instant.now();
+        this.timestamp = timestamp;
         this.status = status;
         this.inputPayload = inputPayload;
         this.outputPayload = outputPayload;
         this.metadata = metadata;
     }
 
-    // Getters
+    public String getId() {
+        return id;
+    }
 
-    public String getId() { return id; }
-    public String getExecutionId() { return executionId; }
-    public String getSessionId() { return sessionId; }
-    public String getAgentId() { return agentId; }
-    public String getStepName() { return stepName; }
-    public Instant getTimestamp() { return timestamp; }
-    public String getStatus() { return status; }
-    public String getInputPayload() { return inputPayload; }
-    public String getOutputPayload() { return outputPayload; }
-    public String getMetadata() { return metadata; }
+    public String getExecutionId() {
+        return executionId;
+    }
 
-    // Setters
+    public String getSessionId() {
+        return sessionId;
+    }
 
-    public void setExecutionId(String executionId) { this.executionId = executionId; }
-    public void setSessionId(String sessionId) { this.sessionId = sessionId; }
-    public void setAgentId(String agentId) { this.agentId = agentId; }
-    public void setStepName(String stepName) { this.stepName = stepName; }
-    public void setStatus(String status) { this.status = status; }
-    public void setInputPayload(String inputPayload) { this.inputPayload = inputPayload; }
-    public void setOutputPayload(String outputPayload) { this.outputPayload = outputPayload; }
-    public void setMetadata(String metadata) { this.metadata = metadata; }
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public String getAgentId() {
+        return agentId;
+    }
+
+    public String getEventCategory() {
+        return eventCategory;
+    }
+
+    public String getEventType() {
+        return eventType;
+    }
+
+    public String getStepName() {
+        return stepName;
+    }
+
+    public Instant getTimestamp() {
+        return timestamp;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getInputPayload() {
+        return inputPayload;
+    }
+
+    public String getOutputPayload() {
+        return outputPayload;
+    }
+
+    public String getMetadata() {
+        return metadata;
+    }
 }

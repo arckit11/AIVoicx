@@ -1,4 +1,4 @@
-package main.java.com.vnova.ai.examples;
+package com.vnova.ai.examples;
 
 import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMResponse;
@@ -40,7 +40,8 @@ public class DeterministicProductRecommendationService {
                 sessionId,
                 null, // tenantId not needed for this example
                 500, // maxTokens
-                0.0 // temperature (deterministic)
+                0.0, // temperature (deterministic)
+                null
         );
 
         // The LLM service will automatically apply deterministic seeding
@@ -64,7 +65,8 @@ public class DeterministicProductRecommendationService {
                 sessionId,
                 null,
                 100, // maxTokens
-                0.0 // deterministic
+                0.0, // deterministic
+                null
         );
 
         LLMResponse response = llmService.generate(request);
@@ -86,7 +88,8 @@ public class DeterministicProductRecommendationService {
                 sessionId,
                 null,
                 200, // maxTokens
-                0.0 // deterministic
+                0.0, // deterministic
+                null
         );
 
         LLMResponse response = llmService.generate(request);
@@ -108,7 +111,8 @@ public class DeterministicProductRecommendationService {
                 null, // No sessionId - same for all
                 null,
                 300, // maxTokens
-                0.0 // deterministic
+                0.0, // deterministic
+                null
         );
 
         // Override with a fixed seed so ALL users see the same featured message

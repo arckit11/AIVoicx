@@ -1,0 +1,4 @@
+#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
+#Wed Apr 01 11:05:31 IST 2026
+@default-central-https\://repo.maven.apache.org/maven2/.lastUpdated=1775021731627
+https\://repo.maven.apache.org/maven2/.error=Could not transfer artifact org.springframework.boot\:spring-boot-starter-parent\:pom\:3.5.5 from/to central (https\://repo.maven.apache.org/maven2)\: D\:\\Users\\Arpitha\\Desktop\\Nova\\VNova-CoreAI\\.m2\\repository\\org\\springframework\\boot\\spring-boot-starter-parent\\3.5.5\\spring-boot-starter-parent-3.5.5.pom.12089201698134330896.tmp.17967505187938805461.tmp

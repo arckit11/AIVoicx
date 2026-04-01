@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
 import com.vnova.core.execution.repository.ExecutionTraceRepository;
+import com.vnova.core.logging.AuditEventService;
 import com.vnova.core.logging.ExecutionStepLog;
 import com.vnova.core.logging.ExecutionStepLogger;
 
@@ -25,12 +26,21 @@ public class ExecutionRecorder {
 
     private final ExecutionTraceRepository traceRepository;
     private final ExecutionStepLogger stepLogger;
+    private final AuditEventService auditEventService;
 
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,
             ExecutionStepLogger stepLogger) {
+        this(traceRepository, stepLogger, null);
+    }
+
+    public ExecutionRecorder(
+            ExecutionTraceRepository traceRepository,
+            ExecutionStepLogger stepLogger,
+            AuditEventService auditEventService) {
         this.traceRepository = traceRepository;
         this.stepLogger = stepLogger;
+        this.auditEventService = auditEventService;
     }
 
     /**
@@ -102,7 +112,16 @@ public class ExecutionRecorder {
                 status,
                 inputPayload,
                 outputPayload,
-                errorMessage);
+                errorMessage)
+                .flatMap(stepLog -> recordAuditEvent(
+                        executionId,
+                        sessionId,
+                        agentId,
+                        stepName,
+                        status,
+                        inputPayload,
+                        outputPayload,
+                        errorMessage).thenReturn(stepLog));
     }
 
     /**
@@ -173,5 +192,34 @@ public class ExecutionRecorder {
      */
     public Mono<ExecutionTraceEntity> getTrace(String executionId) {
         return traceRepository.findByExecutionId(executionId);
+    }
+
+    private Mono<Void> recordAuditEvent(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        if (auditEventService == null) {
+            return Mono.empty();
+        }
+
+        String metadata = errorMessage == null || errorMessage.isBlank()
+                ? "stepStatus=" + status
+                : "stepStatus=" + status + ", error=" + errorMessage;
+
+        return auditEventService.recordActionEventReactive(
+                executionId,
+                sessionId,
+                agentId,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata)
+                .then();
     }
 }
