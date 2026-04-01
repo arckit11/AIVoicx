@@ -4,6 +4,10 @@ log/
 logs/
 **/*.log
 
+# Environment variables (sensitive credentials)
+.env
+.env.local
+
 ### IntelliJ IDEA ###
 .idea
 *.iws
