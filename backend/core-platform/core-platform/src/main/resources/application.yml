@@ -30,7 +30,7 @@ spring:
       - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
       - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
   datasource:
-    url: jdbc:postgresql://103.86.177.181:5435/voixdb?serverTimezone=UTC
+    url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser
     password: voixpass123
     hikari:
@@ -56,6 +56,13 @@ spring:
     locations: classpath:db/migration
     baselineOnMigrate: true
     outOfOrder: true
+
+logging:
+  level:
+    root: INFO
+    org.flywaydb: DEBUG
+    org.flywaydb.core: DEBUG
+    org.springframework.jdbc: DEBUG
 
 data:
   protection:

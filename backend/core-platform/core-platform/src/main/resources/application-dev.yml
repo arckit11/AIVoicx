@@ -23,7 +23,7 @@ memory:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5435/voixdb?serverTimezone=UTC
+    url: jdbc:postgresql://localhost:5435/voixdb
     username: voixuser
     password: voixpass123
     hikari:
