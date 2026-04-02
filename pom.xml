@@ -21,13 +21,14 @@
         <module>backend/shared-contracts/shared-contracts</module>
         <module>backend/shared-security/shared-security</module>
         <module>backend/shared-observability/shared-observability</module>
+        <module>backend/ai-platform/ai-platform</module>
         <module>backend/execution-layer</module>
         <module>backend/core-platform/core-platform</module>
-        <!-- <module>backend/ai-platform/ai-platform</module> -->
     </modules>
 
     <properties>
         <java.version>21</java.version>
+        <spring.boot.version>3.5.5</spring.boot.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <maven.compiler.release>21</maven.compiler.release>
@@ -58,5 +59,18 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring.boot.version}</version>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>

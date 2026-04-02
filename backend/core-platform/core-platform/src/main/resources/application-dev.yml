@@ -23,7 +23,7 @@ memory:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5435/voixdb?serverTimezone=UTC
+    url: jdbc:postgresql://103.86.177.181:5435/voixdb?serverTimezone=UTC
     username: voixuser
     password: voixpass123
     hikari:
@@ -36,6 +36,9 @@ spring:
       enabled: true
       initial-size: 1
       max-size: 2
+  flyway:
+    enabled: true
+    locations: classpath:db/core-platform-migration
 
 data:
   protection:

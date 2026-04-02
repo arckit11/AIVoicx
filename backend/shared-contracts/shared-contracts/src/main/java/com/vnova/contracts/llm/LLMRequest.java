@@ -69,6 +69,14 @@ public class LLMRequest {
     /** Extensible map for provider-specific parameters (top_p, stop, etc.). */
     private Map<String, Object> parameters;
 
+    /**
+     * Seed for deterministic generation (null = random, non-null = deterministic).
+     */
+    private Long seed;
+
+    /** Flag to enable deterministic mode using the seed. */
+    private boolean deterministic = false;
+
     // ── constructors ─────────────────────────────────────────────
 
     /**
@@ -107,6 +115,32 @@ public class LLMRequest {
         this.maxTokens = maxTokens > 0 ? maxTokens : DEFAULT_MAX_TOKENS;
         this.temperature = temperature >= 0.0 ? temperature : DEFAULT_TEMPERATURE;
         this.parameters = parameters != null ? new HashMap<>(parameters) : new HashMap<>();
+    }
+
+    // ── deterministic execution methods ──────────────────────────
+
+    /**
+     * Sets this request to use deterministic generation with a specific seed.
+     * 
+     * @param seed the random seed for deterministic output
+     * @return this request for chaining
+     */
+    public LLMRequest withDeterministicSeed(long seed) {
+        this.seed = seed;
+        this.deterministic = true;
+        return this;
+    }
+
+    /**
+     * Enables deterministic mode if the seed is provided.
+     * 
+     * @param seed optional seed for deterministic generation
+     * @return this request for chaining
+     */
+    public LLMRequest withOptionalSeed(Long seed) {
+        this.seed = seed;
+        this.deterministic = seed != null;
+        return this;
     }
 
     // ── static factories ─────────────────────────────────────────
@@ -202,6 +236,24 @@ public class LLMRequest {
         return this;
     }
 
+    // ── getters for deterministic fields ─────────────────────────
+
+    public Long getSeed() {
+        return seed;
+    }
+
+    public void setSeed(Long seed) {
+        this.seed = seed;
+    }
+
+    public boolean isDeterministic() {
+        return deterministic;
+    }
+
+    public void setDeterministic(boolean deterministic) {
+        this.deterministic = deterministic;
+    }
+
     @Override
     public String toString() {
         return "LLMRequest{" +
@@ -214,6 +266,8 @@ public class LLMRequest {
                 ", tenantId='" + tenantId + '\'' +
                 ", maxTokens=" + maxTokens +
                 ", temperature=" + temperature +
+                ", deterministic=" + deterministic +
+                ", seed=" + seed +
                 ", parameters=" + parameters +
                 '}';
     }

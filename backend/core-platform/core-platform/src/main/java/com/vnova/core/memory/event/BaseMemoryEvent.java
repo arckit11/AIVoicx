@@ -2,6 +2,8 @@ package com.vnova.core.memory.event;
 
 import com.vnova.core.exception.TenantContextMissingException;
 import com.vnova.observability.event.BaseEvent;
+import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventTimeProvider;
 
 /**
  * Base class for all memory-related domain events.
@@ -14,7 +16,7 @@ public abstract class BaseMemoryEvent extends BaseEvent {
     private final String sessionId;
 
     protected BaseMemoryEvent(String tenantId, String sessionId) {
-        super("core-platform");
+        super("core-platform", new EventIdGenerator(), new EventTimeProvider());
 
         // Strict enforcement — blank or null tenantId is a system-level invariant
         // violation

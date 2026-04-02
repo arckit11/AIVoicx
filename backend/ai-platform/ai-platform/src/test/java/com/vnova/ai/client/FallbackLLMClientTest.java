@@ -31,6 +31,7 @@ import static org.mockito.Mockito.*;
  * <li>Event emission only on final failure.</li>
  * </ul>
  */
+@SuppressWarnings("null")
 class FallbackLLMClientTest {
 
     private static final String PRIMARY_PROVIDER = "primary-openai";

@@ -34,7 +34,13 @@ public interface LLMClient {
      * @param prompt the fully constructed prompt
      * @return a structured LLMResponse object
      */
-    LLMResponse sendPrompt(String prompt);
+    default LLMResponse sendPrompt(String prompt) {
+        LLMRequest request = LLMRequest.builder()
+                .model("default")
+                .messages(java.util.List.of(new LLMRequest.Message("user", prompt != null ? prompt : "")))
+                .build();
+        return invoke(request).block();
+    }
 
     /**
      * Send a request to the LLM provider and return the response.

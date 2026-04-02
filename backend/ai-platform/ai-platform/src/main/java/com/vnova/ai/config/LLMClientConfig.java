@@ -130,6 +130,7 @@ public class LLMClientConfig {
      */
     @Bean
     @Primary
+    @SuppressWarnings("null")
     public LLMClient resilientLLMClient(RetryableLLMClient retryClient,
             LLMResilienceProperties resilienceProperties,
             LLMTimeoutProperties timeoutProperties,

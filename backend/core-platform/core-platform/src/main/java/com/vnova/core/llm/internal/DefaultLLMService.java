@@ -17,6 +17,9 @@ import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMResponse;
 import com.vnova.contracts.llm.LLMService;
 import com.vnova.observability.logging.LogConstants;
+import com.vnova.ai.config.LlmProperties;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vnova.core.execution.service.ExecutionRecorder;
 
 /**
  * Default, provider-agnostic implementation of {@link LLMService}.
@@ -49,9 +52,27 @@ public class DefaultLLMService implements LLMService {
     private static final Logger log = LoggerFactory.getLogger(DefaultLLMService.class);
 
     private final LLMAdapter adapter;
+    private final LlmProperties llmProperties;
+    private final ExecutionRecorder executionRecorder;
+    private final ObjectMapper objectMapper;
 
     public DefaultLLMService(LLMAdapter adapter) {
+        this(adapter, null, null, null);
+    }
+
+    public DefaultLLMService(LLMAdapter adapter, LlmProperties llmProperties) {
+        this(adapter, llmProperties, null, null);
+    }
+
+    public DefaultLLMService(
+            LLMAdapter adapter,
+            LlmProperties llmProperties,
+            ExecutionRecorder executionRecorder,
+            ObjectMapper objectMapper) {
         this.adapter = Objects.requireNonNull(adapter, "LLMAdapter must not be null");
+        this.llmProperties = llmProperties;
+        this.executionRecorder = executionRecorder;
+        this.objectMapper = objectMapper;
     }
 
     // ── synchronous ─────────────────────────────────────────────
@@ -59,14 +80,15 @@ public class DefaultLLMService implements LLMService {
     @Override
     public LLMResponse generate(LLMRequest request) {
         validateRequest(request);
+        applyDeterministicConfiguration(request);
         setMdc(request);
 
         String providerName = adapter.getProvider().name();
         int promptSize = request.getPrompt().length();
         Instant timestamp = Instant.now();
 
-        log.info("[LLM] Initiating call  | provider={} | promptSize={} | timestamp={}",
-                providerName, promptSize, timestamp);
+        log.info("[LLM] Initiating call  | provider={} | promptSize={} | timestamp={} | deterministic={}",
+                providerName, promptSize, timestamp, request.isDeterministic());
 
         long startNanos = System.nanoTime();
         try {
@@ -77,6 +99,9 @@ public class DefaultLLMService implements LLMService {
             // ── standardize the response ────────────────────────
             standardize(response, providerName, latencyMs);
 
+            // ── record execution step ────────────────────────────
+            recordLLMExecution(request, response, "SUCCESS", null);
+
             MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
             log.info("[LLM] Call succeeded  | provider={} | latencyMs={} | promptSize={} | tokensUsed={}",
                     providerName, latencyMs, promptSize, formatTokens(response));
@@ -86,6 +111,10 @@ public class DefaultLLMService implements LLMService {
         } catch (LLMException ex) {
             long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
             MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
+
+            // ── record execution step ────────────────────────────
+            recordLLMExecution(request, null, "FAILED", ex.getMessage());
+
             log.warn("[LLM] Call failed     | provider={} | errorCode={} | latencyMs={} | message={}",
                     providerName, ex.getErrorCode(), latencyMs, ex.getMessage());
             throw ex;
@@ -93,6 +122,10 @@ public class DefaultLLMService implements LLMService {
         } catch (Exception ex) {
             long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
             MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
+
+            // ── record execution step ────────────────────────────
+            recordLLMExecution(request, null, "FAILED", ex.getMessage());
+
             log.error("[LLM] Unexpected error | provider={} | latencyMs={} | message={}",
                     providerName, latencyMs, ex.getMessage(), ex);
             throw new LLMException(
@@ -119,14 +152,15 @@ public class DefaultLLMService implements LLMService {
     @Override
     public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
         validateRequest(request);
+        applyDeterministicConfiguration(request);
         setMdc(request);
 
         String providerName = adapter.getProvider().name();
         int promptSize = request.getPrompt().length();
         Instant timestamp = Instant.now();
 
-        log.info("[LLM] Initiating call  | provider={} | promptSize={} | timestamp={} | async=true",
-                providerName, promptSize, timestamp);
+        log.info("[LLM] Initiating call  | provider={} | promptSize={} | timestamp={} | async=true | deterministic={}",
+                providerName, promptSize, timestamp, request.isDeterministic());
 
         long startNanos = System.nanoTime();
         Map<String, String> callerMdc = MDC.getCopyOfContextMap();
@@ -153,6 +187,7 @@ public class DefaultLLMService implements LLMService {
                                     : ex;
 
                             if (cause instanceof TimeoutException || cause.getCause() instanceof TimeoutException) {
+                                recordLLMExecution(request, null, "FAILED", "Timeout after 5 seconds");
                                 log.error("[LLM] Async call timed out after 5 seconds | provider={}", providerName);
                                 throw new LLMException(
                                         LLMException.ErrorCode.LLM_TIMEOUT,
@@ -162,12 +197,14 @@ public class DefaultLLMService implements LLMService {
 
                             if (cause instanceof LLMException) {
                                 LLMException llmEx = (LLMException) cause;
+                                recordLLMExecution(request, null, "FAILED", llmEx.getMessage());
                                 log.warn(
                                         "[LLM] Call failed     | provider={} | errorCode={} | latencyMs={} | message={}",
                                         providerName, llmEx.getErrorCode(), latencyMs, llmEx.getMessage());
                                 throw llmEx;
                             }
 
+                            recordLLMExecution(request, null, "FAILED", cause.getMessage());
                             log.error("[LLM] Unexpected error | provider={} | latencyMs={} | message={}",
                                     providerName, latencyMs, cause.getMessage(), cause);
                             throw new LLMException(
@@ -178,6 +215,9 @@ public class DefaultLLMService implements LLMService {
 
                         // ── standardize the response ────────────────────────
                         standardize(response, providerName, latencyMs);
+
+                        // ── record execution step ────────────────────────────
+                        recordLLMExecution(request, response, "SUCCESS", null);
 
                         log.info("[LLM] Call succeeded  | provider={} | latencyMs={} | promptSize={} | tokensUsed={}",
                                 providerName, latencyMs, promptSize, formatTokens(response));
@@ -252,6 +292,66 @@ public class DefaultLLMService implements LLMService {
         }
         if (request.getPrompt() == null) {
             throw new IllegalArgumentException("LLMRequest prompt must not be null");
+        }
+    }
+
+    // ── deterministic configuration ──────────────────────────────
+
+    /**
+     * Applies deterministic configuration from LlmProperties to the request.
+     * If deterministic mode is enabled, computes a seed from the session/prompt.
+     */
+    private void applyDeterministicConfiguration(LLMRequest request) {
+        if (llmProperties != null && llmProperties.getDeterministic()) {
+            // Compute a deterministic seed from session ID and prompt
+            if (request.getSessionId() != null && !request.getSessionId().isEmpty()) {
+                long sessionSeed = request.getSessionId().hashCode();
+                long promptSeed = request.getPrompt().hashCode();
+                long combinedSeed = sessionSeed ^ promptSeed;
+                request.withDeterministicSeed(combinedSeed);
+                log.debug("[LLM-DETERMINISM] Applied seed={} (sessionId={}, promptHash={})",
+                        combinedSeed, request.getSessionId(), promptSeed);
+            }
+        }
+    }
+
+    // ── execution recording ─────────────────────────────────────
+
+    /**
+     * Records the LLM call as an execution step for replay and debugging.
+     */
+    private void recordLLMExecution(
+            LLMRequest request,
+            LLMResponse response,
+            String status,
+            String errorMessage) {
+
+        // Only record if recorder is configured
+        if (executionRecorder == null || objectMapper == null) {
+            return;
+        }
+
+        try {
+            String executionId = request.getSessionId() != null
+                    ? request.getSessionId() + "_" + System.currentTimeMillis()
+                    : "llm_" + System.currentTimeMillis();
+
+            String inputPayload = objectMapper.writeValueAsString(request);
+            String outputPayload = response != null ? objectMapper.writeValueAsString(response) : null;
+
+            executionRecorder.recordStep(
+                    executionId,
+                    request.getSessionId(),
+                    "LLM_ADAPTER",
+                    1,
+                    "LLM_GENERATION",
+                    status,
+                    inputPayload,
+                    outputPayload,
+                    errorMessage);
+
+        } catch (Exception e) {
+            log.warn("Failed to record LLM execution step", e);
         }
     }
 }

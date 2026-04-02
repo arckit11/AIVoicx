@@ -44,3 +44,7 @@ vnova:
               input-cost-per-million-tokens: 1.25
               output-cost-per-million-tokens: 10.00
               cached-input-cost-per-million-tokens: 0.125
+
+llm:
+  timeout:
+    request-timeout-millis: 30000
