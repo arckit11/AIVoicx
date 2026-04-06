@@ -2,22 +2,27 @@ package com.vnova.core.commerce.action;
 
 import com.vnova.core.commerce.model.OrderStatus;
 import com.vnova.core.commerce.model.OverrideResponseModel;
-import com.vnova.core.commerce.service.FakeOrderService;
+import com.vnova.execution.commerce.fake.FakeOrderPlugin;
 import com.voixnova.core.actions.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
+import com.voixnova.core.actions.exception.InvalidActionException;
 import com.voixnova.core.actions.handler.ActionHandler;
 import org.springframework.stereotype.Component;
 
 /**
  * Handles the ADMIN_OVERRIDE_ORDER_STATUS action to manually trigger order states via the AI platform.
+ * 
+ * ⚠️ WARNING: This handler couples to FakeOrderPlugin (a specific impl).
+ * It exists only for admin/testing purposes.
+ * For production drivers, use OrderPlugin interface only.
  */
 @Component
 public class AdminOverrideOrderStatusActionHandler implements ActionHandler {
 
-    private final FakeOrderService fakeOrderService;
+    private final FakeOrderPlugin fakeOrderPlugin;
 
-    public AdminOverrideOrderStatusActionHandler(FakeOrderService fakeOrderService) {
-        this.fakeOrderService = fakeOrderService;
+    public AdminOverrideOrderStatusActionHandler(FakeOrderPlugin fakeOrderPlugin) {
+        this.fakeOrderPlugin = fakeOrderPlugin;
     }
 
     @Override
@@ -35,10 +40,11 @@ public class AdminOverrideOrderStatusActionHandler implements ActionHandler {
         try {
             newStatus = OrderStatus.valueOf(statusStr.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new com.voixnova.core.actions.exception.InvalidActionException("Invalid order status override: " + statusStr);
+            throw new InvalidActionException("Invalid order status override: " + statusStr);
         }
 
-        fakeOrderService.setOverride(orderId, newStatus);
+        // Convert OrderStatus enum to string for FakeOrderPlugin
+        fakeOrderPlugin.setOverride(orderId, newStatus.name());
 
         return new OverrideResponseModel(orderId, newStatus, "Order status successfully overridden.");
     }

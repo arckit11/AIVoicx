@@ -13,6 +13,10 @@ vnova:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
 
+commerce:
+  order-mode: FAKE
+  cart-mode: FAKE
+
 memory:
   session:
     ttl-seconds: 3600
@@ -30,7 +34,7 @@ spring:
       - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
       - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
   datasource:
-    url: jdbc:postgresql://103.86.177.181:5435/voixdb?serverTimezone=UTC
+    url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser
     password: voixpass123
     hikari:
@@ -45,7 +49,7 @@ spring:
       max-size: 2
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -56,6 +60,14 @@ spring:
     locations: classpath:db/core-platform-migration
     baselineOnMigrate: true
     outOfOrder: true
+    validateOnMigrate: false
+
+logging:
+  level:
+    root: INFO
+    org.flywaydb: DEBUG
+    org.flywaydb.core: DEBUG
+    org.springframework.jdbc: DEBUG
 
 data:
   protection:

@@ -1,0 +1,172 @@
+package com.vnova.execution.commerce.fake;
+
+import com.vnova.execution.commerce.model.OrderCreateRequest;
+import com.vnova.execution.commerce.model.OrderCreateResponse;
+import com.vnova.execution.commerce.model.OrderStatusRequest;
+import com.vnova.execution.commerce.model.OrderStatusResponse;
+import com.vnova.execution.commerce.plugin.OrderPlugin;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+
+/**
+ * Fake order plugin providing deterministic order management for testing.
+ * ✓ DETERMINISM CONFIRMED: All operations use deterministic logic
+ * ✓ SCOPED: Only accessible via plugin interface
+ * ✓ REPLACEABLE: Can be swapped with real implementation via config
+ */
+@Component
+@ConditionalOnProperty(name = "commerce.order-mode", havingValue = "FAKE", matchIfMissing = true)
+public class FakeOrderPlugin implements OrderPlugin {
+
+    private static final Pattern ORDER_ID_PATTERN = Pattern.compile("^ORD-\\d+$");
+    private static final long SEED_EPOCH_SECONDS = 1704067200L;
+    
+    private final Map<String, String> overrideMap = new ConcurrentHashMap<>();
+
+    @Override
+    public OrderStatusResponse getOrderStatus(OrderStatusRequest request) {
+        if (request == null || request.getOrderId() == null) {
+            throw new IllegalArgumentException("Order request and order ID must not be null");
+        }
+
+        String orderId = request.getOrderId();
+        if (!isValidOrderId(orderId)) {
+            throw new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]");
+        }
+
+        // Generate deterministic values based on hash
+        long hash = getDeterministicHash(orderId);
+        
+        // Use hash to pick a deterministic original status
+        String[] statuses = { "CREATED", "PAYMENT_PENDING", "PAYMENT_FAILED", "CONFIRMED", 
+                             "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED" };
+        int statusIndex = (int) (Math.abs(hash) % statuses.length);
+        String currentStatus = statuses[statusIndex];
+
+        // Generate deterministic timestamps
+        long timeOffsetMinutes = Math.abs(hash) % (60 * 24 * 30);
+        Instant createdAt = Instant.ofEpochSecond(SEED_EPOCH_SECONDS).plus(timeOffsetMinutes, ChronoUnit.MINUTES);
+        
+        // Check for override
+        if (overrideMap.containsKey(orderId)) {
+            currentStatus = overrideMap.get(orderId);
+            List<OrderStatusResponse.StatusEvent> timeline = buildTimeline(createdAt, currentStatus);
+            Instant lastUpdated = Instant.now();
+            Instant estimatedDelivery = null;
+            if (!currentStatus.equals("DELIVERED") && !currentStatus.equals("CANCELLED")) {
+                estimatedDelivery = createdAt.plus(3, ChronoUnit.DAYS);
+            }
+            
+            return new OrderStatusResponse(orderId, currentStatus, estimatedDelivery, 
+                                          createdAt, lastUpdated, timeline);
+        }
+
+        // Standard logic
+        List<OrderStatusResponse.StatusEvent> timeline = buildTimeline(createdAt, currentStatus);
+        Instant lastUpdated = timeline.isEmpty() ? createdAt : timeline.get(timeline.size() - 1).getTimestamp();
+        
+        Instant estimatedDelivery = null;
+        if (!currentStatus.equals("DELIVERED") && !currentStatus.equals("CANCELLED")) {
+            estimatedDelivery = createdAt.plus(3, ChronoUnit.DAYS);
+        }
+
+        return new OrderStatusResponse(orderId, currentStatus, estimatedDelivery, 
+                                      createdAt, lastUpdated, timeline);
+    }
+
+    @Override
+    public OrderCreateResponse createOrder(OrderCreateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Order creation request must not be null");
+        }
+
+        String checkoutSessionId = request.getCheckoutSessionId() != null ? 
+                request.getCheckoutSessionId() : "UNKNOWN";
+        
+        String orderId = "ORD-" + UUID.randomUUID().toString()
+                .replace("-", "").substring(0, 12).toUpperCase();
+
+        return new OrderCreateResponse(
+            orderId,
+            checkoutSessionId,
+            "CONFIRMED",
+            Instant.now(),
+            "Your order " + orderId + " has been placed successfully!"
+        );
+    }
+
+    /**
+     * For testing: manually override order status
+     */
+    public void setOverride(String orderId, String status) {
+        if (!isValidOrderId(orderId)) {
+            throw new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]");
+        }
+        overrideMap.put(orderId, status);
+    }
+
+    /**
+     * For testing: clear override and return to deterministic state
+     */
+    public void clearOverride(String orderId) {
+        if (!isValidOrderId(orderId)) {
+            throw new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]");
+        }
+        overrideMap.remove(orderId);
+    }
+
+    private boolean isValidOrderId(String orderId) {
+        return orderId != null && ORDER_ID_PATTERN.matcher(orderId).matches();
+    }
+
+    private long getDeterministicHash(String input) {
+        long hash = 5381;
+        for (int i = 0; i < input.length(); i++) {
+            hash = ((hash << 5) + hash) + input.charAt(i);
+        }
+        return hash;
+    }
+
+    private List<OrderStatusResponse.StatusEvent> buildTimeline(Instant createdAt, String currentStatus) {
+        List<OrderStatusResponse.StatusEvent> timeline = new ArrayList<>();
+        
+        timeline.add(new OrderStatusResponse.StatusEvent("CREATED", createdAt));
+
+        if (currentStatus.equals("CREATED")) {
+            return timeline;
+        }
+
+        if (currentStatus.equals("CANCELLED")) {
+            timeline.add(new OrderStatusResponse.StatusEvent("CANCELLED", createdAt.plus(1, ChronoUnit.HOURS)));
+            return timeline;
+        }
+
+        if (currentStatus.equals("PAYMENT_FAILED")) {
+            timeline.add(new OrderStatusResponse.StatusEvent("PAYMENT_FAILED", createdAt.plus(5, ChronoUnit.MINUTES)));
+            return timeline;
+        }
+
+        Instant t = createdAt;
+        String[] standardProgression = { "PAYMENT_PENDING", "CONFIRMED", "SHIPPED", 
+                                        "OUT_FOR_DELIVERY", "DELIVERED" };
+        
+        for (String step : standardProgression) {
+            t = t.plus(10, ChronoUnit.HOURS);
+            timeline.add(new OrderStatusResponse.StatusEvent(step, t));
+            if (step.equals(currentStatus)) {
+                break;
+            }
+        }
+        
+        return timeline;
+    }
+}

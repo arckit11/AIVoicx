@@ -11,12 +11,18 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
+ * ⚠️ DEPRECATED: This handler is deprecated and should not be used.
+ * 
+ * Use: com.vnova.execution.commerce.handlers.CartAddHandler (in Execution Layer)
+ * 
+ * This remains only for backward compatibility during migration.
+ * It is NOT registered as a @Component and will not be discovered by Spring.
+ * 
  * Fake Commerce handler for {@link PluginAction#CART_ADD}.
  *
  * <p>Simulates adding a product to the cart.
  * Returns a deterministic confirmation based on the payload fields.</p>
  */
-@Component
 public class CartAddPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

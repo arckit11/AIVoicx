@@ -4,10 +4,12 @@ import java.util.List;
 import java.util.Optional;
 
 import com.vnova.execution.plugin.model.Product;
+import com.vnova.execution.plugin.model.StockState;
 
 /**
  * Contract for product catalog implementations.
  * Enables multi-tenant, multi-provider ecommerce integration.
+ * Supports category and stock state filtering.
  */
 public interface ProductCatalogPlugin {
     
@@ -30,4 +32,9 @@ public interface ProductCatalogPlugin {
      * Search products by name or description.
      */
     List<Product> searchProducts(String query);
+    
+    /**
+     * Retrieve all products with a specific stock state.
+     */
+    List<Product> getProductsByStockState(StockState stockState);
 }

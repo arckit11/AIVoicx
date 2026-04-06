@@ -1,17 +1,24 @@
 package com.vnova.execution.plugin.model;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * Product model representing an item in the product catalog.
+ * Supports multiple categories and deterministic stock tracking.
  */
 public class Product {
     private String id;
     private String name;
     private String category;
+    private List<String> categories;
     private BigDecimal price;
     private String description;
+    private String imageUrl;
+    private String currency;
+    private int stockQuantity;
+    private StockState stockState;
     
     public Product() {}
     
@@ -21,6 +28,42 @@ public class Product {
         this.category = category;
         this.price = price;
         this.description = description;
+        this.imageUrl = "";
+        this.currency = "INR";
+        this.stockQuantity = 0;
+        this.stockState = StockState.OUT_OF_STOCK;
+    }
+    
+    public Product(String id, String name, String category, BigDecimal price, String description, 
+                   List<String> categories, int stockQuantity) {
+        this.id = id;
+        this.name = name;
+        this.category = category;
+        this.categories = categories;
+        this.price = price;
+        this.description = description;
+        this.imageUrl = "";
+        this.currency = "INR";
+        this.stockQuantity = stockQuantity;
+        this.stockState = determineStockState(stockQuantity);
+    }
+    
+    /**
+     * Extended constructor with imageUrl and currency support
+     * ✓ DETERMINISM: All fields deterministic
+     */
+    public Product(String id, String name, String category, BigDecimal price, String description,
+                   List<String> categories, int stockQuantity, String imageUrl, String currency) {
+        this.id = id;
+        this.name = name;
+        this.category = category;
+        this.categories = categories;
+        this.price = price;
+        this.description = description;
+        this.imageUrl = imageUrl;
+        this.currency = currency != null ? currency : "INR";
+        this.stockQuantity = stockQuantity;
+        this.stockState = determineStockState(stockQuantity);
     }
     
     public String getId() {
@@ -63,6 +106,61 @@ public class Product {
         this.description = description;
     }
     
+    public String getImageUrl() {
+        return imageUrl;
+    }
+    
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+    
+    public String getCurrency() {
+        return currency;
+    }
+    
+    public void setCurrency(String currency) {
+        this.currency = currency != null ? currency : "INR";
+    }
+    
+    public List<String> getCategories() {
+        return categories;
+    }
+    
+    public void setCategories(List<String> categories) {
+        this.categories = categories;
+    }
+    
+    public int getStockQuantity() {
+        return stockQuantity;
+    }
+    
+    public void setStockQuantity(int stockQuantity) {
+        this.stockQuantity = stockQuantity;
+        this.stockState = determineStockState(stockQuantity);
+    }
+    
+    public StockState getStockState() {
+        return stockState;
+    }
+    
+    public void setStockState(StockState stockState) {
+        this.stockState = stockState;
+    }
+    
+    /**
+     * Determines stock state based on quantity.
+     * ✓ DETERMINISM: Pure function, no randomness
+     */
+    private static StockState determineStockState(int quantity) {
+        if (quantity == 0) {
+            return StockState.OUT_OF_STOCK;
+        } else if (quantity < 5) {
+            return StockState.LOW_STOCK;
+        } else {
+            return StockState.IN_STOCK;
+        }
+    }
+    
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -82,8 +180,13 @@ public class Product {
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
                 ", category='" + category + '\'' +
+                ", categories=" + categories +
                 ", price=" + price +
+                ", currency='" + currency + '\'' +
                 ", description='" + description + '\'' +
+                ", imageUrl='" + imageUrl + '\'' +
+                ", stockQuantity=" + stockQuantity +
+                ", stockState=" + stockState +
                 '}';
     }
 }

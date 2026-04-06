@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
+import com.vnova.execution.plugin.model.StockState;
 
 /**
  * Shopify product catalog plugin stub.
@@ -42,6 +43,11 @@ public class ShopifyProductCatalogPlugin implements ProductCatalogPlugin {
     
     @Override
     public List<Product> searchProducts(String query) {
+        return Collections.emptyList();
+    }
+    
+    @Override
+    public List<Product> getProductsByStockState(StockState stockState) {
         return Collections.emptyList();
     }
 }
