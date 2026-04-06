@@ -13,6 +13,10 @@ vnova:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
 
+commerce:
+  order-mode: FAKE
+  cart-mode: FAKE
+
 memory:
   session:
     ttl-seconds: 3600

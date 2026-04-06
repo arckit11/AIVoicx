@@ -5,11 +5,14 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import com.vnova.execution.plugin.impl.FakeProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
+import com.vnova.execution.plugin.model.StockState;
 
 /**
  * Execution gateway for product catalog operations.
  * Acts as a facade providing tenant-aware routing to appropriate plugin.
+ * ✓ EXTENDED: Now supports stock state filtering and multi-category support
  * 
  * Future multi-tenant extensions:
  * - Extract tenantId from SecurityContext
@@ -21,9 +24,11 @@ import com.vnova.execution.plugin.model.Product;
 public class ProductExecutionGateway {
     
     private final PluginManager pluginManager;
+    private final FakeProductCatalogPlugin fakeProductPlugin;
     
-    public ProductExecutionGateway(PluginManager pluginManager) {
+    public ProductExecutionGateway(PluginManager pluginManager, FakeProductCatalogPlugin fakeProductPlugin) {
         this.pluginManager = pluginManager;
+        this.fakeProductPlugin = fakeProductPlugin;
     }
     
     /**
@@ -49,9 +54,25 @@ public class ProductExecutionGateway {
     }
     
     /**
+     * Get products by multiple category support for current tenant context.
+     * ✓ EXTENDED: NEW - Filter by any matching category in product.categories list
+     */
+    public List<Product> getProductsByCategoryMulti(String category) {
+        return fakeProductPlugin.getProductsByCategoryMulti(category);
+    }
+    
+    /**
      * Search products for current tenant context.
      */
     public List<Product> searchProducts(String query) {
         return pluginManager.getDefaultPlugin().searchProducts(query);
+    }
+    
+    /**
+     * Get products by stock state for current tenant context.
+     * ✓ EXTENDED: NEW - Filter by inventory status (IN_STOCK, LOW_STOCK, OUT_OF_STOCK)
+     */
+    public List<Product> getProductsByStockState(StockState stockState) {
+        return pluginManager.getDefaultPlugin().getProductsByStockState(stockState);
     }
 }

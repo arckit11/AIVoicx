@@ -1,0 +1,140 @@
+package com.vnova.core.turn.entity;
+
+import com.vnova.core.turn.dto.InputType;
+import io.r2dbc.postgresql.codec.Json;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * Persistence entity mapping to the 'conversation_turns' table.
+ */
+@Table("conversation_turns")
+public class TurnEntity {
+
+    @Id
+    @Column("turn_id")
+    private UUID turnId;
+
+    @Column("session_id")
+    private UUID sessionId;
+
+    @Column("correlation_id")
+    private UUID correlationId;
+
+    @Column("input_type")
+    private InputType inputType;
+
+    @Column("input_content")
+    private String inputContent;
+
+    @Column("metadata")
+    private Json metadata;
+
+    @Column("created_at")
+    private OffsetDateTime createdAt;
+
+    @Column("response_text")
+    private String responseText;
+
+    @Column("response_audio_path")
+    private String responseAudioPath;
+
+    @Column("response_generated_at")
+    private OffsetDateTime responseGeneratedAt;
+
+    public TurnEntity() {}
+
+    public TurnEntity(UUID turnId, UUID sessionId, UUID correlationId, InputType inputType, String inputContent, Json metadata, OffsetDateTime createdAt) {
+        this.turnId = turnId;
+        this.sessionId = sessionId;
+        this.correlationId = correlationId;
+        this.inputType = inputType;
+        this.inputContent = inputContent;
+        this.metadata = metadata;
+        this.createdAt = createdAt;
+    }
+
+    public UUID getTurnId() {
+        return turnId;
+    }
+
+    public void setTurnId(UUID turnId) {
+        this.turnId = turnId;
+    }
+
+    public UUID getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(UUID sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public UUID getCorrelationId() {
+        return correlationId;
+    }
+
+    public void setCorrelationId(UUID correlationId) {
+        this.correlationId = correlationId;
+    }
+
+    public InputType getInputType() {
+        return inputType;
+    }
+
+    public void setInputType(InputType inputType) {
+        this.inputType = inputType;
+    }
+
+    public String getInputContent() {
+        return inputContent;
+    }
+
+    public void setInputContent(String inputContent) {
+        this.inputContent = inputContent;
+    }
+
+    public Json getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(Json metadata) {
+        this.metadata = metadata;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(OffsetDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public String getResponseText() {
+        return responseText;
+    }
+
+    public void setResponseText(String responseText) {
+        this.responseText = responseText;
+    }
+
+    public String getResponseAudioPath() {
+        return responseAudioPath;
+    }
+
+    public void setResponseAudioPath(String responseAudioPath) {
+        this.responseAudioPath = responseAudioPath;
+    }
+
+    public OffsetDateTime getResponseGeneratedAt() {
+        return responseGeneratedAt;
+    }
+
+    public void setResponseGeneratedAt(OffsetDateTime responseGeneratedAt) {
+        this.responseGeneratedAt = responseGeneratedAt;
+    }
+}

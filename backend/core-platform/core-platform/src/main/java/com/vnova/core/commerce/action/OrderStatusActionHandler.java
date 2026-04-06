@@ -1,21 +1,27 @@
 package com.vnova.core.commerce.action;
 
-import com.vnova.core.commerce.service.FakeOrderService;
+import com.vnova.execution.commerce.fake.FakeOrderPlugin;
+import com.vnova.execution.commerce.model.OrderStatusRequest;
+import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.voixnova.core.actions.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.handler.ActionHandler;
 import org.springframework.stereotype.Component;
 
 /**
- * Handles the ORDER_STATUS action by querying the FakeOrderService.
+ * Handles the ORDER_STATUS action by querying the FakeOrderPlugin.
+ * 
+ * ⚠️ WARNING: This handler couples to FakeOrderPlugin (a specific impl).
+ * It exists only for admin/testing purposes.
+ * For production drivers, use OrderPlugin interface only.
  */
 @Component
 public class OrderStatusActionHandler implements ActionHandler {
 
-    private final FakeOrderService fakeOrderService;
+    private final FakeOrderPlugin fakeOrderPlugin;
 
-    public OrderStatusActionHandler(FakeOrderService fakeOrderService) {
-        this.fakeOrderService = fakeOrderService;
+    public OrderStatusActionHandler(FakeOrderPlugin fakeOrderPlugin) {
+        this.fakeOrderPlugin = fakeOrderPlugin;
     }
 
     @Override
@@ -27,6 +33,7 @@ public class OrderStatusActionHandler implements ActionHandler {
     public Object handle(ActionRequest request) {
         // The payload validation service ensures "order_id" is present
         String orderId = (String) request.getPayload().get("order_id");
-        return fakeOrderService.getOrderStatus(orderId);
+        OrderStatusResponse response = fakeOrderPlugin.getOrderStatus(new OrderStatusRequest(orderId));
+        return response;
     }
 }

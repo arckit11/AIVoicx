@@ -41,6 +41,8 @@ public class DefaultActionValidator implements ActionValidator {
         return switch (normalizedIntent.actionType()) {
             case SEARCH_PRODUCT -> validateSearchProduct(normalizedIntent.actionPayload());
             case ADD_TO_CART -> validateAddToCart(normalizedIntent.actionPayload());
+            case REMOVE_FROM_CART -> validateRemoveFromCart(normalizedIntent.actionPayload());
+            case VIEW_CART -> validateViewCart(normalizedIntent.actionPayload());
             case INITIATE_CHECKOUT -> validateInitiateCheckout(normalizedIntent.actionPayload());
             case GENERAL -> ActionValidationResult.pass();
         };
@@ -61,6 +63,18 @@ public class DefaultActionValidator implements ActionValidator {
         if (quantity == null || quantity < 1) {
             return ActionValidationResult.fail("INVALID_QUANTITY", "ADD_TO_CART requires quantity >= 1");
         }
+        return ActionValidationResult.pass();
+    }
+
+    private ActionValidationResult validateRemoveFromCart(Map<String, Object> payload) {
+        if (isBlank(stringValue(payload.get("productId") != null ? payload.get("productId") : payload.get("skuId")))) {
+            return ActionValidationResult.fail("PRODUCT_ID_MISSING", "REMOVE_FROM_CART requires productId or skuId");
+        }
+        return ActionValidationResult.pass();
+    }
+
+    private ActionValidationResult validateViewCart(Map<String, Object> payload) {
+        // VIEW_CART requires no specific payload — session is extracted from context
         return ActionValidationResult.pass();
     }
 
