@@ -65,7 +65,6 @@ public class ExecutionTraceEntity {
         this.sessionId = sessionId;
         this.tenantId = tenantId;
         this.userId = userId;
-        this.id = UUID.randomUUID();
         this.status = "RECORDING";
         this.totalSteps = 0;
         this.completedSteps = 0;

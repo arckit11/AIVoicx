@@ -1,7 +1,11 @@
 package com.vnova.core.llm;
 
 import com.vnova.contracts.llm.*;
+import com.vnova.core.execution.entity.ExecutionTraceEntity;
+import com.vnova.core.execution.service.ExecutionRecorder;
 import com.vnova.core.logging.ExecutionStepLogger;
+import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.resilience.DecisionResolver;
 import com.vnova.core.resilience.RecoveryManager;
 import com.vnova.core.resilience.FailureType;
@@ -13,17 +17,23 @@ public class LoggingLLMService implements LLMService {
 
     private final LLMService delegate; // actual provider
     private final ExecutionStepLogger logger;
+    private final ExecutionRecorder executionRecorder;
+    private final SessionRepository sessionRepository;
     private final DecisionResolver decisionResolver;
     private final RecoveryManager recoveryManager;
 
     public LoggingLLMService(
             LLMService delegate,
             ExecutionStepLogger logger,
+            ExecutionRecorder executionRecorder,
+            SessionRepository sessionRepository,
             DecisionResolver decisionResolver,
             RecoveryManager recoveryManager) {
 
         this.delegate = delegate;
         this.logger = logger;
+        this.executionRecorder = executionRecorder;
+        this.sessionRepository = sessionRepository;
         this.decisionResolver = decisionResolver;
         this.recoveryManager = recoveryManager;
     }
@@ -34,6 +44,7 @@ public class LoggingLLMService implements LLMService {
         String executionId = "exec-" + System.currentTimeMillis();
         String sessionId = request.getSessionId() != null ? request.getSessionId() : "session-default";
         String agentId = request.getTenantId() != null ? request.getTenantId() : "agent-default";
+        TraceRecordingState traceState = startExecutionTrace(executionId, request);
 
         int step = 1;
 
@@ -91,6 +102,7 @@ public class LoggingLLMService implements LLMService {
                     null
             );
 
+            completeExecutionTrace(traceState, executionId, "SUCCESS", step - 1);
             return response;
 
         } catch (Exception ex) {
@@ -131,6 +143,7 @@ public class LoggingLLMService implements LLMService {
                     null
             );
 
+            completeExecutionTrace(traceState, executionId, "FAILED", step - 1);
             return recovered;
         }
     }
@@ -147,6 +160,73 @@ public class LoggingLLMService implements LLMService {
             return FailureType.RATE_LIMIT;
         } else {
             return FailureType.UNKNOWN;
+        }
+    }
+
+    private TraceRecordingState startExecutionTrace(String executionId, LLMRequest request) {
+        if (executionRecorder == null || sessionRepository == null || request == null) {
+            return TraceRecordingState.disabled();
+        }
+
+        String sessionId = request.getSessionId();
+        if (sessionId == null || sessionId.isBlank()) {
+            return TraceRecordingState.disabled();
+        }
+
+        try {
+            SessionEntity session = sessionRepository.findById(java.util.UUID.fromString(sessionId)).block();
+            if (session == null || session.getTenantId() == null || session.getUserId() == null) {
+                return TraceRecordingState.disabled();
+            }
+
+            executionRecorder.startRecording(
+                    executionId,
+                    sessionId,
+                    session.getTenantId(),
+                    session.getUserId()).block();
+
+            return TraceRecordingState.started();
+        } catch (IllegalArgumentException e) {
+            return TraceRecordingState.disabled();
+        } catch (Exception e) {
+            return TraceRecordingState.disabled();
+        }
+    }
+
+    private void completeExecutionTrace(
+            TraceRecordingState traceState,
+            String executionId,
+            String status,
+            int totalSteps) {
+        if (!traceState.started || executionRecorder == null) {
+            return;
+        }
+
+        int completedSteps = "SUCCESS".equals(status) ? totalSteps : Math.max(totalSteps - 1, 0);
+        int failedSteps = "FAILED".equals(status) ? 1 : 0;
+
+        try {
+            ExecutionTraceEntity trace = executionRecorder
+                    .completeRecording(executionId, totalSteps, completedSteps, failedSteps)
+                    .block();
+        } catch (Exception ignored) {
+            // Best-effort tracing must not break the main request flow.
+        }
+    }
+
+    private static final class TraceRecordingState {
+        private final boolean started;
+
+        private TraceRecordingState(boolean started) {
+            this.started = started;
+        }
+
+        private static TraceRecordingState started() {
+            return new TraceRecordingState(true);
+        }
+
+        private static TraceRecordingState disabled() {
+            return new TraceRecordingState(false);
         }
     }
 }

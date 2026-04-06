@@ -19,9 +19,16 @@ public class EnvConfiguration {
                 .ignoreIfMissing()
                 .load();
 
-        // Map all .env variables to System properties so Spring can access them
-        dotenv.entries().forEach(entry ->
-                System.setProperty(entry.getKey(), entry.getValue())
-        );
+        // Map all .env variables to System properties so Spring can access them.
+        // We register both the original key and a normalized dotted variant so
+        // common .env styles like VNOVA_LLM_API_KEY also bind cleanly.
+        dotenv.entries().forEach(entry -> {
+            System.setProperty(entry.getKey(), entry.getValue());
+            System.setProperty(normalizeKey(entry.getKey()), entry.getValue());
+        });
+    }
+
+    private String normalizeKey(String key) {
+        return key.toLowerCase().replace('_', '.');
     }
 }

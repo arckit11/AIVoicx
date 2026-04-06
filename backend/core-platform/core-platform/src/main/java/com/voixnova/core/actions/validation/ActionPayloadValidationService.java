@@ -1,10 +1,14 @@
 package com.voixnova.core.actions.validation;
 
 import com.voixnova.core.actions.ActionType;
+import com.voixnova.core.actions.exception.InvalidParameterTypeException;
 import com.voixnova.core.actions.exception.MissingParameterException;
+import com.voixnova.core.actions.schema.ActionPayloadFieldDef;
 import com.voixnova.core.actions.schema.ActionPayloadSchemaRegistry;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Collections;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -19,6 +23,7 @@ import java.util.stream.Collectors;
  * fields are absent.
  * </p>
  */
+@Service
 public class ActionPayloadValidationService {
 
     private final ActionPayloadSchemaRegistry schemaRegistry;
@@ -37,14 +42,26 @@ public class ActionPayloadValidationService {
      *                                   missing from the payload
      */
     public void validatePayload(ActionType action, Map<String, Object> payload) {
-        List<String> requiredFields = schemaRegistry.getRequiredFields(action);
+        Map<String, Object> safePayload = payload == null ? Collections.emptyMap() : payload;
+        List<ActionPayloadFieldDef> requiredFields = schemaRegistry.getFieldDefinitions(action);
 
         List<String> missingFields = requiredFields.stream()
-                .filter(field -> !payload.containsKey(field))
+                .map(ActionPayloadFieldDef::fieldName)
+                .filter(field -> !safePayload.containsKey(field) || safePayload.get(field) == null)
                 .collect(Collectors.toList());
 
         if (!missingFields.isEmpty()) {
             throw new MissingParameterException(missingFields);
+        }
+
+        for (ActionPayloadFieldDef field : requiredFields) {
+            Object value = safePayload.get(field.fieldName());
+            if (!field.expectedType().isInstance(value)) {
+                throw new InvalidParameterTypeException(
+                        field.fieldName(),
+                        field.expectedType().getSimpleName(),
+                        value.getClass().getSimpleName());
+            }
         }
     }
 }
