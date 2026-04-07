@@ -10,7 +10,13 @@ import jakarta.annotation.PostConstruct;
 import java.util.TimeZone;
 
 @SpringBootApplication
-@ComponentScan({ "com.vnova.core", "com.vnova.execution", "com.voixnova.core" })
+@ComponentScan({
+        "com.vnova.core",
+        "com.voixnova.core",
+        "com.vnova.execution.plugin",
+        "com.vnova.execution.commerce.plugin",
+        "com.vnova.execution.commerce.fake"
+})
 @ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.voixnova.core" })
 @EnableR2dbcRepositories
 public class CorePlatformApplication {

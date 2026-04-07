@@ -39,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
  * - GET /api/execution/products/search?q=keyword - Search products
  */
 @Slf4j
-@RestController
+@RestController("executionProductController")
 @RequestMapping("/api/execution/products")
 public class ProductController {
 
