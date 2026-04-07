@@ -1,13 +1,5 @@
 package com.vnova.execution.commerce.fake;
 
-import com.vnova.execution.commerce.model.OrderCreateRequest;
-import com.vnova.execution.commerce.model.OrderCreateResponse;
-import com.vnova.execution.commerce.model.OrderStatusRequest;
-import com.vnova.execution.commerce.model.OrderStatusResponse;
-import com.vnova.execution.commerce.plugin.OrderPlugin;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -16,6 +8,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+import com.vnova.execution.commerce.model.OrderCreateRequest;
+import com.vnova.execution.commerce.model.OrderCreateResponse;
+import com.vnova.execution.commerce.model.OrderStatusRequest;
+import com.vnova.execution.commerce.model.OrderStatusResponse;
+import com.vnova.execution.commerce.plugin.OrderPlugin;
 
 /**
  * Fake order plugin providing deterministic order management for testing.
@@ -92,6 +93,18 @@ public class FakeOrderPlugin implements OrderPlugin {
         String checkoutSessionId = request.getCheckoutSessionId() != null ? 
                 request.getCheckoutSessionId() : "UNKNOWN";
         
+        String paymentToken = request.getPaymentToken();
+        
+        // Validate payment token format (even in fake implementation for consistency)
+        if (paymentToken == null || paymentToken.isEmpty()) {
+            throw new IllegalArgumentException("Payment token must not be null or empty");
+        }
+        
+        // Basic token format validation: should be 'tok_' prefix or 'test_' prefix
+        if (!paymentToken.matches("^(tok_|test_)[a-zA-Z0-9]{8,}$")) {
+            throw new IllegalArgumentException("Invalid payment token format. Expected tok_xxxxx or test_xxxxx");
+        }
+        
         String orderId = "ORD-" + UUID.randomUUID().toString()
                 .replace("-", "").substring(0, 12).toUpperCase();
 
@@ -107,6 +120,7 @@ public class FakeOrderPlugin implements OrderPlugin {
     /**
      * For testing: manually override order status
      */
+    @Override
     public void setOverride(String orderId, String status) {
         if (!isValidOrderId(orderId)) {
             throw new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]");
@@ -117,6 +131,7 @@ public class FakeOrderPlugin implements OrderPlugin {
     /**
      * For testing: clear override and return to deterministic state
      */
+    @Override
     public void clearOverride(String orderId) {
         if (!isValidOrderId(orderId)) {
             throw new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]");

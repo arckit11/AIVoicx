@@ -54,7 +54,7 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("order_id", statusResponse.getOrderId());
-        result.put("current_status", statusResponse.getCurrentStatus());
+        result.put("current_status", statusResponse.getStatus());
         result.put("created_at", statusResponse.getCreatedAt() != null ? statusResponse.getCreatedAt().toString() : null);
         result.put("last_updated", statusResponse.getLastUpdated() != null ? statusResponse.getLastUpdated().toString() : null);
 
