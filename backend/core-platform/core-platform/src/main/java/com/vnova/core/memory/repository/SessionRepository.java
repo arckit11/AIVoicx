@@ -27,7 +27,7 @@ public interface SessionRepository
     Mono<Void> deleteByTenantIdAndId(UUID tenantId, UUID id);
 
     /**
-     * Finds session IDs that have been inactive since before the given threshold.
+     * Finds sessions belonging to a tenant that have been inactive since before the threshold.
      */
-    Flux<UUID> findExpiredSessionIdsByTenantId(UUID tenantId, Instant threshold);
+    Flux<SessionEntity> findAllByTenantIdAndLastActiveAtBefore(UUID tenantId, Instant threshold);
 }
