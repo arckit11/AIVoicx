@@ -4,7 +4,6 @@ import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
 import com.vnova.contracts.plugin.PluginActionHandler;
-import com.vnova.contracts.plugin.PluginActionHandler;
 import com.vnova.execution.plugin.PluginResponseBuilder;
 import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
@@ -56,11 +55,7 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("order_id", statusResponse.getOrderId());
-<<<<<<< HEAD
         result.put("current_status", statusResponse.getStatus());
-=======
-        result.put("current_status", statusResponse.getStatus());
->>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
         result.put("created_at", statusResponse.getCreatedAt() != null ? statusResponse.getCreatedAt().toString() : null);
         result.put("last_updated", statusResponse.getLastUpdated() != null ? statusResponse.getLastUpdated().toString() : null);
 
