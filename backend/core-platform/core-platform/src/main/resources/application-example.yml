@@ -10,6 +10,19 @@ vnova:
     environment: prod
     tenant-mode: true
     max-session-timeout: 120
+  agent:
+    execution-timeout-ms: 10000
+  llm:
+    provider: GEMINI
+    api-key: ${GEMINI_API_KEY}
+    model: gemini-2.5-flash
+    max-tokens: 1024
+    temperature: 0.2
+    deterministic: false
+    request-timeout-ms: 30000
+    base-url: https://generativelanguage.googleapis.com
+    gemini:
+      api-key: ${GEMINI_API_KEY}
   security:
     # MUST be injected via environment variable: JWT_SECRET
     jwt-secret: ${JWT_SECRET}
