@@ -310,4 +310,40 @@ public class InMemoryProductRepository {
             .filter(p -> p.getStockState() == stockState)
             .collect(Collectors.toList());
     }
+    
+    /**
+     * Add a new product to the repository.
+     */
+    public void addProduct(Product product) {
+        if (product != null && product.getId() != null) {
+            productMap.put(product.getId(), product);
+        }
+    }
+    
+    /**
+     * Update an existing product in the repository.
+     * Only updates if product with that ID exists.
+     */
+    public void updateProduct(String productId, Product updated) {
+        if (productId != null && updated != null && productMap.containsKey(productId)) {
+            productMap.put(productId, updated);
+        }
+    }
+    
+    /**
+     * Delete a product from the repository by ID.
+     * Returns true if product was deleted, false if not found.
+     */
+    public boolean deleteProduct(String productId) {
+        return productMap.remove(productId) != null;
+    }
+    
+    /**
+     * Update stock quantity for a product.
+     * Automatically recalculates stock state based on quantity.
+     */
+    public void updateStockQuantity(String productId, int quantity) {
+        Optional<Product> product = findById(productId);
+        product.ifPresent(p -> p.setStockQuantity(quantity));
+    }
 }
