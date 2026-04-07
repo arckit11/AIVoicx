@@ -7,7 +7,16 @@ export default function Category() {
   const categoryId = id ? id.toLowerCase() : '';
   const { products } = useCartStore();
   
-  const categoryProducts = products.filter(p => p.category === categoryId);
+  console.log('Category component - id param:', id);
+  console.log('Category component - categoryId (lowercased):', categoryId);
+  console.log('Category component - total products available:', products.length);
+  console.log('Category component - products from store:', products);
+  
+  const categoryProducts = products.filter(p => {
+    console.log(`Comparing product category "${p.category}" with "${categoryId}"`);
+    return p.category === categoryId;
+  });
+  console.log('Category component - filtered products:', categoryProducts.length);
   const addItem = useCartStore(state => state.addItem);
 
   // Capitalize title

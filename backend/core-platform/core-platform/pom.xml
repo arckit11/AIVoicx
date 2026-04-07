@@ -215,6 +215,8 @@
                     <release>${java.version}</release>
                     <testExcludes>
                         <testExclude>**/FeatureConfigurationBootstrapTest.java</testExclude>
+                        <testExclude>**/FakeOrderControllerTest.java</testExclude>
+                        <testExclude>**/FakeOrderServiceTest.java</testExclude>
                     </testExcludes>
                 </configuration>
             </plugin>

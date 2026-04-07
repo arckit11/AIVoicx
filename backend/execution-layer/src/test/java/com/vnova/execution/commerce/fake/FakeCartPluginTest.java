@@ -1,24 +1,26 @@
 package com.vnova.execution.commerce.fake;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.vnova.execution.commerce.model.CartRequest;
 import com.vnova.execution.commerce.model.CartResponse;
 import com.vnova.execution.plugin.ProductExecutionGateway;
 import com.vnova.execution.plugin.model.Product;
-import com.vnova.execution.plugin.model.StockState;
 
 /**
  * Unit tests for FakeCartPlugin.
@@ -46,10 +48,10 @@ class FakeCartPluginTest {
             "Electronics",
             new BigDecimal("1999.99"),
             "A test product",
-            "https://fakecdn.com/products/Test%20Product.jpg",
-            "INR",
+            List.of("Electronics", "Gadgets"),
             10,
-            StockState.IN_STOCK
+            "https://fakecdn.com/products/Test%20Product.jpg",
+            "INR"
         );
     }
     
@@ -152,7 +154,7 @@ class FakeCartPluginTest {
     void sessionBased_differentSessionsHaveDifferentCarts() {
         // Arrange
         Product product2 = new Product("PROD002", "Product 2", "Fashion", new BigDecimal("499.99"),
-            "Another test product", "https://fakecdn.com/products/Product%202.jpg", "INR", 20, StockState.IN_STOCK);
+            "Another test product", List.of("Fashion", "Clothing"), 20, "https://fakecdn.com/products/Product%202.jpg", "INR");
         
         when(productGateway.getProductById("PROD001")).thenReturn(Optional.of(testProduct));
         when(productGateway.getProductById("PROD002")).thenReturn(Optional.of(product2));

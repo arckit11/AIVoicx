@@ -23,7 +23,7 @@ import com.vnova.execution.plugin.model.StockState;
  * 4. Caching layer for API responses
  * 5. Error recovery and fallback strategies
  */
-@Component
+@Component("shopifyProductCatalogPlugin")
 public class ShopifyProductCatalogPlugin implements ProductCatalogPlugin {
     
     @Override

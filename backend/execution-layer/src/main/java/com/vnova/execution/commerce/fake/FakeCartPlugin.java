@@ -27,7 +27,7 @@ import com.vnova.execution.plugin.model.Product;
  * ✓ DETERMINISM: Cart state always reflects actual operations
  * ✓ REPLACEABLE: Can be swapped with real implementation via config
  */
-@Component
+@Component("fakeCartPlugin")
 @ConditionalOnProperty(name = "commerce.cart-mode", havingValue = "FAKE", matchIfMissing = true)
 public class FakeCartPlugin implements CartPlugin {
 

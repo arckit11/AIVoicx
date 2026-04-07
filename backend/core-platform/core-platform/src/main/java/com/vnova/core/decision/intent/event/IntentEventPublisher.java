@@ -3,6 +3,7 @@ package com.vnova.core.decision.intent.event;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.vnova.core.decision.intent.ambiguity.AmbiguityEvaluation;
@@ -35,6 +36,7 @@ public class IntentEventPublisher {
     private final MeterRegistry meterRegistry;
     private final AuditEventService auditEventService;
 
+    @Autowired
     public IntentEventPublisher(EventPublisher eventPublisher, MeterRegistry meterRegistry) {
         this(eventPublisher, meterRegistry, null);
     }

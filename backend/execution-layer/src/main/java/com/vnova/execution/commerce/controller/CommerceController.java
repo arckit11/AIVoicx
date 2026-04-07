@@ -53,7 +53,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/execution")
+@RequestMapping("/api/execution/commerce")
 public class CommerceController {
 
     private final OrderPluginManager orderPluginManager;

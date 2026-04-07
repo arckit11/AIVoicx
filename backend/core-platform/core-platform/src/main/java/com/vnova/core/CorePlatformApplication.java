@@ -11,7 +11,7 @@ import java.util.TimeZone;
 
 @SpringBootApplication
 @ComponentScan({ "com.vnova.core", "com.vnova.execution" })
-@ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap" })
+@ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.vnova.ai" })
 @EnableR2dbcRepositories
 public class CorePlatformApplication {
 
