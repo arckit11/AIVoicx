@@ -34,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
  * ✓ LOGGING: All requests/responses logged for debugging
  */
 @Slf4j
-@RestController
+@RestController("executionActionExecutionController")
 @RequestMapping("/api/execution")
 public class ActionExecutionController {
 

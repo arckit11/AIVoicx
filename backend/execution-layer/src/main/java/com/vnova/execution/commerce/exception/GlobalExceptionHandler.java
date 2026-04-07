@@ -4,6 +4,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
  * - INTERNAL_ERROR: Unexpected server error (500)
  */
 @Slf4j
+@Component("executionCommerceGlobalExceptionHandler")
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
