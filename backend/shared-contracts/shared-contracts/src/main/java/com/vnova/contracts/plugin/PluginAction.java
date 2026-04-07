@@ -16,6 +16,9 @@ public enum PluginAction {
     /** Add an item to the shopping cart. */
     CART_ADD,
 
+    /** Remove an item from the shopping cart. */
+    CART_REMOVE,
+
     /** View the current shopping cart. */
     CART_VIEW,
 

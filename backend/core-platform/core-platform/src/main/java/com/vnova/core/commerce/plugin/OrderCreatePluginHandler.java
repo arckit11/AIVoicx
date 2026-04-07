@@ -15,6 +15,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
+ * ⚠️ DEPRECATED: This handler is deprecated and should not be used.
+ * 
+ * Use: com.vnova.execution.commerce.handlers.OrderCreateHandler (in Execution Layer)
+ * 
+ * This remains only for backward compatibility during migration.
+ * It is NOT registered as a @Component and will not be discovered by Spring.
+ * 
  * Handles {@link PluginAction#ORDER_CREATE}.
  *
  * <p>Creates an order after the payment gateway confirms successful payment.
@@ -24,7 +31,6 @@ import java.util.UUID;
  * <p>This is a fake/simulated implementation suitable for development and testing.
  * In production, this would persist the order and integrate with fulfilment systems.</p>
  */
-@Component
 public class OrderCreatePluginHandler implements PluginActionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreatePluginHandler.class);

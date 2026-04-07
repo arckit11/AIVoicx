@@ -14,6 +14,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
+ * Note: This handler remains in Core as it does not require business logic relocation.
+ * It simply generates deterministic session IDs and URLs.
+ * 
  * Handles {@link PluginAction#INITIATE_CHECKOUT}.
  *
  * <p>Generates a secure checkout session that the client application uses to

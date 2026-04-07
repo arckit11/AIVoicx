@@ -1,6 +1,6 @@
 package com.vnova.core.commerce.action;
 
-import com.vnova.core.commerce.service.FakeOrderService;
+import com.vnova.execution.commerce.fake.FakeOrderPlugin;
 import com.voixnova.core.actions.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.handler.ActionHandler;
@@ -10,14 +10,18 @@ import java.util.Map;
 
 /**
  * Handles the ADMIN_CLEAR_ORDER_OVERRIDE action to restore deterministic behavior.
+ * 
+ * ⚠️ WARNING: This handler couples to FakeOrderPlugin (a specific impl).
+ * It exists only for admin/testing purposes.
+ * For production drivers, use OrderPlugin interface only.
  */
 @Component
 public class AdminClearOrderOverrideActionHandler implements ActionHandler {
 
-    private final FakeOrderService fakeOrderService;
+    private final FakeOrderPlugin fakeOrderPlugin;
 
-    public AdminClearOrderOverrideActionHandler(FakeOrderService fakeOrderService) {
-        this.fakeOrderService = fakeOrderService;
+    public AdminClearOrderOverrideActionHandler(FakeOrderPlugin fakeOrderPlugin) {
+        this.fakeOrderPlugin = fakeOrderPlugin;
     }
 
     @Override
@@ -28,7 +32,7 @@ public class AdminClearOrderOverrideActionHandler implements ActionHandler {
     @Override
     public Object handle(ActionRequest request) {
         String orderId = (String) request.getPayload().get("order_id");
-        fakeOrderService.clearOverride(orderId);
+        fakeOrderPlugin.clearOverride(orderId);
 
         return Map.of(
             "order_id", orderId,

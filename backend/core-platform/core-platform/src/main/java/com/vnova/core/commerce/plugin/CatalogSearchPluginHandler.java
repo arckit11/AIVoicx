@@ -12,12 +12,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * ⚠️ DEPRECATED: This handler is deprecated and should not be used.
+ * 
+ * Use: com.vnova.execution.commerce.handlers.CatalogSearchHandler (in Execution Layer)
+ * 
+ * This remains only for backward compatibility during migration.
+ * It is NOT registered as a @Component and will not be discovered by Spring.
+ * 
  * Fake Commerce handler for {@link PluginAction#CATALOG_SEARCH}.
  *
  * <p>Deterministically returns a simulated product catalog
  * based on the {@code query} field in the payload.</p>
  */
-@Component
 public class CatalogSearchPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

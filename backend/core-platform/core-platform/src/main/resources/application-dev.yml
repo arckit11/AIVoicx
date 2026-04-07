@@ -23,13 +23,13 @@ memory:
 
 spring:
   datasource:
-    url: jdbc:postgresql://103.86.177.181:5435/voixdb
+    url: jdbc:postgresql://localhost:5435/voixdb
     username: voixuser
     password: voixpass123
     hikari:
       maximum-pool-size: 2
   r2dbc:
-    url: r2dbc:postgresql://103.86.177.181:5435/voixdb
+    url: r2dbc:postgresql://localhost:5435/voixdb
     username: voixuser
     password: voixpass123
     pool:

@@ -12,12 +12,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * ⚠️ DEPRECATED: This handler is deprecated and should not be used.
+ * 
+ * Use: com.vnova.execution.commerce.handlers.CartViewHandler (in Execution Layer)
+ * 
+ * This remains only for backward compatibility during migration.
+ * It is NOT registered as a @Component and will not be discovered by Spring.
+ * 
  * Fake Commerce handler for {@link PluginAction#CART_VIEW}.
  *
  * <p>Returns a deterministic fake cart based on the {@code session_id}
  * field in the payload.</p>
  */
-@Component
 public class CartViewPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;
