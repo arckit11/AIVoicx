@@ -4,6 +4,7 @@ target/
 .mvn-repo/
 **/.mvn-repo/
 .m2-codex/
+.m2-mergefix/
 log/
 logs/
 **/*.log
