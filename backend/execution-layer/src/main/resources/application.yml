@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: execution-layer
+  profiles:
+    active: dev
+
+# Execution Layer Configuration
+commerce:
+  # Available modes: FAKE, REAL, SHOPIFY
+  order-mode: FAKE
+  cart-mode: FAKE
+  product-mode: FAKE
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.vnova.execution: DEBUG

@@ -1,8 +1,10 @@
 package com.vnova.execution.commerce.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Response containing cart information.
@@ -19,6 +21,11 @@ public class CartResponse {
 
     @JsonProperty("message")
     private String message;
+
+    private Cart cart;
+
+    @JsonProperty("total")
+    private BigDecimal total;
 
     public CartResponse() {
     }
@@ -59,5 +66,21 @@ public class CartResponse {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public Cart getCart() {
+        return cart;
+    }
+
+    public void setCart(Cart cart) {
+        this.cart = cart;
+    }
+
+    public BigDecimal getTotal() {
+        return total;
+    }
+
+    public void setTotal(BigDecimal total) {
+        this.total = total;
     }
 }
