@@ -15,6 +15,8 @@ import java.util.List;
  */
 public class Cart {
     
+    private String id;  // Cart ID (UUID or customerId-sessionId)
+    private String customerId;
     private String sessionId;
     private LinkedHashMap<String, CartItem> items;  // Maintain insertion order
     private BigDecimal totalPrice;
@@ -22,6 +24,17 @@ public class Cart {
     private Long lastModifiedAt;
     
     public Cart(String sessionId) {
+        this.id = java.util.UUID.randomUUID().toString();
+        this.sessionId = sessionId;
+        this.items = new LinkedHashMap<>();
+        this.totalPrice = BigDecimal.ZERO;
+        this.createdAt = System.currentTimeMillis();
+        this.lastModifiedAt = System.currentTimeMillis();
+    }
+
+    public Cart(String id, String customerId, String sessionId) {
+        this.id = id;
+        this.customerId = customerId;
         this.sessionId = sessionId;
         this.items = new LinkedHashMap<>();
         this.totalPrice = BigDecimal.ZERO;
@@ -127,11 +140,27 @@ public class Cart {
     }
     
     // Getters
+    public String getId() {
+        return id;
+    }
+
+    public String getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(String customerId) {
+        this.customerId = customerId;
+    }
+    
     public String getSessionId() {
         return sessionId;
     }
     
     public BigDecimal getTotalPrice() {
+        return totalPrice;
+    }
+
+    public BigDecimal getTotal() {
         return totalPrice;
     }
     

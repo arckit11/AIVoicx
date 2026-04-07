@@ -1,60 +1,48 @@
 package com.vnova.execution.commerce.handlers;
 
-import com.vnova.contracts.plugin.PluginAction;
-import com.vnova.contracts.plugin.PluginCommand;
-import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.core.plugin.PluginActionHandler;
-import com.vnova.core.plugin.PluginResponseBuilder;
+import org.springframework.stereotype.Service;
+
 import com.vnova.execution.commerce.model.CartRequest;
 import com.vnova.execution.commerce.model.CartResponse;
 import com.vnova.execution.commerce.plugin.CartPlugin;
 import com.vnova.execution.commerce.plugin.CartPluginManager;
-import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * Execution Layer handler for CART_ADD.
+ * Execution Layer service for CART_ADD operations.
  * 
- * Depends ONLY on CartPlugin interface, not fake implementation.
- * Plugin routing is managed by CartPluginManager based on configuration.
+ * ✓ INDEPENDENT: Depends ONLY on CartPlugin interface, not fake implementation
+ * ✓ DECOUPLED: Does not import Core Platform dependencies
+ * ✓ PLUGIN ROUTING: CartPlugin routing managed by CartPluginManager based on configuration
+ * 
+ * Refactored from PluginActionHandler pattern to pure service component
+ * to eliminate dependency on Core Platform's handler interfaces.
  */
-@Component
-public class CartAddHandler implements PluginActionHandler {
+@Slf4j
+@Service
+public class CartAddHandler {
 
     private final CartPluginManager cartPluginManager;
-    private final PluginResponseBuilder responseBuilder;
 
-    public CartAddHandler(CartPluginManager cartPluginManager, PluginResponseBuilder responseBuilder) {
+    public CartAddHandler(CartPluginManager cartPluginManager) {
         this.cartPluginManager = cartPluginManager;
-        this.responseBuilder = responseBuilder;
     }
 
-    @Override
-    public PluginAction supportedAction() {
-        return PluginAction.CART_ADD;
-    }
-
-    @Override
-    public PluginResponse execute(PluginCommand command) {
-        Map<String, Object> payload = command.payload();
-        String skuId = payload != null ? (String) payload.getOrDefault("sku_id", "UNKNOWN") : "UNKNOWN";
-        String sessionId = payload != null ? (String) payload.getOrDefault("session_id", null) : null;
-        Object quantityObj = payload != null ? payload.getOrDefault("quantity", 1) : 1;
-        int quantity = quantityObj instanceof Number n ? n.intValue() : 1;
-
+    /**
+     * Add item to cart.
+     */
+    public CartResponse addToCart(String sessionId, String skuId, int quantity) {
+        log.info("Adding to cart - session: {}, sku: {}, quantity: {}", sessionId, skuId, quantity);
+        
         CartPlugin cartPlugin = cartPluginManager.getDefaultPlugin();
         CartResponse cartResponse = cartPlugin.addToCart(new CartRequest(sessionId, skuId, quantity));
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("sku_id", skuId);
-        result.put("session_id", sessionId != null ? sessionId : "default-session");
-        result.put("quantity", quantity);
-        result.put("total_items", cartResponse.getTotalItems());
-        result.put("message", cartResponse.getMessage());
-        result.put("items", cartResponse.getItems());
-
-        return responseBuilder.buildSuccess(command, result);
+        
+        log.debug("Cart response: items={}, total={}", 
+                  cartResponse.getTotalItems() != null ? cartResponse.getTotalItems() : 0,
+                  cartResponse.getTotal());
+        
+        return cartResponse;
     }
 }
+

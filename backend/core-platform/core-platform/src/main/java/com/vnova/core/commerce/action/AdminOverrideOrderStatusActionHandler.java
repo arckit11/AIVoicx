@@ -2,7 +2,8 @@ package com.vnova.core.commerce.action;
 
 import com.vnova.core.commerce.model.OrderStatus;
 import com.vnova.core.commerce.model.OverrideResponseModel;
-import com.vnova.execution.commerce.fake.FakeOrderPlugin;
+import com.vnova.execution.commerce.plugin.OrderPlugin;
+import com.vnova.execution.commerce.plugin.OrderPluginManager;
 import com.voixnova.core.actions.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.exception.InvalidActionException;
@@ -12,17 +13,17 @@ import org.springframework.stereotype.Component;
 /**
  * Handles the ADMIN_OVERRIDE_ORDER_STATUS action to manually trigger order states via the AI platform.
  * 
- * ⚠️ WARNING: This handler couples to FakeOrderPlugin (a specific impl).
- * It exists only for admin/testing purposes.
- * For production drivers, use OrderPlugin interface only.
+ * ✓ DECOUPLED: Uses OrderPlugin interface, not specific implementation
+ * ✓ CONFIGURABLE: Plugin is selected via OrderPluginManager
+ * ✓ TESTABLE: Can be tested with any OrderPlugin implementation
  */
 @Component
 public class AdminOverrideOrderStatusActionHandler implements ActionHandler {
 
-    private final FakeOrderPlugin fakeOrderPlugin;
+    private final OrderPluginManager orderPluginManager;
 
-    public AdminOverrideOrderStatusActionHandler(FakeOrderPlugin fakeOrderPlugin) {
-        this.fakeOrderPlugin = fakeOrderPlugin;
+    public AdminOverrideOrderStatusActionHandler(OrderPluginManager orderPluginManager) {
+        this.orderPluginManager = orderPluginManager;
     }
 
     @Override
@@ -43,8 +44,9 @@ public class AdminOverrideOrderStatusActionHandler implements ActionHandler {
             throw new InvalidActionException("Invalid order status override: " + statusStr);
         }
 
-        // Convert OrderStatus enum to string for FakeOrderPlugin
-        fakeOrderPlugin.setOverride(orderId, newStatus.name());
+        // Convert OrderStatus enum to string for OrderPlugin via manager
+        OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
+        plugin.setOverride(orderId, newStatus.name());
 
         return new OverrideResponseModel(orderId, newStatus, "Order status successfully overridden.");
     }
