@@ -1,42 +1,38 @@
 package com.vnova.core.commerce.model;
 
-import java.math.BigDecimal;
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.util.Objects;
 
 /**
  * Product entity representing an item in the product catalog.
- * Supports many-to-many relationships with categories via lazy loading.
  */
-@Entity
-@Table(name = "products")
+@Table("products")
 public class Product {
     @Id
+    @Column("id")
     private String id;
+
+    @Column("name")
     private String name;
+
+    @Column("category")
     private String category;
+
+    @Column("price")
     private BigDecimal price;
+
+    @Column("description")
     private String description;
+
+    @Column("stock_quantity")
     private Integer stockQuantity;
+
+    @Column("stock_state")
     private StockState stockState;
-    
-    @ManyToMany(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinTable(
-        name = "product_categories",
-        joinColumns = @JoinColumn(name = "product_id"),
-        inverseJoinColumns = @JoinColumn(name = "category_id")
-    )
-    private Set<Category> categories = new HashSet<>();
     
     public Product() {}
     
@@ -115,23 +111,7 @@ public class Product {
         this.stockState = stockState;
     }
 
-    public Set<Category> getCategories() {
-        return categories;
-    }
 
-    public void setCategories(Set<Category> categories) {
-        this.categories = categories;
-    }
-
-    public void addCategory(Category category) {
-        this.categories.add(category);
-        category.getProducts().add(this);
-    }
-
-    public void removeCategory(Category category) {
-        this.categories.remove(category);
-        category.getProducts().remove(this);
-    }
 
     @Override
     public boolean equals(Object o) {
@@ -156,7 +136,6 @@ public class Product {
                 ", description='" + description + '\'' +
                 ", stockQuantity=" + stockQuantity +
                 ", stockState=" + stockState +
-                ", categories=" + (categories != null ? categories.size() + " categories" : "null") +
                 '}';
     }
 }

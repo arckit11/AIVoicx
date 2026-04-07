@@ -10,6 +10,7 @@ import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.vnova.contracts.llm.LLMAdapter;
 import com.vnova.contracts.llm.LLMException;
@@ -59,6 +60,9 @@ public class DefaultLLMService implements LLMService {
     private final ObjectMapper objectMapper;
     private final SessionRepository sessionRepository;
 
+<<<<<<< HEAD
+    @Autowired
+=======
     public DefaultLLMService(LLMAdapter adapter) {
         this(adapter, null, null, null, null);
     }
@@ -67,6 +71,7 @@ public class DefaultLLMService implements LLMService {
         this(adapter, llmProperties, null, null, null);
     }
 
+>>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
     public DefaultLLMService(
             LLMAdapter adapter,
             LlmProperties llmProperties,
