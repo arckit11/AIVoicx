@@ -1,31 +1,26 @@
 package com.vnova.core.commerce.model;
 
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.Table;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Category entity representing a product category in the commerce module.
- * Supports category hierarchies through parentCategoryId references.
- * Maintains many-to-many relationships with products via lazy loading.
  */
-@Entity
-@Table(name = "categories")
+@Table("categories")
 public class Category {
     @Id
+    @Column("category_id")
     private UUID categoryId;
+
+    @Column("name")
     private String name;
+
+    @Column("parent_category_id")
     private UUID parentCategoryId;
-    
-    @ManyToMany(fetch = FetchType.LAZY, mappedBy = "categories")
-    private Set<Product> products = new HashSet<>();
     
     public Category() {}
     
@@ -70,13 +65,7 @@ public class Category {
         this.parentCategoryId = parentCategoryId;
     }
     
-    public Set<Product> getProducts() {
-        return products;
-    }
-    
-    public void setProducts(Set<Product> products) {
-        this.products = products;
-    }
+
 
     @Override
     public boolean equals(Object o) {
@@ -97,7 +86,6 @@ public class Category {
                 "categoryId=" + categoryId +
                 ", name='" + name + '\'' +
                 ", parentCategoryId=" + parentCategoryId +
-                ", products=" + (products != null ? products.size() + " products" : "null") +
                 '}';
     }
 }

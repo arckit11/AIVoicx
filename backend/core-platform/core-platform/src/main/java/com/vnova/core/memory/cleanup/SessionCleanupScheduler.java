@@ -55,9 +55,9 @@ public class SessionCleanupScheduler {
             return;
         }
 
-        sessionRepository.findExpiredSessionIdsByTenantId(UUID.fromString(tenantId), threshold)
-                .flatMap(sessionId -> memoryService.purgeSession(sessionId.toString())
-                        .doOnError(e -> log.error("Failed to purge session {}: {}", sessionId, e.getMessage()))
+        sessionRepository.findAllByTenantIdAndLastActiveAtBefore(UUID.fromString(tenantId), threshold)
+                .flatMap(session -> memoryService.purgeSession(session.getId().toString())
+                        .doOnError(e -> log.error("Failed to purge session {}: {}", session.getId(), e.getMessage()))
                         .onErrorResume(e -> Mono.empty()))
                 .collectList()
                 .filter(list -> !list.isEmpty())

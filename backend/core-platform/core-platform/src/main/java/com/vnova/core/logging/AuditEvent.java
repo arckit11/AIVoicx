@@ -5,15 +5,20 @@ import java.util.UUID;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.PersistenceCreator;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 @Table("audit_events")
-public class AuditEvent {
+public class AuditEvent implements Persistable<String> {
 
     @Id
     @Column("id")
     private final String id;
+
+    @Transient
+    private final boolean newEntity;
 
     @Column("execution_id")
     private final String executionId;
@@ -76,7 +81,8 @@ public class AuditEvent {
                 status,
                 inputPayload,
                 outputPayload,
-                metadata);
+                metadata,
+                true);
     }
 
     @PersistenceCreator
@@ -94,6 +100,38 @@ public class AuditEvent {
             String inputPayload,
             String outputPayload,
             String metadata) {
+        this(
+                id,
+                executionId,
+                sessionId,
+                tenantId,
+                agentId,
+                eventCategory,
+                eventType,
+                stepName,
+                timestamp,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata,
+                false);
+    }
+
+    private AuditEvent(
+            String id,
+            String executionId,
+            String sessionId,
+            String tenantId,
+            String agentId,
+            String eventCategory,
+            String eventType,
+            String stepName,
+            Instant timestamp,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata,
+            boolean newEntity) {
         this.id = id;
         this.executionId = executionId;
         this.sessionId = sessionId;
@@ -107,10 +145,17 @@ public class AuditEvent {
         this.inputPayload = inputPayload;
         this.outputPayload = outputPayload;
         this.metadata = metadata;
+        this.newEntity = newEntity;
     }
 
+    @Override
     public String getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity;
     }
 
     public String getExecutionId() {

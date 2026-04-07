@@ -1,5 +1,6 @@
 package com.vnova.core.turn.pipeline;
 
+import com.vnova.core.turn.dto.TranscriptResult;
 import reactor.core.publisher.Mono;
 
 /**
@@ -8,10 +9,15 @@ import reactor.core.publisher.Mono;
 public interface SpeechToTextProvider {
 
     /**
-     * Transcribes physical audio files into text.
+     * Returns the unique name of this STT provider (e.g. "openai-whisper", "google-cloud-stt").
+     */
+    String getProviderName();
+
+    /**
+     * Transcribes physical audio files into a normalized {@link TranscriptResult}.
      *
      * @param audioFilePath the path to the stored audio file
      * @return Mono wrapping the transcription result
      */
-    Mono<String> transcribe(String audioFilePath);
+    Mono<TranscriptResult> transcribe(String audioFilePath);
 }

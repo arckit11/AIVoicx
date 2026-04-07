@@ -9,10 +9,19 @@ vnova:
     fail-on-startup: false
   database:
     validation-enabled: false
+  stt:
+    provider: stub
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      model: whisper-1
+    google:
+      api-key: ${GOOGLE_STT_API_KEY:}
+      language-code: en-US
   rest:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
   llm:
+<<<<<<< HEAD
     api-key: "test-api-key"
     model: "gemini-pro"
     max-tokens: 2048
@@ -21,6 +30,16 @@ vnova:
     request-timeout-ms: 30000
     gemini:
       endpoint: "https://generativelanguage.googleapis.com/v1/models"
+=======
+    api-key: "sk-dev-stub-key"
+    model: "gemini-1.5-flash"
+    max-tokens: 2048
+    temperature: 0.1
+    deterministic: true
+    request-timeout-ms: 30000
+    gemini:
+      api-key: "sk-dev-stub-key"
+>>>>>>> dbb3a30f5ad9846c64f73c9f4dd36c9ffcdec6aa
 
 commerce:
   order-mode: FAKE
@@ -38,10 +57,6 @@ memory:
     max-context-turns: 50
 
 spring:
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
   datasource:
     url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser

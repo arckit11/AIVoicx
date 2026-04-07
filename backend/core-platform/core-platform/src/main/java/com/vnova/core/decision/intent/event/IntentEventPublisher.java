@@ -41,10 +41,15 @@ public class IntentEventPublisher {
         this(eventPublisher, meterRegistry, null);
     }
 
+<<<<<<< HEAD
+    @org.springframework.beans.factory.annotation.Autowired
+=======
+    @Autowired
+>>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
     public IntentEventPublisher(
             EventPublisher eventPublisher,
             MeterRegistry meterRegistry,
-            AuditEventService auditEventService) {
+            @org.springframework.lang.Nullable AuditEventService auditEventService) {
         this.eventPublisher = eventPublisher;
         this.meterRegistry = meterRegistry;
         this.auditEventService = auditEventService;

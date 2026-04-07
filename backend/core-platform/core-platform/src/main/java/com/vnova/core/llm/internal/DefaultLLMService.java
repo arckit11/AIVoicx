@@ -10,6 +10,7 @@ import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.vnova.contracts.llm.LLMAdapter;
 import com.vnova.contracts.llm.LLMException;
@@ -19,6 +20,8 @@ import com.vnova.contracts.llm.LLMService;
 import com.vnova.observability.logging.LogConstants;
 import com.vnova.ai.config.LlmProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.execution.service.ExecutionRecorder;
 
 /**
@@ -55,24 +58,31 @@ public class DefaultLLMService implements LLMService {
     private final LlmProperties llmProperties;
     private final ExecutionRecorder executionRecorder;
     private final ObjectMapper objectMapper;
+    private final SessionRepository sessionRepository;
 
+<<<<<<< HEAD
+    @Autowired
+=======
     public DefaultLLMService(LLMAdapter adapter) {
-        this(adapter, null, null, null);
+        this(adapter, null, null, null, null);
     }
 
     public DefaultLLMService(LLMAdapter adapter, LlmProperties llmProperties) {
-        this(adapter, llmProperties, null, null);
+        this(adapter, llmProperties, null, null, null);
     }
 
+>>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
     public DefaultLLMService(
             LLMAdapter adapter,
             LlmProperties llmProperties,
             ExecutionRecorder executionRecorder,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            SessionRepository sessionRepository) {
         this.adapter = Objects.requireNonNull(adapter, "LLMAdapter must not be null");
         this.llmProperties = llmProperties;
         this.executionRecorder = executionRecorder;
         this.objectMapper = objectMapper;
+        this.sessionRepository = sessionRepository;
     }
 
     // ── synchronous ─────────────────────────────────────────────
@@ -84,6 +94,8 @@ public class DefaultLLMService implements LLMService {
         setMdc(request);
 
         String providerName = adapter.getProvider().name();
+        String executionId = createExecutionId(request);
+        TraceRecordingState traceState = startExecutionTrace(executionId, request);
         int promptSize = request.getPrompt().length();
         Instant timestamp = Instant.now();
 
@@ -100,7 +112,8 @@ public class DefaultLLMService implements LLMService {
             standardize(response, providerName, latencyMs);
 
             // ── record execution step ────────────────────────────
-            recordLLMExecution(request, response, "SUCCESS", null);
+            recordLLMExecution(executionId, request, response, "SUCCESS", null);
+            completeExecutionTrace(traceState, executionId, "SUCCESS");
 
             MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
             log.info("[LLM] Call succeeded  | provider={} | latencyMs={} | promptSize={} | tokensUsed={}",
@@ -113,7 +126,8 @@ public class DefaultLLMService implements LLMService {
             MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
 
             // ── record execution step ────────────────────────────
-            recordLLMExecution(request, null, "FAILED", ex.getMessage());
+            recordLLMExecution(executionId, request, null, "FAILED", ex.getMessage());
+            completeExecutionTrace(traceState, executionId, "FAILED");
 
             log.warn("[LLM] Call failed     | provider={} | errorCode={} | latencyMs={} | message={}",
                     providerName, ex.getErrorCode(), latencyMs, ex.getMessage());
@@ -124,7 +138,8 @@ public class DefaultLLMService implements LLMService {
             MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
 
             // ── record execution step ────────────────────────────
-            recordLLMExecution(request, null, "FAILED", ex.getMessage());
+            recordLLMExecution(executionId, request, null, "FAILED", ex.getMessage());
+            completeExecutionTrace(traceState, executionId, "FAILED");
 
             log.error("[LLM] Unexpected error | provider={} | latencyMs={} | message={}",
                     providerName, latencyMs, ex.getMessage(), ex);
@@ -156,6 +171,8 @@ public class DefaultLLMService implements LLMService {
         setMdc(request);
 
         String providerName = adapter.getProvider().name();
+        String executionId = createExecutionId(request);
+        TraceRecordingState traceState = startExecutionTrace(executionId, request);
         int promptSize = request.getPrompt().length();
         Instant timestamp = Instant.now();
 
@@ -187,7 +204,13 @@ public class DefaultLLMService implements LLMService {
                                     : ex;
 
                             if (cause instanceof TimeoutException || cause.getCause() instanceof TimeoutException) {
-                                recordLLMExecution(request, null, "FAILED", "Timeout after 5 seconds");
+                                recordLLMExecution(
+                                        executionId,
+                                        request,
+                                        null,
+                                        "FAILED",
+                                        "Timeout after 5 seconds");
+                                completeExecutionTrace(traceState, executionId, "FAILED");
                                 log.error("[LLM] Async call timed out after 5 seconds | provider={}", providerName);
                                 throw new LLMException(
                                         LLMException.ErrorCode.LLM_TIMEOUT,
@@ -197,14 +220,16 @@ public class DefaultLLMService implements LLMService {
 
                             if (cause instanceof LLMException) {
                                 LLMException llmEx = (LLMException) cause;
-                                recordLLMExecution(request, null, "FAILED", llmEx.getMessage());
+                                recordLLMExecution(executionId, request, null, "FAILED", llmEx.getMessage());
+                                completeExecutionTrace(traceState, executionId, "FAILED");
                                 log.warn(
                                         "[LLM] Call failed     | provider={} | errorCode={} | latencyMs={} | message={}",
                                         providerName, llmEx.getErrorCode(), latencyMs, llmEx.getMessage());
                                 throw llmEx;
                             }
 
-                            recordLLMExecution(request, null, "FAILED", cause.getMessage());
+                            recordLLMExecution(executionId, request, null, "FAILED", cause.getMessage());
+                            completeExecutionTrace(traceState, executionId, "FAILED");
                             log.error("[LLM] Unexpected error | provider={} | latencyMs={} | message={}",
                                     providerName, latencyMs, cause.getMessage(), cause);
                             throw new LLMException(
@@ -217,7 +242,8 @@ public class DefaultLLMService implements LLMService {
                         standardize(response, providerName, latencyMs);
 
                         // ── record execution step ────────────────────────────
-                        recordLLMExecution(request, response, "SUCCESS", null);
+                        recordLLMExecution(executionId, request, response, "SUCCESS", null);
+                        completeExecutionTrace(traceState, executionId, "SUCCESS");
 
                         log.info("[LLM] Call succeeded  | provider={} | latencyMs={} | promptSize={} | tokensUsed={}",
                                 providerName, latencyMs, promptSize, formatTokens(response));
@@ -321,6 +347,7 @@ public class DefaultLLMService implements LLMService {
      * Records the LLM call as an execution step for replay and debugging.
      */
     private void recordLLMExecution(
+            String executionId,
             LLMRequest request,
             LLMResponse response,
             String status,
@@ -332,10 +359,6 @@ public class DefaultLLMService implements LLMService {
         }
 
         try {
-            String executionId = request.getSessionId() != null
-                    ? request.getSessionId() + "_" + System.currentTimeMillis()
-                    : "llm_" + System.currentTimeMillis();
-
             String inputPayload = objectMapper.writeValueAsString(request);
             String outputPayload = response != null ? objectMapper.writeValueAsString(response) : null;
 
@@ -352,6 +375,76 @@ public class DefaultLLMService implements LLMService {
 
         } catch (Exception e) {
             log.warn("Failed to record LLM execution step", e);
+        }
+    }
+
+    private String createExecutionId(LLMRequest request) {
+        String sessionId = request.getSessionId();
+        if (sessionId != null && !sessionId.isBlank()) {
+            return sessionId + "_" + System.currentTimeMillis();
+        }
+        return "llm_" + System.currentTimeMillis();
+    }
+
+    private TraceRecordingState startExecutionTrace(String executionId, LLMRequest request) {
+        if (executionRecorder == null || sessionRepository == null) {
+            return TraceRecordingState.disabled();
+        }
+
+        String sessionId = request.getSessionId();
+        if (sessionId == null || sessionId.isBlank()) {
+            return TraceRecordingState.disabled();
+        }
+
+        try {
+            SessionEntity session = sessionRepository.findById(java.util.UUID.fromString(sessionId)).block();
+            if (session == null || session.getTenantId() == null || session.getUserId() == null) {
+                return TraceRecordingState.disabled();
+            }
+
+            executionRecorder.startRecording(
+                    executionId,
+                    sessionId,
+                    session.getTenantId(),
+                    session.getUserId()).block();
+
+            return TraceRecordingState.started();
+        } catch (IllegalArgumentException e) {
+            log.debug("Skipping execution trace start because sessionId is not a UUID: {}", sessionId);
+            return TraceRecordingState.disabled();
+        } catch (Exception e) {
+            log.warn("Failed to start execution trace for executionId={}", executionId, e);
+            return TraceRecordingState.disabled();
+        }
+    }
+
+    private void completeExecutionTrace(TraceRecordingState traceState, String executionId, String status) {
+        if (!traceState.started || executionRecorder == null) {
+            return;
+        }
+
+        try {
+            int completedSteps = "SUCCESS".equals(status) ? 1 : 0;
+            int failedSteps = "FAILED".equals(status) ? 1 : 0;
+            executionRecorder.completeRecording(executionId, 1, completedSteps, failedSteps).block();
+        } catch (Exception e) {
+            log.warn("Failed to complete execution trace for executionId={}", executionId, e);
+        }
+    }
+
+    private static final class TraceRecordingState {
+        private final boolean started;
+
+        private TraceRecordingState(boolean started) {
+            this.started = started;
+        }
+
+        private static TraceRecordingState started() {
+            return new TraceRecordingState(true);
+        }
+
+        private static TraceRecordingState disabled() {
+            return new TraceRecordingState(false);
         }
     }
 }

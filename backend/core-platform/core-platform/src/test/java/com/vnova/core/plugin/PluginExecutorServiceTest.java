@@ -4,6 +4,8 @@ import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
 import com.vnova.contracts.plugin.PluginResponseStatus;
+import com.vnova.core.agent.AgentExecutionProperties;
+import com.vnova.core.agent.AgentExecutionRunner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -50,8 +52,12 @@ class PluginExecutorServiceTest {
         PluginResponseBuilder responseBuilder = new PluginResponseBuilder();
         validator = new PluginCommandValidator(responseBuilder);
         schemaValidator = new CommandSchemaValidator(new PluginCommandSchemaRegistry(), responseBuilder);
-        executorService = new PluginExecutorService(validator, schemaValidator, responseBuilder,
-                List.of(catalogHandler, throwingHandler));
+        executorService = new PluginExecutorService(
+                validator,
+                schemaValidator,
+                responseBuilder,
+                List.of(catalogHandler, throwingHandler),
+                runnerWithTimeout(10_000));
     }
 
     private PluginCommand commandWithPayload(PluginAction action, Map<String, Object> payload) {
@@ -137,6 +143,42 @@ class PluginExecutorServiceTest {
     }
 
     @Test
+    void longRunningHandler_shouldReturnAgentTimeout() {
+        PluginActionHandler slowHandler = new PluginActionHandler() {
+            @Override
+            public PluginAction supportedAction() {
+                return PluginAction.CATALOG_SEARCH;
+            }
+
+            @Override
+            public PluginResponse execute(PluginCommand command) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+                return new PluginResponseBuilder().buildSuccess(command, Map.of("stub", "too-late"));
+            }
+        };
+
+        PluginResponseBuilder responseBuilder = new PluginResponseBuilder();
+        executorService = new PluginExecutorService(
+                validator,
+                schemaValidator,
+                responseBuilder,
+                List.of(slowHandler, throwingHandler),
+                runnerWithTimeout(25));
+
+        PluginResponse response = executorService.execute(
+                commandWithPayload(PluginAction.CATALOG_SEARCH, Map.of("query", "test")));
+
+        assertEquals(PluginResponseStatus.FAILURE, response.status());
+        assertEquals("AGENT_TIMEOUT", response.errorCode());
+        assertTrue(response.errorMessage().contains("timed out after 25 ms"));
+        assertEquals("corr-100", response.correlationId());
+    }
+
+    @Test
     void correlationIdAlwaysPropagated() {
         // success case
         PluginResponse success = executorService.execute(
@@ -153,5 +195,11 @@ class PluginExecutorServiceTest {
         PluginCommand schemaBad = commandWithPayload(PluginAction.ORDER_STATUS, Map.of());
         PluginResponse schemaFailure = executorService.execute(schemaBad);
         assertEquals("corr-100", schemaFailure.correlationId());
+    }
+
+    private AgentExecutionRunner runnerWithTimeout(long timeoutMs) {
+        AgentExecutionProperties properties = new AgentExecutionProperties();
+        properties.setExecutionTimeoutMs(timeoutMs);
+        return new AgentExecutionRunner(properties);
     }
 }

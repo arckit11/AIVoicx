@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://103.86.177.181:5435/voixdb
+    username: voixuser
+    password: voixpass123
+    hikari:
+      maximum-pool-size: 2
+  r2dbc:
+    url: r2dbc:postgresql://103.86.177.181:5435/voixdb
+    username: voixuser
+    password: voixpass123
+    pool:
+      enabled: true
+      initial-size: 1
+      max-size: 2
+  flyway:
+    enabled: true
+    locations: classpath:db/core-platform-migration
+    baseline-on-migrate: true
+    out-of-order: true
+
+vnova:
+  security:
+    jwt-secret: "dev-secret-key-12345678901234567890"
+  llm:
+    api-key: "test-api-key"
+    model: "gemini-1.5-flash"
+    max-tokens: 256
+    temperature: 0.0
+    deterministic: true
+    request-timeout-ms: 30000
+    gemini:
+      api-key: "test-gemini-api-key"
+  memory:
+    fail-on-startup: false
+
+data:
+  protection:
+    encryption-key: "TXlFc1NlY3JldEtleUZvcjMyQnl0ZXNFbmNyeXB0czI="
