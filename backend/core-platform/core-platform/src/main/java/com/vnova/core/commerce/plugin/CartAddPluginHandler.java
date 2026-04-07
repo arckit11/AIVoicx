@@ -23,6 +23,7 @@ import java.util.Map;
  * <p>Simulates adding a product to the cart.
  * Returns a deterministic confirmation based on the payload fields.</p>
  */
+@Component
 public class CartAddPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

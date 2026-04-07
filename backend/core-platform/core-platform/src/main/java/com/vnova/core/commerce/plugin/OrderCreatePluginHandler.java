@@ -31,6 +31,7 @@ import java.util.UUID;
  * <p>This is a fake/simulated implementation suitable for development and testing.
  * In production, this would persist the order and integrate with fulfilment systems.</p>
  */
+@Component
 public class OrderCreatePluginHandler implements PluginActionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreatePluginHandler.class);

@@ -24,6 +24,7 @@ import java.util.Map;
  * <p>Deterministically returns a simulated product catalog
  * based on the {@code query} field in the payload.</p>
  */
+@Component
 public class CatalogSearchPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

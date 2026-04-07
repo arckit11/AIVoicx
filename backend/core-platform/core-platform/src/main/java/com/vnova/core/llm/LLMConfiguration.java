@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.contracts.llm.LLMAdapter;
 import com.vnova.contracts.llm.LLMService;
 import com.vnova.core.execution.service.ExecutionRecorder;
+import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.llm.internal.DefaultLLMService;
 import com.vnova.core.llm.internal.LLMAdapterFactory;
 import com.vnova.ai.config.LlmProperties;
@@ -84,6 +85,7 @@ public class LLMConfiguration {
             @org.springframework.beans.factory.annotation.Value("${vnova.llm.provider:GEMINI}") String activeProviderName,
             LlmProperties llmProperties,
             @org.springframework.beans.factory.annotation.Autowired(required = false) ExecutionRecorder executionRecorder,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) SessionRepository sessionRepository,
             ObjectMapper objectMapper) {
 
         var provider = com.vnova.contracts.llm.LLMProvider.fromString(activeProviderName);
@@ -93,6 +95,6 @@ public class LLMConfiguration {
                 provider, adapter.getClass().getSimpleName(), llmProperties.getDeterministic(),
                 executionRecorder != null ? "enabled" : "disabled");
 
-        return new DefaultLLMService(adapter, llmProperties, executionRecorder, objectMapper);
+        return new DefaultLLMService(adapter, llmProperties, executionRecorder, objectMapper, sessionRepository);
     }
 }

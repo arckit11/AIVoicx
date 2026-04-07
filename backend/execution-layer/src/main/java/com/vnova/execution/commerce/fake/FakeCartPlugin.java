@@ -1,7 +1,9 @@
 package com.vnova.execution.commerce.fake;
 
-import java.math.BigDecimal;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -37,6 +39,19 @@ public class FakeCartPlugin implements CartPlugin {
     public FakeCartPlugin(ProductExecutionGateway productGateway) {
         this.productGateway = productGateway;
         this.sessionCarts = new ConcurrentHashMap<>();
+    }
+
+    @Override
+    public Cart createCart(String customerId) {
+        String cartId = java.util.UUID.randomUUID().toString();
+        Cart cart = new Cart(cartId, customerId, "session-" + customerId);
+        sessionCarts.put(cartId, cart);
+        return cart;
+    }
+
+    @Override
+    public Cart getCart(String cartId) {
+        return sessionCarts.getOrDefault(cartId, null);
     }
 
     @Override
@@ -127,16 +142,16 @@ public class FakeCartPlugin implements CartPlugin {
 
     @Override
     public CartResponse viewCart(String sessionId) {
-        if (sessionId == null || sessionId.isEmpty()) {
-            sessionId = "default-session";
-        }
+        String resolvedSessionId = (sessionId == null || sessionId.isEmpty())
+                ? "default-session"
+                : sessionId;
 
         // Get or create empty cart
-        Cart cart = sessionCarts.computeIfAbsent(sessionId, key -> new Cart(sessionId));
+        Cart cart = sessionCarts.computeIfAbsent(resolvedSessionId, Cart::new);
         
         // Build response
         CartResponse response = new CartResponse();
-        response.setSessionId(sessionId);
+        response.setSessionId(resolvedSessionId);
         response.setTotalItems(cart.getItemCount());
         response.setItems(mapCartToResponse(cart));
         response.setMessage(cart.getItemCount() == 0 

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
@@ -29,6 +30,15 @@ public class ExecutionRecorder {
     private final ExecutionStepLogger stepLogger;
     private final AuditEventService auditEventService;
 
+<<<<<<< HEAD
+=======
+    public ExecutionRecorder(
+            ExecutionTraceRepository traceRepository,
+            ExecutionStepLogger stepLogger) {
+        this(traceRepository, stepLogger, null);
+    }
+
+>>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
     @Autowired
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,

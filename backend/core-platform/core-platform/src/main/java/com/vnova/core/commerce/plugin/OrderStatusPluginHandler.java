@@ -30,6 +30,7 @@ import java.util.stream.Collectors;
  * <p>Delegates to the {@link OrderPluginManager} interface (not fake implementation).
  * Plugin routing is managed by configuration.</p>
  */
+@Component
 public class OrderStatusPluginHandler implements PluginActionHandler {
 
     private final OrderPluginManager orderPluginManager;
@@ -55,7 +56,11 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("order_id", statusResponse.getOrderId());
+<<<<<<< HEAD
         result.put("current_status", statusResponse.getStatus());
+=======
+        result.put("current_status", statusResponse.getStatus());
+>>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
         result.put("created_at", statusResponse.getCreatedAt() != null ? statusResponse.getCreatedAt().toString() : null);
         result.put("last_updated", statusResponse.getLastUpdated() != null ? statusResponse.getLastUpdated().toString() : null);
 
