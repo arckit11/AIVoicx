@@ -5,6 +5,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import com.vnova.execution.action.ActionExecutionRequest;
+import com.vnova.execution.action.ActionType;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -16,15 +17,50 @@ import lombok.extern.slf4j.Slf4j;
  * - Adds item to cart in session
  * - Returns updated cart state
  * 
+ * ISOLATION CHECKLIST:
+ * ✅ Single Responsibility: Handles ONLY ADD_TO_CART action
+ * ✅ No Cross-Handler Calls: Does NOT call other handlers
+ * ✅ No Shared State: Does NOT use static/global variables
+ * ✅ Constructor Injection: All dependencies via constructor only
+ * ✅ Stateless Instance: No request-specific data in fields
+ * ✅ Independent: Can be unit tested without Spring context
+ * ✅ Isolated Logging: Logs its own execution with handler name
+ * 
+ * DEPENDENCIES:
+ * - Currently: None (stateless stub)
+ * - Future: CartService (to manage actual cart state)
+ * 
+ * DESIGN:
+ * - @Service: Spring component for dependency injection
+ * - @Slf4j: Lombok logging (one logger per handler)
+ * - implements ActionHandler: Part of plugin architecture
+ * 
+ * FUTURE INTEGRATION:
+ * When adding CartService dependency:
+ * 
+ * private final CartService cartService;
+ * 
+ * public AddToCartHandler(CartService cartService) {
+ *     this.cartService = cartService;
+ * }
+ * 
+ * Then in handle(): cartService.addItem(productId, quantity, sessionId)
+ * 
  * STUB IMPLEMENTATION:
  * - Currently returns dummy response
  * - TODO: Integrate with CartService
  * 
- * @see ActionHandler
+ * @see ActionHandler Handler contract and isolation requirements
+ * @see com.vnova.execution.action.ActionType ADD_TO_CART action type
  */
 @Slf4j
 @Service
 public class AddToCartHandler implements ActionHandler {
+
+    @Override
+    public ActionType getSupportedAction() {
+        return ActionType.ADD_TO_CART;
+    }
 
     @Override
     public Object handle(ActionExecutionRequest request) throws Exception {
