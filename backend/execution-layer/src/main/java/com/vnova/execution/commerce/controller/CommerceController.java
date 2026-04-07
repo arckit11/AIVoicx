@@ -1,17 +1,34 @@
 package com.vnova.execution.commerce.controller;
 
-import com.vnova.execution.commerce.model.*;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.vnova.execution.action.ActionDispatcher;
+import com.vnova.execution.action.ActionExecutionRequest;
+import com.vnova.execution.action.ActionExecutionResponse;
+import com.vnova.execution.action.ActionRequestValidator;
+import com.vnova.execution.commerce.model.Cart;
+import com.vnova.execution.commerce.model.OrderCreateRequest;
+import com.vnova.execution.commerce.model.OrderCreateResponse;
+import com.vnova.execution.commerce.model.OrderStatusRequest;
+import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.vnova.execution.commerce.plugin.CartPlugin;
 import com.vnova.execution.commerce.plugin.CartPluginManager;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * CommerceController - Independent REST API for commerce operations (orders and carts).
@@ -41,11 +58,70 @@ public class CommerceController {
 
     private final OrderPluginManager orderPluginManager;
     private final CartPluginManager cartPluginManager;
+    private final ActionDispatcher actionDispatcher;
 
     @Autowired
-    public CommerceController(OrderPluginManager orderPluginManager, CartPluginManager cartPluginManager) {
+    public CommerceController(OrderPluginManager orderPluginManager, CartPluginManager cartPluginManager, ActionDispatcher actionDispatcher) {
         this.orderPluginManager = orderPluginManager;
         this.cartPluginManager = cartPluginManager;
+        this.actionDispatcher = actionDispatcher;
+    }
+
+    /**
+     * Execute an action from the Core Platform.
+     * 
+     * Receives an ActionExecutionRequest, validates it, and dispatches to the appropriate handler.
+     * 
+     * VALIDATION LAYERS:
+     * 1. Jackson deserialization - Converts JSON, validates @NotNull annotations
+     * 2. ActionTypeDeserializer - Converts action string to enum, fails if invalid
+     * 3. ActionRequestValidator - Validates action-payload contract
+     * 
+     * CONTRACT:
+     * - Input: Valid ActionExecutionRequest with valid ActionType
+     * - Output: ActionExecutionResponse with success status and message
+     * - On error: Returns 400 Bad Request with error message
+     * 
+     * Supported actions:
+     * - SEARCH_PRODUCTS: Search product catalog
+     * - ADD_TO_CART: Add item to shopping cart
+     * - REMOVE_FROM_CART: Remove item from shopping cart
+     * - CHECKOUT: Begin/complete checkout process
+     * 
+     * @param request The action execution request
+     * @return Response with action result
+     */
+    @PostMapping("/execute-action")
+    public ResponseEntity<Map<String, Object>> executeAction(@Valid @RequestBody ActionExecutionRequest request) {
+        log.info("Executing action: {} with session: {}", request.getAction(), request.getSessionId());
+        
+        try {
+            // Validate the entire request (action-payload contract)
+            ActionRequestValidator.validate(request);
+            
+            // Dispatch the action
+            ActionExecutionResponse response = actionDispatcher.dispatch(request);
+            
+            // Return success response
+            return ResponseEntity.ok(Map.of(
+                "success", response.isSuccess(),
+                "action", request.getAction().name(),
+                "message", response.getMessage(),
+                "data", response.getData() != null ? response.getData() : Map.of()
+            ));
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid action request: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "success", false,
+                "error", e.getMessage()
+            ));
+        } catch (Exception e) {
+            log.error("Error executing action: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                "success", false,
+                "error", "Failed to execute action: " + e.getMessage()
+            ));
+        }
     }
 
     /**
