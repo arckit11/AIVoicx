@@ -42,6 +42,11 @@ public class ShopifyProductCatalogPlugin implements ProductCatalogPlugin {
     }
     
     @Override
+    public List<Product> getProductsByCategoryMulti(String category) {
+        return Collections.emptyList();
+    }
+    
+    @Override
     public List<Product> searchProducts(String query) {
         return Collections.emptyList();
     }

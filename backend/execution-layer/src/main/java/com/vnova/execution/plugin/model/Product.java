@@ -1,12 +1,17 @@
 package com.vnova.execution.plugin.model;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Product model representing an item in the product catalog.
  * Supports multiple categories and deterministic stock tracking.
+ * 
+ * ✓ CATEGORY HANDLING: Both category (primary) and categories (multi) supported
+ * ✓ STOCK STATE: Automatically calculated from quantity via determineStockState()
+ * ✓ DETERMINISM: All stock state calculations are deterministic
  */
 public class Product {
     private String id;
@@ -26,6 +31,7 @@ public class Product {
         this.id = id;
         this.name = name;
         this.category = category;
+        this.categories = new ArrayList<>();  // Initialize empty list for consistency
         this.price = price;
         this.description = description;
         this.imageUrl = "";
@@ -39,7 +45,7 @@ public class Product {
         this.id = id;
         this.name = name;
         this.category = category;
-        this.categories = categories;
+        this.categories = categories != null ? categories : new ArrayList<>();  // Defensive: ensure non-null
         this.price = price;
         this.description = description;
         this.imageUrl = "";
@@ -57,10 +63,10 @@ public class Product {
         this.id = id;
         this.name = name;
         this.category = category;
-        this.categories = categories;
+        this.categories = categories != null ? categories : new ArrayList<>();  // Defensive: ensure non-null
         this.price = price;
         this.description = description;
-        this.imageUrl = imageUrl;
+        this.imageUrl = imageUrl != null ? imageUrl : "";
         this.currency = currency != null ? currency : "INR";
         this.stockQuantity = stockQuantity;
         this.stockState = determineStockState(stockQuantity);

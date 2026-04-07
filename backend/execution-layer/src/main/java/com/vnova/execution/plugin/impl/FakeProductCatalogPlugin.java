@@ -52,11 +52,12 @@ public class FakeProductCatalogPlugin implements ProductCatalogPlugin {
     public List<Product> getProductsByCategory(String category) {
         return repository.findByCategory(category);
     }
-    
+
     /**
      * ✓ DETERMINISM: Multi-category filtering produces consistent results
      * Filters by any matching category in product.categories list
      */
+    @Override
     public List<Product> getProductsByCategoryMulti(String category) {
         return repository.findByCategoryMulti(category);
     }

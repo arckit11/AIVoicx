@@ -1,10 +1,10 @@
 package com.vnova.execution.commerce.model;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import java.time.Instant;
 import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Response containing order status and timeline.
@@ -81,6 +81,10 @@ public class OrderStatusResponse {
 
     public void setLastUpdated(Instant lastUpdated) {
         this.lastUpdated = lastUpdated;
+    }
+
+    public Instant getTimestamp() {
+        return createdAt;
     }
 
     public List<StatusEvent> getTimeline() {
