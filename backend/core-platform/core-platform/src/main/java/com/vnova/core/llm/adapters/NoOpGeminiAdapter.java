@@ -3,6 +3,7 @@ package com.vnova.core.llm.adapters;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.vnova.contracts.llm.LLMAdapter;
@@ -15,6 +16,7 @@ import com.vnova.contracts.llm.LLMResponse;
  * provider integration.
  */
 @Component
+@ConditionalOnProperty(prefix = "vnova.llm.gemini", name = "stub-enabled", havingValue = "true")
 public class NoOpGeminiAdapter implements LLMAdapter {
 
     @Override

@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
@@ -34,6 +35,7 @@ public class ExecutionRecorder {
         this(traceRepository, stepLogger, null);
     }
 
+    @Autowired
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,
             ExecutionStepLogger stepLogger,

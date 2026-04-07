@@ -127,16 +127,16 @@ public class FakeCartPlugin implements CartPlugin {
 
     @Override
     public CartResponse viewCart(String sessionId) {
-        if (sessionId == null || sessionId.isEmpty()) {
-            sessionId = "default-session";
-        }
+        String resolvedSessionId = (sessionId == null || sessionId.isEmpty())
+                ? "default-session"
+                : sessionId;
 
         // Get or create empty cart
-        Cart cart = sessionCarts.computeIfAbsent(sessionId, key -> new Cart(sessionId));
+        Cart cart = sessionCarts.computeIfAbsent(resolvedSessionId, Cart::new);
         
         // Build response
         CartResponse response = new CartResponse();
-        response.setSessionId(sessionId);
+        response.setSessionId(resolvedSessionId);
         response.setTotalItems(cart.getItemCount());
         response.setItems(mapCartToResponse(cart));
         response.setMessage(cart.getItemCount() == 0 

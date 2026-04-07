@@ -1,4 +1,5 @@
 target/
+.mvn-repo/
 !.mvn/wrapper/maven-wrapper.jar
 log/
 logs/

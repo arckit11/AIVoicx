@@ -73,6 +73,35 @@ class AuditEventServiceTest {
     }
 
     @Test
+    void recordDecisionEventUsesProvidedAgentIdWhenAvailable() {
+        AuditEventRepository repository = mock(AuditEventRepository.class);
+        SensitivePayloadRedactor redactor = new SensitivePayloadRedactor();
+        AuditEventService service = new AuditEventService(repository, redactor);
+        ArgumentCaptor<AuditEvent> eventCaptor = ArgumentCaptor.forClass(AuditEvent.class);
+
+        when(repository.save(eventCaptor.capture())).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+
+        service.recordDecisionEvent(
+                "exec-11",
+                "tenant-11",
+                "session-11",
+                "decision-agent-11",
+                "FALLBACK_TRIGGERED",
+                "RECORDED",
+                "input",
+                "output",
+                "metadata");
+
+        AuditEvent saved = eventCaptor.getValue();
+        assertEquals("exec-11", saved.getExecutionId());
+        assertEquals("session-11", saved.getSessionId());
+        assertEquals("tenant-11", saved.getTenantId());
+        assertEquals("decision-agent-11", saved.getAgentId());
+        assertEquals("DECISION", saved.getEventCategory());
+        assertEquals("FALLBACK_TRIGGERED", saved.getEventType());
+    }
+
+    @Test
     void recordActionEventFallsBackToPlatformAgentIdWhenMissing() {
         AuditEventRepository repository = mock(AuditEventRepository.class);
         SensitivePayloadRedactor redactor = new SensitivePayloadRedactor();

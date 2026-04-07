@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,6 +46,9 @@ class ExecutionRecordingReplayIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private DatabaseClient databaseClient;
+
     private UUID tenantId;
     private UUID userId;
     private String sessionId;
@@ -56,6 +60,34 @@ class ExecutionRecordingReplayIntegrationTest {
         userId = UUID.randomUUID();
         sessionId = "session_" + System.currentTimeMillis();
         executionId = "exec_" + System.currentTimeMillis();
+
+        String slug = "tenant-" + tenantId;
+        String externalId = "user-" + userId;
+
+        databaseClient.sql("""
+                INSERT INTO tenants (id, name, slug, plan, active)
+                VALUES (:id, :name, :slug, 'test', TRUE)
+                ON CONFLICT (id) DO NOTHING
+                """)
+                .bind("id", tenantId)
+                .bind("name", "Integration Test Tenant")
+                .bind("slug", slug)
+                .fetch()
+                .rowsUpdated()
+                .block();
+
+        databaseClient.sql("""
+                INSERT INTO users (id, tenant_id, external_id, display_name)
+                VALUES (:id, :tenantId, :externalId, :displayName)
+                ON CONFLICT (tenant_id, external_id) DO NOTHING
+                """)
+                .bind("id", userId)
+                .bind("tenantId", tenantId)
+                .bind("externalId", externalId)
+                .bind("displayName", "Integration Test User")
+                .fetch()
+                .rowsUpdated()
+                .block();
     }
 
     @Test

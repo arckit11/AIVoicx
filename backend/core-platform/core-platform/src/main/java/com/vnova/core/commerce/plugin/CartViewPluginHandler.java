@@ -24,6 +24,7 @@ import java.util.Map;
  * <p>Returns a deterministic fake cart based on the {@code session_id}
  * field in the payload.</p>
  */
+@Component
 public class CartViewPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

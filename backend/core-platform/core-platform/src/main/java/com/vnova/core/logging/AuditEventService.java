@@ -36,11 +36,33 @@ public class AuditEventService {
             String inputPayload,
             String outputPayload,
             String metadata) {
-        recordEventReactive(
+        recordDecisionEvent(
                 null,
+                tenantId,
+                sessionId,
+                null,
+                eventType,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata);
+    }
+
+    public void recordDecisionEvent(
+            String executionId,
+            String tenantId,
+            String sessionId,
+            String agentId,
+            String eventType,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        recordEventReactive(
+                executionId,
                 sessionId,
                 tenantId,
-                DECISION_AGENT_ID,
+                normalizeAgentId(agentId, DECISION_AGENT_ID),
                 DECISION_CATEGORY,
                 eventType,
                 eventType,

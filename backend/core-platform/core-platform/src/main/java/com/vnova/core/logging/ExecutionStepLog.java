@@ -4,15 +4,20 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 @Table("execution_step_logs")
-public class ExecutionStepLog {
+public class ExecutionStepLog implements Persistable<String> {
 
     @Id
     @Column("id")
     private String id;
+
+    @Transient
+    private boolean newEntity;
 
     @Column("execution_id")
     private String executionId;
@@ -45,6 +50,7 @@ public class ExecutionStepLog {
     private String agentId;
 
     public ExecutionStepLog() {
+        this.newEntity = false;
     }
 
     public ExecutionStepLog(
@@ -68,10 +74,17 @@ public class ExecutionStepLog {
         this.inputPayload = inputPayload;
         this.outputPayload = outputPayload;
         this.errorMessage = errorMessage;
+        this.newEntity = true;
     }
 
+    @Override
     public String getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity;
     }
 
     public String getExecutionId() {
@@ -156,5 +169,9 @@ public class ExecutionStepLog {
 
     public void setAgentId(String agentId) {
         this.agentId = agentId;
+    }
+
+    public void markPersisted() {
+        this.newEntity = false;
     }
 }
