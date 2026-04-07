@@ -97,6 +97,34 @@ public class DefaultMemoryService implements MemoryService {
                 .then();
     }
 
+    @Override
+    public Mono<Void> appendTurn(String sessionId, com.vnova.core.memory.dto.AppendTurnRequest request) {
+        UUID sessionUuid = parseSessionId(sessionId);
+
+        return sessionRepository.findById(sessionUuid)
+                .switchIfEmpty(Mono.error(new SessionExpiredException(sessionId)))
+                .flatMap(session -> {
+                    if (session.getTenantId() == null) {
+                        return Mono.error(new IllegalStateException("Session is missing tenantId: " + sessionId));
+                    }
+                    return validateTenantAccessIfPresent(sessionId, session)
+                            .then(Mono.fromCallable(() -> {
+                                com.vnova.core.memory.entity.ConversationTurnEntity turn = new com.vnova.core.memory.entity.ConversationTurnEntity();
+                                turn.setId(UUID.randomUUID());
+                                turn.setTenantId(session.getTenantId());
+                                turn.setSessionId(sessionUuid);
+                                turn.setRole(request.role());
+                                turn.setTurnType(request.turnType());
+                                turn.setContent(request.content());
+                                turn.setMetadata(request.metadata());
+                                turn.setCreatedAt(Instant.now(clock));
+                                return turn;
+                            }))
+                            .flatMap(conversationRepository::save);
+                })
+                .then();
+    }
+
     private Mono<Void> validateTenantAccessIfPresent(String sessionId, SessionEntity session) {
         if (session == null || session.getTenantId() == null) {
             return Mono.empty();

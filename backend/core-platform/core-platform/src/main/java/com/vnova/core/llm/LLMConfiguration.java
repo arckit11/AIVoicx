@@ -43,6 +43,7 @@ import com.vnova.ai.config.LlmProperties;
  * @see LLMAdapter
  */
 @Configuration
+@EnableConfigurationProperties(LlmProperties.class)
 public class LLMConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(LLMConfiguration.class);

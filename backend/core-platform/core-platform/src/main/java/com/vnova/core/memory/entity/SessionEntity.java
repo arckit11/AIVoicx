@@ -19,8 +19,13 @@ public class SessionEntity {
 
     @Column("tenant_id")
     private UUID tenantId;
+    @Column("user_id")
     private UUID userId;
+
+    @Column("started_at")
     private Instant startedAt;
+
+    @Column("last_active_at")
     private Instant lastActiveAt;
 
     @Column("ended_at")

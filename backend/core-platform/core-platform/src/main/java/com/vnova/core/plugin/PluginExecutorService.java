@@ -2,6 +2,7 @@ package com.vnova.core.plugin;
 
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
+import com.vnova.execution.plugin.PluginResponseBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;

@@ -2,6 +2,7 @@ package com.vnova.core.execution.service;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,12 +29,7 @@ public class ExecutionRecorder {
     private final ExecutionStepLogger stepLogger;
     private final AuditEventService auditEventService;
 
-    public ExecutionRecorder(
-            ExecutionTraceRepository traceRepository,
-            ExecutionStepLogger stepLogger) {
-        this(traceRepository, stepLogger, null);
-    }
-
+    @Autowired
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,
             ExecutionStepLogger stepLogger,
