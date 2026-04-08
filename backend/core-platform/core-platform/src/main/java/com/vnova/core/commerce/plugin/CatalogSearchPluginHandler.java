@@ -1,10 +1,11 @@
 package com.vnova.core.commerce.plugin;
 
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
 import com.vnova.execution.plugin.PluginResponseBuilder;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,11 @@ import java.util.Map;
  */
 @Component
 @AgentIdentifier("commerce.catalog-search-plugin")
+@AgentMetadata(
+        name = "Catalog Search Plugin Agent",
+        description = "Searches the product catalog and returns structured product matches for a shopper query.",
+        goal = "Help shoppers discover relevant products from the catalog."
+)
 public class CatalogSearchPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

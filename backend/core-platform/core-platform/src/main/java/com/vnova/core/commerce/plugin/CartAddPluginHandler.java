@@ -1,10 +1,11 @@
 package com.vnova.core.commerce.plugin;
 
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
 import com.vnova.execution.plugin.PluginResponseBuilder;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +27,11 @@ import java.util.Map;
  */
 @Component
 @AgentIdentifier("commerce.cart-add-plugin")
+@AgentMetadata(
+        name = "Cart Add Plugin Agent",
+        description = "Processes cart add plugin commands and returns a structured cart item confirmation.",
+        goal = "Add a requested item to the shopper's cart representation."
+)
 public class CartAddPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

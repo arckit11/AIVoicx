@@ -1,10 +1,11 @@
 package com.vnova.core.commerce.plugin;
 
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
 import com.vnova.execution.plugin.PluginResponseBuilder;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +30,11 @@ import java.util.UUID;
  */
 @Component
 @AgentIdentifier("commerce.initiate-checkout-plugin")
+@AgentMetadata(
+        name = "Checkout Initiation Plugin Agent",
+        description = "Creates a checkout session and returns the secure handoff details needed to complete payment.",
+        goal = "Move an in-progress cart into a payable checkout flow."
+)
 public class InitiateCheckoutPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

@@ -21,6 +21,19 @@ class AgentRegistryTest {
         assertTrue(registry.isRegistered("test.first-agent"));
         assertTrue(registry.isRegistered("test.second-agent"));
         assertEquals(Set.of("test.first-agent", "test.second-agent"), registry.getRegisteredAgentIds());
+        assertEquals(
+                List.of(
+                        new AgentDescriptor(
+                                "test.first-agent",
+                                "First Test Agent",
+                                "Handles the first test workflow.",
+                                "Prove registry metadata is centrally available."),
+                        new AgentDescriptor(
+                                "test.second-agent",
+                                "Second Test Agent",
+                                "Handles the second test workflow.",
+                                "Prove the registry preserves multiple agent descriptors.")),
+                registry.getRegisteredAgents());
     }
 
     @Test
@@ -33,7 +46,21 @@ class AgentRegistryTest {
         assertTrue(error.getMessage().contains("test.duplicate-agent"));
     }
 
+    @Test
+    void rejectsAgentsMissingMetadata() {
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> new AgentRegistry(List.of(new MissingMetadataAgent())));
+
+        assertTrue(error.getMessage().contains("missing required @AgentMetadata"));
+    }
+
     @AgentIdentifier("test.first-agent")
+    @AgentMetadata(
+            name = "First Test Agent",
+            description = "Handles the first test workflow.",
+            goal = "Prove registry metadata is centrally available."
+    )
     private static final class FirstTestAgent implements PlatformAgent<String, String> {
 
         @Override
@@ -48,6 +75,11 @@ class AgentRegistryTest {
     }
 
     @AgentIdentifier("test.second-agent")
+    @AgentMetadata(
+            name = "Second Test Agent",
+            description = "Handles the second test workflow.",
+            goal = "Prove the registry preserves multiple agent descriptors."
+    )
     private static final class SecondTestAgent implements PlatformAgent<String, String> {
 
         @Override
@@ -62,6 +94,11 @@ class AgentRegistryTest {
     }
 
     @AgentIdentifier("test.duplicate-agent")
+    @AgentMetadata(
+            name = "Duplicate Agent One",
+            description = "First duplicate test agent.",
+            goal = "Trigger duplicate registration validation."
+    )
     private static final class DuplicateAgentOne implements PlatformAgent<String, String> {
 
         @Override
@@ -76,7 +113,26 @@ class AgentRegistryTest {
     }
 
     @AgentIdentifier("test.duplicate-agent")
+    @AgentMetadata(
+            name = "Duplicate Agent Two",
+            description = "Second duplicate test agent.",
+            goal = "Trigger duplicate registration validation."
+    )
     private static final class DuplicateAgentTwo implements PlatformAgent<String, String> {
+
+        @Override
+        public boolean supports(String command) {
+            return true;
+        }
+
+        @Override
+        public String execute(String command) {
+            return command;
+        }
+    }
+
+    @AgentIdentifier("test.missing-metadata")
+    private static final class MissingMetadataAgent implements PlatformAgent<String, String> {
 
         @Override
         public boolean supports(String command) {

@@ -80,7 +80,8 @@ public class AgentExecutionService {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Execution not found")))
                 .flatMap(trace -> ReactiveTenantContext.getTenantId()
                         .flatMap(tenantId -> {
-                            if (!tenantId.equals(trace.getTenantId())) {
+                            UUID authenticatedTenantId = UUID.fromString(tenantId);
+                            if (!authenticatedTenantId.equals(trace.getTenantId())) {
                                 return Mono.error(new IllegalArgumentException("Execution not found"));
                             }
                             return Mono.just(trace);

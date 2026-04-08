@@ -16,6 +16,13 @@ public interface PlatformAgent<C, R> {
     }
 
     /**
+     * Discoverable metadata for platform-level agent catalogs.
+     */
+    default AgentDescriptor descriptor() {
+        return AgentMetadataResolver.resolve(this);
+    }
+
+    /**
      * Whether the agent can handle the supplied request.
      */
     boolean supports(C command);

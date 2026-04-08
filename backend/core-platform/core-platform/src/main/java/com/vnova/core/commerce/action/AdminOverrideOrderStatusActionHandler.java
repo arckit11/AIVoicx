@@ -1,6 +1,7 @@
 package com.vnova.core.commerce.action;
 
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
 import com.vnova.core.commerce.model.OrderStatus;
 import com.vnova.core.commerce.model.OverrideResponseModel;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
@@ -20,6 +21,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @AgentIdentifier("commerce.admin-override-order-status-action")
+@AgentMetadata(
+        name = "Admin Order Override Action Agent",
+        description = "Allows privileged workflows to override an order's status through the configured order plugin.",
+        goal = "Apply an administrative order status override when support or testing requires it."
+)
 public class AdminOverrideOrderStatusActionHandler implements ActionHandler {
 
     private final OrderPluginManager orderPluginManager;

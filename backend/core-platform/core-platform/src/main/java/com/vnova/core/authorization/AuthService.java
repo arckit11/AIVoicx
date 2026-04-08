@@ -5,6 +5,7 @@ import com.vnova.core.authorization.entity.UserCredentialEntity;
 import com.vnova.core.authorization.repository.UserCredentialRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
@@ -28,13 +29,16 @@ public class AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UserCredentialRepository userCredentialRepository;
+    private final R2dbcEntityTemplate r2dbcEntityTemplate;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtility jwtUtility;
 
     public AuthService(UserCredentialRepository userCredentialRepository,
+                       R2dbcEntityTemplate r2dbcEntityTemplate,
                        PasswordEncoder passwordEncoder,
                        JwtUtility jwtUtility) {
         this.userCredentialRepository = userCredentialRepository;
+        this.r2dbcEntityTemplate = r2dbcEntityTemplate;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtility = jwtUtility;
     }
@@ -91,7 +95,8 @@ public class AuthService {
         entity.setCreatedAt(Instant.now());
         entity.setUpdatedAt(Instant.now());
 
-        return userCredentialRepository.save(entity)
+        return r2dbcEntityTemplate.insert(UserCredentialEntity.class)
+                .using(entity)
                 .map(savedUser -> {
                     String token = jwtUtility.generateToken(
                             savedUser.getId().toString(),

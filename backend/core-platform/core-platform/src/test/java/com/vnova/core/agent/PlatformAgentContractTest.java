@@ -21,6 +21,11 @@ import com.vnova.core.plugin.PluginActionHandler;
 class PlatformAgentContractTest {
 
     @AgentIdentifier("test.action-handler")
+    @AgentMetadata(
+            name = "Annotated Action Handler",
+            description = "Supports a single action handler contract for testing.",
+            goal = "Verify action handlers expose the shared platform agent contract."
+    )
     private static final class AnnotatedActionHandler implements ActionHandler {
         @Override
         public boolean supports(ActionType actionType) {
@@ -34,6 +39,11 @@ class PlatformAgentContractTest {
     }
 
     @AgentIdentifier("test.plugin-handler")
+    @AgentMetadata(
+            name = "Annotated Plugin Handler",
+            description = "Supports a single plugin handler contract for testing.",
+            goal = "Verify plugin handlers expose the shared platform agent contract."
+    )
     private static final class AnnotatedPluginHandler implements PluginActionHandler {
         @Override
         public PluginAction supportedAction() {
@@ -61,6 +71,7 @@ class PlatformAgentContractTest {
         assertNotNull(handler.agentId());
         assertFalse(handler.agentId().isBlank());
         assertEquals("test.action-handler", handler.agentId());
+        assertEquals("Annotated Action Handler", handler.descriptor().name());
         assertTrue(handler.supports(supportedRequest));
         assertFalse(handler.supports(unsupportedRequest));
         assertEquals(ActionType.ORDER_STATUS.name(), handler.execute(supportedRequest));
@@ -89,6 +100,7 @@ class PlatformAgentContractTest {
         assertNotNull(handler.agentId());
         assertFalse(handler.agentId().isBlank());
         assertEquals("test.plugin-handler", handler.agentId());
+        assertEquals("Annotated Plugin Handler", handler.descriptor().name());
         assertTrue(handler.supports(supportedCommand));
         assertFalse(handler.supports(unsupportedCommand));
         assertEquals("shoes", handler.execute(supportedCommand).data().get("query"));
