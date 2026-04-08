@@ -162,8 +162,6 @@ public class LoggingLLMService implements LLMService {
             return FailureType.UNKNOWN;
         }
     }
-<<<<<<< HEAD
-=======
 
     private TraceRecordingState startExecutionTrace(String executionId, LLMRequest request) {
         if (executionRecorder == null || sessionRepository == null || request == null) {
@@ -231,5 +229,4 @@ public class LoggingLLMService implements LLMService {
             return new TraceRecordingState(false);
         }
     }
->>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
 }
