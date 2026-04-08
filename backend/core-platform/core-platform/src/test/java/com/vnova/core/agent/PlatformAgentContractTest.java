@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.handler.ActionHandler;
 import com.vnova.core.plugin.PluginActionHandler;

@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from './store';
+import { assistantService } from './services/assistantService';
 import { Mic, MessageSquare, Sparkles, X } from 'lucide-react';
 
-const GEMINI_API_KEY = 'AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg';
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
-
 export default function VoiceAssistant() {
-  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products } = useCartStore();
+  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products, sessionId } = useCartStore();
   const navigate = useNavigate();
   const recognitionRef = useRef<any>(null);
   const [showTranscript, setShowTranscript] = useState(false);
@@ -54,46 +52,27 @@ export default function VoiceAssistant() {
     // Store transcript locally for display
     useCartStore.getState().setTranscript(transcript);
 
-    const productList = products.map(p => p.name).join(', ');
-    
-    const prompt = `
-      You are an AI assistant for "Voix Nova", a premium e-commerce site.
-      User said: "${transcript}"
-      
-      Available Products: [${productList}]
-      Available Pages: home, electronics, apparel, accessories, cart, checkout, tracking
-      
-      Categorize the user's intent and return ONLY a JSON object with this schema:
-      {
-        "intent": "NAVIGATE" | "ADD_TO_CART" | "REMOVE_FROM_CART" | "PROCEED" | "UNKNOWN",
-        "target": "page_name" | "product_name",
-        "feedback": "A short, friendly confirmation message"
-      }
-      
-      Examples:
-      - "Go to electronics" -> {"intent": "NAVIGATE", "target": "electronics", "feedback": "Navigating to Electronics."}
-      - "Add v-neck to cart" -> {"intent": "ADD_TO_CART", "target": "Essential Cotton V-Neck", "feedback": "Added the v-neck to your cart."}
-      - "Take me to checkout" -> {"intent": "NAVIGATE", "target": "checkout", "feedback": "Let's get you checked out."}
-    `;
-
     try {
-      const response = await fetch(GEMINI_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
-        })
-      });
+      if (!sessionId) {
+        throw new Error("No active conversation session. Please log in.");
+      }
 
-      const data = await response.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-      const result = JSON.parse(cleanJson);
-
-      executeIntent(result, transcript);
-    } catch (error) {
-      console.error('Gemini Error:', error);
-      setAssistantResponse("Sorry, I couldn't process that. Please try again.");
+      const turnResponse = await assistantService.sendTurn(transcript, sessionId);
+      
+      // For now, the backend returns a simple message. 
+      // We'll simulate the intent parsing on the response message if it contains JSON,
+      // or just display the feedback.
+      // In a fully integrated state, the backend would return structured data.
+      
+      if (turnResponse.message.startsWith('{')) {
+        const result = JSON.parse(turnResponse.message);
+        executeIntent(result, transcript);
+      } else {
+        setAssistantResponse(turnResponse.message);
+      }
+    } catch (error: any) {
+      console.error('Assistant Error:', error);
+      setAssistantResponse(error.message || "Sorry, I couldn't process that. Please try again.");
     }
   };
 

@@ -30,4 +30,9 @@ public interface SessionRepository
      * Finds sessions belonging to a tenant that have been inactive since before the threshold.
      */
     Flux<SessionEntity> findAllByTenantIdAndLastActiveAtBefore(UUID tenantId, Instant threshold);
+
+    /**
+     * Finds all sessions across all tenants that have been inactive since before the threshold.
+     */
+    Flux<SessionEntity> findAllByLastActiveAtBefore(Instant threshold);
 }

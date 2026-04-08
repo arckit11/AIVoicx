@@ -67,15 +67,20 @@ interface CartStore {
   setTranscript: (transcript: string) => void;
   setAssistantResponse: (response: string | null) => void;
 
+  // Sessions
+  sessionId: string | null;
+  setSessionId: (id: string | null) => void;
+
   // Checkout process
   payment: PaymentState;
   updatePayment: (data: Partial<PaymentState>) => void;
   resetCheckout: () => void;
 }
 
-// Initial auth state from localStorage
+// Initial state from localStorage
 const storedToken = localStorage.getItem('vnova_auth_token');
 const storedUserStr = localStorage.getItem('vnova_auth_user');
+const storedSessionId = localStorage.getItem('vnova_active_session_id');
 let initialUser = null;
 if (storedUserStr) {
   try {
@@ -151,6 +156,13 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   },
   updatePayment: (data) => set((state) => ({ payment: { ...state.payment, ...data } })),
   resetCheckout: () => set({ payment: { step: 'shipping', cardName: '', cardNumber: '', expiry: '', cvv: '' } }),
+  // Sessions
+  sessionId: storedSessionId,
+  setSessionId: (sessionId) => {
+    if (sessionId) localStorage.setItem('vnova_active_session_id', sessionId);
+    else localStorage.removeItem('vnova_active_session_id');
+    set({ sessionId });
+  },
 
   // Auth
   token: storedToken,
@@ -164,6 +176,7 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   logout: () => {
     localStorage.removeItem('vnova_auth_token');
     localStorage.removeItem('vnova_auth_user');
-    set({ token: null, user: null, isAuthenticated: false });
+    localStorage.removeItem('vnova_active_session_id');
+    set({ token: null, user: null, isAuthenticated: false, sessionId: null });
   },
 }));
