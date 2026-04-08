@@ -1,5 +1,6 @@
 package com.vnova.core.commerce.plugin;
 
+import com.vnova.core.agent.AgentIdentifier;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
@@ -27,6 +28,7 @@ import java.util.UUID;
  * In production, the checkout session would be created via the payment gateway's API.</p>
  */
 @Component
+@AgentIdentifier("commerce.initiate-checkout-plugin")
 public class InitiateCheckoutPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

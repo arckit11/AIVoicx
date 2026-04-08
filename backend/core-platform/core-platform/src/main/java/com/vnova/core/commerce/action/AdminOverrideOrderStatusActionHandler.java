@@ -1,5 +1,6 @@
 package com.vnova.core.commerce.action;
 
+import com.vnova.core.agent.AgentIdentifier;
 import com.vnova.core.commerce.model.OrderStatus;
 import com.vnova.core.commerce.model.OverrideResponseModel;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * ✓ TESTABLE: Can be tested with any OrderPlugin implementation
  */
 @Component
+@AgentIdentifier("commerce.admin-override-order-status-action")
 public class AdminOverrideOrderStatusActionHandler implements ActionHandler {
 
     private final OrderPluginManager orderPluginManager;

@@ -1,16 +1,16 @@
 package com.vnova.core.config;
 
-import com.vnova.core.authorization.JwtAuthenticationFilter;
+import com.vnova.core.authorization.ReactiveJwtAuthenticationWebFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.server.SecurityWebFilterChain;
 
 /**
  * Centralized security configuration for core-platform.
@@ -39,13 +39,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * </ul>
  */
 @Configuration
-@EnableWebSecurity
+@EnableWebFluxSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ReactiveJwtAuthenticationWebFilter jwtAuthenticationWebFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    public SecurityConfig(ReactiveJwtAuthenticationWebFilter jwtAuthenticationWebFilter) {
+        this.jwtAuthenticationWebFilter = jwtAuthenticationWebFilter;
     }
 
     @Bean
@@ -54,53 +55,49 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+        return http
                 // Stateless REST API — no CSRF or sessions needed
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
 
                 // No form-login or HTTP-Basic — JWT only
-                .formLogin(form -> form.disable())
-                .httpBasic(basic -> basic.disable())
+                .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
+                .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
 
                 // ── Endpoint access rules ──────────────────────────────
-                .authorizeHttpRequests(auth -> auth
+                .authorizeExchange(auth -> auth
                         // Public: auth endpoints
-                        .requestMatchers("/auth/**").permitAll()
+                        .pathMatchers("/auth/**").permitAll()
                         // Public: internal health/readiness
-                        .requestMatchers("/internal/**").permitAll()
+                        .pathMatchers("/internal/**").permitAll()
                         // Public: system version
-                        .requestMatchers("/api/system/**").permitAll()
+                        .pathMatchers("/api/system/**").permitAll()
                         // Public: Spring Boot actuators
-                        .requestMatchers("/actuator/**").permitAll()
+                        .pathMatchers("/actuator/**").permitAll()
                         // Public: OPTIONS for CORS preflight
-                        .requestMatchers(HttpMethod.OPTIONS).permitAll()
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Everything else requires authentication
-                        .anyRequest().authenticated()
+                        .anyExchange().authenticated()
                 )
 
                 // ── Custom JWT filter before Spring's UsernamePasswordAuth ─
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAt(jwtAuthenticationWebFilter, SecurityWebFiltersOrder.AUTHENTICATION)
 
                 // ── Error handling ─────────────────────────────────────
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(401);
-                            response.setContentType("application/json");
-                            response.getWriter().write(
-                                    "{\"status\":\"ERROR\",\"error\":{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"Authentication required. Provide a valid Bearer token.\"}}"
-                            );
-                        })
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            response.setStatus(403);
-                            response.setContentType("application/json");
-                            response.getWriter().write(
-                                    "{\"status\":\"ERROR\",\"error\":{\"errorCode\":\"FORBIDDEN\",\"message\":\"Access denied. Insufficient permissions.\"}}"
-                            );
-                        })
-                );
-
-        return http.build();
+                        .authenticationEntryPoint((exchange, ex) ->
+                                ReactiveJwtAuthenticationWebFilter.writeJsonError(
+                                        exchange.getResponse(),
+                                        401,
+                                        "UNAUTHORIZED",
+                                        "Authentication required. Provide a valid Bearer token."))
+                        .accessDeniedHandler((exchange, ex) ->
+                                ReactiveJwtAuthenticationWebFilter.writeJsonError(
+                                        exchange.getResponse(),
+                                        403,
+                                        "FORBIDDEN",
+                                        "Access denied. Insufficient permissions."))
+                )
+                .build();
     }
 }

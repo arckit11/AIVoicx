@@ -1,5 +1,6 @@
 package com.vnova.core.commerce.plugin;
 
+import com.vnova.core.agent.AgentIdentifier;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
@@ -32,6 +33,7 @@ import java.util.UUID;
  * In production, this would persist the order and integrate with fulfilment systems.</p>
  */
 @Component
+@AgentIdentifier("commerce.order-create-plugin")
 public class OrderCreatePluginHandler implements PluginActionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreatePluginHandler.class);

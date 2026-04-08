@@ -1,5 +1,6 @@
 package com.vnova.core.commerce.plugin;
 
+import com.vnova.core.agent.AgentIdentifier;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
  * Plugin routing is managed by configuration.</p>
  */
 @Component
+@AgentIdentifier("commerce.order-status-plugin")
 public class OrderStatusPluginHandler implements PluginActionHandler {
 
     private final OrderPluginManager orderPluginManager;

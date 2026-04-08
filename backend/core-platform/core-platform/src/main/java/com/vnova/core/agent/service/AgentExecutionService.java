@@ -2,6 +2,7 @@ package com.vnova.core.agent.service;
 
 import com.vnova.core.agent.dto.AgentExecutionRequest;
 import com.vnova.core.agent.dto.AgentExecutionResponse;
+import com.vnova.core.agent.AgentRegistry;
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
 import com.vnova.core.execution.repository.ExecutionTraceRepository;
 import com.vnova.core.execution.service.ExecutionRecorder;
@@ -28,11 +29,17 @@ public class AgentExecutionService {
     private final ExecutionRecorder executionRecorder;
     private final SessionRepository sessionRepository;
     private final ExecutionTraceRepository traceRepository;
+    private final AgentRegistry agentRegistry;
 
-    public AgentExecutionService(ExecutionRecorder executionRecorder, SessionRepository sessionRepository, ExecutionTraceRepository traceRepository) {
+    public AgentExecutionService(
+            ExecutionRecorder executionRecorder,
+            SessionRepository sessionRepository,
+            ExecutionTraceRepository traceRepository,
+            AgentRegistry agentRegistry) {
         this.executionRecorder = executionRecorder;
         this.sessionRepository = sessionRepository;
         this.traceRepository = traceRepository;
+        this.agentRegistry = agentRegistry;
     }
 
     /**
@@ -44,6 +51,7 @@ public class AgentExecutionService {
      * @return Mono returning the generated Execution ID
      */
     public Mono<AgentExecutionResponse> executeAgent(String agentId, AgentExecutionRequest request) {
+        agentRegistry.getRequiredAgent(agentId);
         String executionId = UUID.randomUUID().toString();
         UUID sessionUuid = UUID.fromString(request.sessionId());
 

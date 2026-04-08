@@ -1,5 +1,6 @@
 package com.vnova.core.commerce.plugin;
 
+import com.vnova.core.agent.AgentIdentifier;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
@@ -24,6 +25,7 @@ import java.util.Map;
  * Returns a deterministic confirmation based on the payload fields.</p>
  */
 @Component
+@AgentIdentifier("commerce.cart-add-plugin")
 public class CartAddPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

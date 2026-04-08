@@ -20,19 +20,35 @@ import com.vnova.core.plugin.PluginActionHandler;
 
 class PlatformAgentContractTest {
 
+    @AgentIdentifier("test.action-handler")
+    private static final class AnnotatedActionHandler implements ActionHandler {
+        @Override
+        public boolean supports(ActionType actionType) {
+            return actionType == ActionType.ORDER_STATUS;
+        }
+
+        @Override
+        public Object handle(ActionRequest request) {
+            return request.getAction();
+        }
+    }
+
+    @AgentIdentifier("test.plugin-handler")
+    private static final class AnnotatedPluginHandler implements PluginActionHandler {
+        @Override
+        public PluginAction supportedAction() {
+            return PluginAction.CATALOG_SEARCH;
+        }
+
+        @Override
+        public PluginResponse execute(PluginCommand command) {
+            return PluginResponse.success(command, Map.of("query", command.payload().get("query")));
+        }
+    }
+
     @Test
     void actionHandlerSupportsRequestsThroughStandardAgentContract() {
-        ActionHandler handler = new ActionHandler() {
-            @Override
-            public boolean supports(ActionType actionType) {
-                return actionType == ActionType.ORDER_STATUS;
-            }
-
-            @Override
-            public Object handle(ActionRequest request) {
-                return request.getAction();
-            }
-        };
+        ActionHandler handler = new AnnotatedActionHandler();
 
         ActionRequest supportedRequest = new ActionRequest();
         supportedRequest.setAction(ActionType.ORDER_STATUS.name());
@@ -44,6 +60,7 @@ class PlatformAgentContractTest {
 
         assertNotNull(handler.agentId());
         assertFalse(handler.agentId().isBlank());
+        assertEquals("test.action-handler", handler.agentId());
         assertTrue(handler.supports(supportedRequest));
         assertFalse(handler.supports(unsupportedRequest));
         assertEquals(ActionType.ORDER_STATUS.name(), handler.execute(supportedRequest));
@@ -51,17 +68,7 @@ class PlatformAgentContractTest {
 
     @Test
     void pluginHandlerSupportsCommandsThroughStandardAgentContract() {
-        PluginActionHandler handler = new PluginActionHandler() {
-            @Override
-            public PluginAction supportedAction() {
-                return PluginAction.CATALOG_SEARCH;
-            }
-
-            @Override
-            public PluginResponse execute(PluginCommand command) {
-                return PluginResponse.success(command, Map.of("query", command.payload().get("query")));
-            }
-        };
+        PluginActionHandler handler = new AnnotatedPluginHandler();
 
         PluginCommand supportedCommand = new PluginCommand(
                 PluginAction.CATALOG_SEARCH,
@@ -81,6 +88,7 @@ class PlatformAgentContractTest {
 
         assertNotNull(handler.agentId());
         assertFalse(handler.agentId().isBlank());
+        assertEquals("test.plugin-handler", handler.agentId());
         assertTrue(handler.supports(supportedCommand));
         assertFalse(handler.supports(unsupportedCommand));
         assertEquals("shoes", handler.execute(supportedCommand).data().get("query"));

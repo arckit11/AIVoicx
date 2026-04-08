@@ -1,5 +1,6 @@
 package com.vnova.core.commerce.action;
 
+import com.vnova.core.agent.AgentIdentifier;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
 import com.voixnova.core.actions.ActionType;
@@ -17,6 +18,7 @@ import java.util.Map;
  * ✓ TESTABLE: Can be tested with any OrderPlugin implementation
  */
 @Component
+@AgentIdentifier("commerce.admin-clear-order-override-action")
 public class AdminClearOrderOverrideActionHandler implements ActionHandler {
 
     private final OrderPluginManager orderPluginManager;
