@@ -1,4 +1,4 @@
-package com.vnova.execution.action;
+package com.vnova.execution.plugin.controller;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,36 +10,38 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.vnova.execution.plugin.model.ActionExecutionErrorResponse;
+
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Global exception handler for action execution layer.
- * 
+ *
  * Handles all validation and request parsing errors for the /execute-action endpoint.
- * 
+ *
  * CONTRACT:
  * - All validation errors return 400 BAD REQUEST
  * - All responses follow ActionExecutionErrorResponse format
  * - Error codes are standardized for client handling
  * - No business logic errors handled here (only schema/input contract)
- * 
+ *
  * ERROR CODES:
  * - VALIDATION_ERROR: Request field validation failed
  * - INVALID_JSON: Malformed JSON in request body
  * - INVALID_REQUEST: Other request format issues
- * 
+ *
  * ✓ STRUCTURED: All errors follow standard format
  * ✓ LOGGED: All errors logged for debugging
  * ✓ TRACEABLE: Includes request path and timestamp
  */
 @Slf4j
-@RestControllerAdvice(basePackages = "com.vnova.execution.action")
+@RestControllerAdvice(basePackages = "com.vnova.execution.plugin.controller")
 public class ActionExecutionExceptionHandler {
 
     /**
      * Handle Bean Validation constraint violations.
-     * 
+     *
      * Triggered when @Valid annotation detects validation violations:
      * - @NotBlank violations
      * - @NotNull violations
@@ -81,7 +83,7 @@ public class ActionExecutionExceptionHandler {
 
     /**
      * Handle malformed JSON in request body.
-     * 
+     *
      * Triggered when the JSON cannot be parsed or mapped to ActionExecutionRequest:
      * - Invalid JSON structure
      * - Missing required fields during deserialization
@@ -110,7 +112,7 @@ public class ActionExecutionExceptionHandler {
 
     /**
      * Generic exception handler for other unexpected errors.
-     * 
+     *
      * Fallback for any unexpected exceptions not caught by specific handlers.
      */
     @ExceptionHandler(Exception.class)

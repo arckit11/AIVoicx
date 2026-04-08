@@ -1,4 +1,4 @@
-package com.vnova.execution.action;
+package com.vnova.execution.plugin.model;
 
 import java.time.Instant;
 import java.util.List;
@@ -7,13 +7,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Structured error response for action execution validation failures.
- * 
+ *
  * CONTRACT:
  * - Consistent error format across all validation scenarios
  * - Includes error code for programmatic handling
  * - Includes message for logging/debugging
  * - Includes validation details for client correction
- * 
+ *
  * ✓ STRUCTURED: Fixed format for error responses
  * ✓ ACTIONABLE: Includes details to fix the error
  * ✓ TRACEABLE: Includes timestamp and error code

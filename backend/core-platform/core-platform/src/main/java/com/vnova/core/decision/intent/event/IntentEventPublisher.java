@@ -36,7 +36,6 @@ public class IntentEventPublisher {
     private final MeterRegistry meterRegistry;
     private final AuditEventService auditEventService;
 
-    @Autowired
     public IntentEventPublisher(EventPublisher eventPublisher, MeterRegistry meterRegistry) {
         this(eventPublisher, meterRegistry, null);
     }

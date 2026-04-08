@@ -1,27 +1,30 @@
-package com.vnova.execution.action;
+package com.vnova.execution.plugin.validation;
 
 import java.util.Map;
 import java.util.Optional;
 
+import com.vnova.execution.plugin.model.ActionExecutionRequest;
+import com.vnova.execution.plugin.model.ActionType;
+
 /**
  * Validates ActionExecutionRequest across all aspects.
- * 
+ *
  * CONTRACT:
  * - Validates action type matches payload contract
  * - Ensures required payload fields are present
  * - Prevents payload injection attacks
  * - Called from ActionDispatcher before business logic
- * 
+ *
  * VALIDATION LAYERS:
  * 1. Structural validation (not null, not blank) - Jackson + @NotNull
  * 2. Action type validation - ActionTypeDeserializer (fail-fast)
  * 3. Action-payload contract validation - This validator
  * 4. Payload field content validation - Business logic
- * 
+ *
  * ✓ FAIL-FAST: Errors thrown immediately, no partial state
  * ✓ CLEAR ERRORS: Messages indicate exactly what's wrong
  * ✓ COMPREHENSIVE: All supported actions validated
- * 
+ *
  * SECURITY BENEFIT:
  * - Enforces strict action-payload contract
  * - Prevents mismatched payloads (e.g., SEARCH_PRODUCTS with no query)
@@ -31,7 +34,7 @@ public class ActionRequestValidator {
 
     /**
      * Validates the entire ActionExecutionRequest.
-     * 
+     *
      * @param request The request to validate
      * @throws IllegalArgumentException if validation fails
      */
@@ -61,7 +64,7 @@ public class ActionRequestValidator {
 
     /**
      * Validates payload matches the action's contract.
-     * 
+     *
      * @param action The action type
      * @param payload The payload map
      * @throws IllegalArgumentException if payload doesn't match action contract
@@ -87,7 +90,7 @@ public class ActionRequestValidator {
 
     /**
      * Validates SEARCH_PRODUCTS payload.
-     * 
+     *
      * Optional fields: query, category, limit
      * At least one search criterion should be provided.
      */
@@ -111,7 +114,7 @@ public class ActionRequestValidator {
 
     /**
      * Validates ADD_TO_CART payload.
-     * 
+     *
      * Required fields: productId, quantity
      * Optional fields: sessionId (overridden by request sessionId)
      */
@@ -144,7 +147,7 @@ public class ActionRequestValidator {
 
     /**
      * Validates REMOVE_FROM_CART payload.
-     * 
+     *
      * Required fields: productId
      * Optional fields: sessionId (overridden by request sessionId)
      */
@@ -162,7 +165,7 @@ public class ActionRequestValidator {
 
     /**
      * Validates CHECKOUT payload.
-     * 
+     *
      * Optional fields: various checkout details
      * Payload can be empty (checkout may use cart state from session)
      */
@@ -176,7 +179,7 @@ public class ActionRequestValidator {
 
     /**
      * Gets a payload field as a String with a default.
-     * 
+     *
      * @param payload The payload map
      * @param fieldName The field name
      * @param defaultValue The default value if not present
@@ -192,7 +195,7 @@ public class ActionRequestValidator {
 
     /**
      * Gets a payload field as an Integer.
-     * 
+     *
      * @param payload The payload map
      * @param fieldName The field name
      * @return Optional containing the integer value, or empty if not present

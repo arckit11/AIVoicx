@@ -1,23 +1,23 @@
-package com.vnova.execution.handler;
+package com.vnova.execution.plugin.handler;
 
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
-import com.vnova.execution.action.ActionExecutionRequest;
-import com.vnova.execution.action.ActionRequestValidator;
-import com.vnova.execution.action.ActionType;
+import com.vnova.execution.plugin.model.ActionExecutionRequest;
+import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.validation.ActionRequestValidator;
 
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Handler for SEARCH_PRODUCTS action.
- * 
+ *
  * Responsible for processing search requests:
  * - Accepts query, category, and limit parameters
  * - Searches product catalog
  * - Returns matching products
- * 
+ *
  * ISOLATION CHECKLIST:
  * ✅ Single Responsibility: Handles ONLY SEARCH_PRODUCTS action
  * ✅ No Cross-Handler Calls: Does NOT call AddToCartHandler, CheckoutHandler, etc.
@@ -26,39 +26,39 @@ import lombok.extern.slf4j.Slf4j;
  * ✅ Stateless Instance: No request-specific data in fields
  * ✅ Independent: Can be unit tested without Spring context
  * ✅ Isolated Logging: Logs its own execution with handler name
- * 
+ *
  * KEY ISOLATION POINT:
  * - This handler searches products but does NOT add them to cart
  * - Adding to cart is AddToCartHandler's responsibility
  * - No cross-calling: SearchProductsHandler does NOT call AddToCartHandler
  * - Completely independent flow
- * 
+ *
  * DEPENDENCIES:
  * - Currently: None (stateless stub)
  * - Future: ProductSearchService (to query product catalog)
- * 
+ *
  * DESIGN:
  * - @Service: Spring component for dependency injection
  * - @Slf4j: Lombok logging (one logger per handler)
  * - implements ActionHandler: Part of plugin architecture
- * 
+ *
  * FUTURE INTEGRATION:
  * When adding ProductSearchService dependency:
- * 
+ *
  * private final ProductSearchService searchService;
- * 
+ *
  * public SearchProductsHandler(ProductSearchService searchService) {
  *     this.searchService = searchService;
  * }
- * 
+ *
  * Then in handle(): searchService.search(query, category, limit)
- * 
+ *
  * STUB IMPLEMENTATION:
  * - Currently returns empty results
  * - TODO: Integrate with ProductSearchService to perform actual search
- * 
+ *
  * @see ActionHandler Handler contract and isolation requirements
- * @see com.vnova.execution.action.ActionType SEARCH_PRODUCTS action type
+ * @see com.vnova.execution.plugin.model.ActionType SEARCH_PRODUCTS action type
  */
 @Slf4j
 @Service

@@ -1,19 +1,19 @@
-package com.vnova.execution.action;
+package com.vnova.execution.plugin.model;
 
 /**
  * Enumeration of supported actions in the Voice Commerce platform.
- * 
+ *
  * CONTRACT:
  * - Only these actions are allowed through /execute-action endpoint
  * - Invalid action strings automatically rejected during deserialization
  * - Ensures type-safe action handling
- * 
+ *
  * SUPPORTED ACTIONS:
  * - SEARCH_PRODUCTS: Search product catalog
  * - ADD_TO_CART: Add item to shopping cart
  * - REMOVE_FROM_CART: Remove item from shopping cart
  * - CHECKOUT: Begin/complete checkout process
- * 
+ *
  * ✓ TYPE-SAFE: Enum prevents invalid action values
  * ✓ FIXED SET: Only known actions allowed
  * ✓ EXTENSIBLE: Easy to add new actions
@@ -22,7 +22,7 @@ public enum ActionType {
 
     /**
      * Search products in catalog by keyword or filters.
-     * 
+     *
      * Required payload fields:
      * - (optional) query: Search keyword
      * - (optional) category: Filter by category
@@ -32,7 +32,7 @@ public enum ActionType {
 
     /**
      * Add item to shopping cart.
-     * 
+     *
      * Required payload fields:
      * - productId: Product identifier (REQUIRED)
      * - quantity: Number of items (REQUIRED)
@@ -42,7 +42,7 @@ public enum ActionType {
 
     /**
      * Remove item from shopping cart.
-     * 
+     *
      * Required payload fields:
      * - productId: Product identifier (REQUIRED)
      * - sessionId: Cart session (optional, overridden by request sessionId)
@@ -51,7 +51,7 @@ public enum ActionType {
 
     /**
      * Check out - initiate or complete purchase.
-     * 
+     *
      * Required payload fields:
      * - sessionId: Cart session (optional, overridden by request sessionId)
      * - (other checkout fields as needed)
@@ -70,7 +70,7 @@ public enum ActionType {
 
     /**
      * Parse action string to ActionType enum.
-     * 
+     *
      * @param actionStr Action string (case-insensitive)
      * @return ActionType if valid, null if invalid
      */

@@ -1,4 +1,4 @@
-package com.vnova.execution.action;
+package com.vnova.execution.plugin.model;
 
 import java.util.Map;
 
@@ -9,9 +9,9 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * Request DTO for action execution.
- * 
+ *
  * Received from Core Platform and forwarded to ActionDispatcher.
- * 
+ *
  * ✓ NO BUSINESS LOGIC: This is a pure data container
  * ✓ VALIDATED: All required fields validated on receipt
  * ✓ TYPE-SAFE: Action is an enum, not a string

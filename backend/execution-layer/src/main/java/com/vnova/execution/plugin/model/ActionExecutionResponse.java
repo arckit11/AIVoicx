@@ -1,4 +1,4 @@
-package com.vnova.execution.action;
+package com.vnova.execution.plugin.model;
 
 import java.time.Instant;
 import java.util.Map;
@@ -7,9 +7,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Response DTO for action execution requests.
- * 
+ *
  * Returned to Core Platform after processing by ActionDispatcher.
- * 
+ *
  * ✓ SIMPLE: Contains success status, message, and optional data
  * ✓ TRACEABLE: Includes timestamp for debugging
  * ✓ CONSISTENT: Standard response format for all actions
