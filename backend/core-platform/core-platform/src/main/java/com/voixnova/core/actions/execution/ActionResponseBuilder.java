@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionExecutionResponse;
 import com.voixnova.core.actions.dto.ActionExecutionStatus;
 

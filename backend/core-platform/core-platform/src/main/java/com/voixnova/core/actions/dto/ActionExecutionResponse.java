@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 
 /**
  * Structured response returned from action-agent execution.

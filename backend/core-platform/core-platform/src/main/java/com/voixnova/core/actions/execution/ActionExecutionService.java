@@ -1,15 +1,15 @@
 package com.voixnova.core.actions.execution;
 
 import java.util.LinkedHashMap;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.dto.ActionExecutionResponse;
-import com.voixnova.core.actions.exception.InvalidParameterTypeException;
-import com.voixnova.core.actions.exception.InvalidActionException;
-import com.voixnova.core.actions.exception.MissingParameterException;
+import com.vnova.core.actions.exception.InvalidParameterTypeException;
+import com.vnova.core.actions.exception.InvalidActionException;
+import com.vnova.core.actions.exception.MissingParameterException;
 import com.voixnova.core.actions.handler.ActionHandler;
 import com.voixnova.core.actions.validation.ActionPayloadValidationService;
-import com.voixnova.core.actions.validation.ActionValidationService;
+import com.vnova.core.actions.validation.ActionValidationService;
 import com.vnova.core.execution.service.ExecutionRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -116,7 +116,7 @@ public class ActionExecutionService {
      * @param request the action request to process
      * @return The result of the action handle execution
      * @throws InvalidActionException if the action is not a recognised ActionType, or no handler is found
-     * @throws com.voixnova.core.actions.exception.MissingParameterException
+     * @throws com.vnova.core.actions.exception.MissingParameterException
      *         if the payload is missing required fields
      */
     public ActionExecutionResponse executePipeline(ActionRequest request) {

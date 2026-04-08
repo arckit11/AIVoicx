@@ -4,7 +4,7 @@ import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.handler.ActionHandler;
 import org.springframework.stereotype.Component;

@@ -39,42 +39,43 @@ public class DefaultActionValidator implements ActionValidator {
         }
 
         return switch (normalizedIntent.actionType()) {
-            case SEARCH_PRODUCT -> validateSearchProduct(normalizedIntent.actionPayload());
-            case ADD_TO_CART -> validateAddToCart(normalizedIntent.actionPayload());
-            case REMOVE_FROM_CART -> validateRemoveFromCart(normalizedIntent.actionPayload());
-            case VIEW_CART -> validateViewCart(normalizedIntent.actionPayload());
+            case CATALOG_SEARCH -> validateCatalogSearch(normalizedIntent.actionPayload());
+            case CART_ADD -> validateCartAdd(normalizedIntent.actionPayload());
+            case CART_REMOVE -> validateCartRemove(normalizedIntent.actionPayload());
+            case CART_VIEW -> validateCartView(normalizedIntent.actionPayload());
             case INITIATE_CHECKOUT -> validateInitiateCheckout(normalizedIntent.actionPayload());
             case GENERAL -> ActionValidationResult.pass();
+            default -> ActionValidationResult.fail("UNSUPPORTED_ACTION", "Action not supported in this validator");
         };
     }
 
-    private ActionValidationResult validateSearchProduct(Map<String, Object> payload) {
+    private ActionValidationResult validateCatalogSearch(Map<String, Object> payload) {
         if (isBlank(stringValue(payload.get("query")))) {
-            return ActionValidationResult.fail("SEARCH_QUERY_MISSING", "SEARCH_PRODUCT requires a non-empty query");
+            return ActionValidationResult.fail("SEARCH_QUERY_MISSING", "CATALOG_SEARCH requires a non-empty query");
         }
         return ActionValidationResult.pass();
     }
 
-    private ActionValidationResult validateAddToCart(Map<String, Object> payload) {
+    private ActionValidationResult validateCartAdd(Map<String, Object> payload) {
         if (isBlank(stringValue(payload.get("productId")))) {
-            return ActionValidationResult.fail("PRODUCT_ID_MISSING", "ADD_TO_CART requires productId");
+            return ActionValidationResult.fail("PRODUCT_ID_MISSING", "CART_ADD requires productId");
         }
         Integer quantity = integerValue(payload.get("quantity"));
         if (quantity == null || quantity < 1) {
-            return ActionValidationResult.fail("INVALID_QUANTITY", "ADD_TO_CART requires quantity >= 1");
+            return ActionValidationResult.fail("INVALID_QUANTITY", "CART_ADD requires quantity >= 1");
         }
         return ActionValidationResult.pass();
     }
 
-    private ActionValidationResult validateRemoveFromCart(Map<String, Object> payload) {
+    private ActionValidationResult validateCartRemove(Map<String, Object> payload) {
         if (isBlank(stringValue(payload.get("productId") != null ? payload.get("productId") : payload.get("skuId")))) {
-            return ActionValidationResult.fail("PRODUCT_ID_MISSING", "REMOVE_FROM_CART requires productId or skuId");
+            return ActionValidationResult.fail("PRODUCT_ID_MISSING", "CART_REMOVE requires productId or skuId");
         }
         return ActionValidationResult.pass();
     }
 
-    private ActionValidationResult validateViewCart(Map<String, Object> payload) {
-        // VIEW_CART requires no specific payload — session is extracted from context
+    private ActionValidationResult validateCartView(Map<String, Object> payload) {
+        // CART_VIEW requires no specific payload — session is extracted from context
         return ActionValidationResult.pass();
     }
 

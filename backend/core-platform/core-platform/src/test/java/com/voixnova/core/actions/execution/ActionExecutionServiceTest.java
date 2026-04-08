@@ -23,14 +23,14 @@ import com.vnova.core.agent.AgentExecutionRunner;
 import com.vnova.core.agent.AgentExecutionState;
 import com.vnova.core.execution.service.ExecutionRecorder;
 import com.vnova.core.logging.ExecutionStepLog;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionExecutionResponse;
 import com.voixnova.core.actions.dto.ActionExecutionStatus;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.handler.ActionHandler;
 import com.voixnova.core.actions.schema.ActionPayloadSchemaRegistry;
 import com.voixnova.core.actions.validation.ActionPayloadValidationService;
-import com.voixnova.core.actions.validation.ActionValidationService;
+import com.vnova.core.actions.validation.ActionValidationService;
 
 class ActionExecutionServiceTest {
 

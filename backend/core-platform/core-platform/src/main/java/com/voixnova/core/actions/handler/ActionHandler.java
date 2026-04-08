@@ -1,7 +1,7 @@
 package com.voixnova.core.actions.handler;
 
 import com.vnova.core.agent.PlatformAgent;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 
 /**

@@ -30,19 +30,12 @@ public class ExecutionRecorder {
     private final ExecutionStepLogger stepLogger;
     private final AuditEventService auditEventService;
 
-<<<<<<< HEAD
-    @Autowired
-=======
-<<<<<<< HEAD
-=======
->>>>>>> dbb3a30f5ad9846c64f73c9f4dd36c9ffcdec6aa
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,
             ExecutionStepLogger stepLogger) {
         this(traceRepository, stepLogger, null);
     }
 
->>>>>>> 77c99e444cde58a59a2e89cba274d3f421f4dad7
     @Autowired
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,

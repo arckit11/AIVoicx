@@ -1,6 +1,6 @@
 package com.voixnova.core.actions.schema;
 
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;

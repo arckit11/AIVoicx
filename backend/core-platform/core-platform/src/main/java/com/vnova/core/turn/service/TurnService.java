@@ -11,6 +11,9 @@ import com.vnova.core.session.repository.ConversationSessionRepository;
 import com.vnova.core.turn.dto.TurnStreamEvent;
 import com.vnova.core.turn.exception.SessionNotFoundException;
 import com.vnova.core.turn.exception.TurnNotFoundException;
+import com.vnova.contracts.llm.LLMService;
+import com.vnova.contracts.llm.LLMRequest;
+import com.vnova.contracts.llm.LLMResponse;
 import io.r2dbc.postgresql.codec.Json;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,11 +38,13 @@ public class TurnService {
     private final TurnRepository turnRepository;
     private final ConversationSessionRepository sessionRepository;
     private final ObjectMapper objectMapper;
+    private final LLMService llmService;
 
-    public TurnService(TurnRepository turnRepository, ConversationSessionRepository sessionRepository, ObjectMapper objectMapper) {
+    public TurnService(TurnRepository turnRepository, ConversationSessionRepository sessionRepository, ObjectMapper objectMapper, LLMService llmService) {
         this.turnRepository = turnRepository;
         this.sessionRepository = sessionRepository;
         this.objectMapper = objectMapper;
+        this.llmService = llmService;
     }
 
     /**
@@ -50,8 +55,49 @@ public class TurnService {
      */
     public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
         UUID turnId = UUID.randomUUID();
+        
+        // Define the prompt for intent extraction
+        String systemMessage = """
+            You are an AI assistant for "Voix Nova", a premium e-commerce site.
+            Categorize the user's intent and return ONLY a JSON object with this schema:
+            {
+              "intent": "NAVIGATE" | "ADD_TO_CART" | "REMOVE_FROM_CART" | "PROCEED" | "UNKNOWN",
+              "target": "page_name" | "product_name",
+              "feedback": "A short, friendly confirmation message"
+            }
+            Available Pages: home, electronics, apparel, accessories, cart, checkout, tracking
+            """;
+        
+        LLMRequest llmRequest = LLMRequest.of(request.inputContent(), systemMessage);
+        llmRequest.setSessionId(request.sessionId().toString());
+        
         return createTurnInternal(request.sessionId(), correlationId, turnId, request.inputType(), request.inputContent(), request.metadata())
-            .doOnSuccess(res -> log.info("Turn accepted | session={} | turn={} | correlation={}", request.sessionId(), turnId, correlationId));
+            .flatMap(initialResponse -> 
+                Mono.fromFuture(llmService.generateAsync(llmRequest))
+                    .map(llmResponse -> {
+                        String rawText = llmResponse.getContent();
+                        String cleanJson = rawText.replace("```json", "").replace("```", "").trim();
+                        
+                        // We return the processed JSON in the message field for the frontend to consume
+                        return new TurnResponse(
+                            initialResponse.turnId(),
+                            initialResponse.sessionId(),
+                            ProcessingState.COMPLETED,
+                            cleanJson
+                        );
+                    })
+                    .onErrorResume(e -> {
+                        log.error("LLM processing failed for turn={}", turnId, e);
+                        return Mono.just(new TurnResponse(
+                            initialResponse.turnId(),
+                            initialResponse.sessionId(),
+                            ProcessingState.FAILED,
+                            "Turn accepted but AI processing failed: " + e.getMessage()
+                        ));
+                    })
+            )
+            .doOnSuccess(res -> log.info("Turn processed | session={} | turn={} | correlation={} | state={}", 
+                request.sessionId(), turnId, correlationId, res.processingState()));
     }
 
     /**

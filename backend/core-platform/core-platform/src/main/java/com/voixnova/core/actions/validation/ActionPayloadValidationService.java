@@ -1,8 +1,8 @@
 package com.voixnova.core.actions.validation;
 
-import com.voixnova.core.actions.ActionType;
-import com.voixnova.core.actions.exception.InvalidParameterTypeException;
-import com.voixnova.core.actions.exception.MissingParameterException;
+import com.vnova.contracts.action.ActionType;
+import com.vnova.core.actions.exception.InvalidParameterTypeException;
+import com.vnova.core.actions.exception.MissingParameterException;
 import com.voixnova.core.actions.schema.ActionPayloadFieldDef;
 import com.voixnova.core.actions.schema.ActionPayloadSchemaRegistry;
 import org.springframework.stereotype.Service;

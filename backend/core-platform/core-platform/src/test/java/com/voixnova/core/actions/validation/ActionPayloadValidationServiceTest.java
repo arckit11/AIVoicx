@@ -9,9 +9,9 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.voixnova.core.actions.ActionType;
-import com.voixnova.core.actions.exception.InvalidParameterTypeException;
-import com.voixnova.core.actions.exception.MissingParameterException;
+import com.vnova.contracts.action.ActionType;
+import com.vnova.core.actions.exception.InvalidParameterTypeException;
+import com.vnova.core.actions.exception.MissingParameterException;
 import com.voixnova.core.actions.schema.ActionPayloadSchemaRegistry;
 
 class ActionPayloadValidationServiceTest {
