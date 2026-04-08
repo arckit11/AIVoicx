@@ -24,7 +24,7 @@ import com.vnova.execution.commerce.plugin.OrderPlugin;
  * ✓ SCOPED: Only accessible via plugin interface
  * ✓ REPLACEABLE: Can be swapped with real implementation via config
  */
-@Component
+@Component("fakeOrderPlugin")
 @ConditionalOnProperty(name = "commerce.order-mode", havingValue = "FAKE", matchIfMissing = true)
 public class FakeOrderPlugin implements OrderPlugin {
 

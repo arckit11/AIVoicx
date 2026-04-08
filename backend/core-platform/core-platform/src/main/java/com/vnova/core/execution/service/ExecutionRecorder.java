@@ -34,6 +34,7 @@ public class ExecutionRecorder {
             ExecutionStepLogger stepLogger) {
         this(traceRepository, stepLogger, null);
     }
+
     @Autowired
     public ExecutionRecorder(
             ExecutionTraceRepository traceRepository,

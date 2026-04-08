@@ -21,6 +21,16 @@ vnova:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
   llm:
+<<<<<<< HEAD
+    api-key: "test-api-key"
+    model: "gemini-pro"
+    max-tokens: 2048
+    temperature: 0.7
+    deterministic: false
+    request-timeout-ms: 30000
+    gemini:
+      endpoint: "https://generativelanguage.googleapis.com/v1/models"
+=======
     api-key: "sk-dev-stub-key"
     model: "gemini-1.5-flash"
     max-tokens: 2048
@@ -29,6 +39,7 @@ vnova:
     request-timeout-ms: 30000
     gemini:
       api-key: "sk-dev-stub-key"
+>>>>>>> dbb3a30f5ad9846c64f73c9f4dd36c9ffcdec6aa
 
 commerce:
   order-mode: FAKE

@@ -134,6 +134,34 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handle UnsupportedActionException (unknown or unsupported action).
+     * 
+     * TRIGGERED BY:
+     * - Action is null
+     * - Action is not in enum (should not happen at HTTP level)
+     * - Action not supported by dispatcher (default case in switch)
+     * 
+     * RESPONSE: 400 BAD_REQUEST with UNSUPPORTED_ACTION error code
+     */
+    @ExceptionHandler(UnsupportedActionException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<ErrorResponse> handleUnsupportedAction(
+            UnsupportedActionException ex,
+            HttpServletRequest request) {
+        
+        log.warn("Unsupported action: {}", ex.getMessage());
+        
+        ErrorResponse error = ErrorResponse.of(
+                "UNSUPPORTED_ACTION",
+                ex.getMessage(),
+                extractCorrelationId(request),
+                request.getRequestURI()
+        );
+        
+        return ResponseEntity.badRequest().body(error);
+    }
+
+    /**
      * Handle InsufficientStockException (out of stock).
      */
     @ExceptionHandler(InsufficientStockException.class)
