@@ -11,22 +11,17 @@ import jakarta.annotation.PostConstruct;
 import java.util.TimeZone;
 
 @SpringBootApplication
-<<<<<<< HEAD
 @ComponentScan(
     basePackages = { "com.vnova.core", "com.vnova.execution" },
     excludeFilters = {
         @ComponentScan.Filter(
             type = FilterType.ASSIGNABLE_TYPE,
-            classes = com.vnova.execution.commerce.exception.GlobalExceptionHandler.class),
+            classes = com.vnova.execution.commerce.exception.ExecutionGlobalExceptionHandler.class),
         @ComponentScan.Filter(
             type = FilterType.ASSIGNABLE_TYPE,
             classes = com.vnova.execution.ExecutionLayerApplication.class)
     })
 @ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.vnova.ai" })
-=======
-@ComponentScan({ "com.vnova.core", "com.vnova.execution", "com.voixnova.core" })
-@ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.vnova.ai", "com.voixnova.core" })
->>>>>>> arckit
 @EnableR2dbcRepositories
 public class CorePlatformApplication {
 

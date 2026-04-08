@@ -21,11 +21,7 @@ vnova:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
   llm:
-<<<<<<< HEAD
     api-key: ${LLM_API_KEY:sk-dev-stub-key}
-=======
-    api-key: "sk-dev-stub-key"
->>>>>>> arckit
     model: "gemini-1.5-flash"
     max-tokens: 2048
     temperature: 0.1
@@ -33,12 +29,8 @@ vnova:
     request-timeout-ms: 30000
     base-url: "https://generativelanguage.googleapis.com"
     gemini:
-<<<<<<< HEAD
       api-key: ${GEMINI_API_KEY:${LLM_API_KEY:sk-dev-stub-key}}
-=======
-      api-key: "sk-dev-stub-key"
       endpoint: "https://generativelanguage.googleapis.com/v1/models"
->>>>>>> arckit
 
 commerce:
   order-mode: FAKE
