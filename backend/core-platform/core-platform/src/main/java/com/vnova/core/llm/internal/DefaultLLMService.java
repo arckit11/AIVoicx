@@ -60,10 +60,7 @@ public class DefaultLLMService implements LLMService {
     private final ObjectMapper objectMapper;
     private final SessionRepository sessionRepository;
 
-<<<<<<< HEAD
-=======
 
->>>>>>> arckit
     public DefaultLLMService(LLMAdapter adapter) {
         this(adapter, null, null, null, null);
     }
@@ -71,11 +68,8 @@ public class DefaultLLMService implements LLMService {
     public DefaultLLMService(LLMAdapter adapter, LlmProperties llmProperties) {
         this(adapter, llmProperties, null, null, null);
     }
-<<<<<<< HEAD
     
-=======
 
->>>>>>> arckit
     @Autowired
     public DefaultLLMService(
             LLMAdapter adapter,
