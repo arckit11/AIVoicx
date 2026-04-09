@@ -17,9 +17,9 @@ import com.vnova.execution.plugin.model.Product;
  * REST API controller for product catalog operations.
  * Provides endpoints for browsing, searching, and filtering products.
  */
-@RestController
+@RestController(value = "coreProductController")
 @RequestMapping("/api/v1/products")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://localhost:3000"})
 public class ProductController {
     
     private final ProductExecutionGateway productGateway;

@@ -14,14 +14,6 @@ import com.vnova.core.agent.PlatformAgent;
  */
 public interface PluginActionHandler extends PlatformAgent<PluginCommand, PluginResponse> {
 
-    @Override
-    default String agentId() {
-        String simpleName = getClass().getSimpleName();
-        return (simpleName == null || simpleName.isBlank())
-                ? getClass().getName()
-                : simpleName;
-    }
-
     /**
      * Returns the single action this handler supports.
      *

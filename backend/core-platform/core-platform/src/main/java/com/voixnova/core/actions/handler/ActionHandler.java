@@ -9,14 +9,6 @@ import com.voixnova.core.actions.dto.ActionRequest;
  */
 public interface ActionHandler extends PlatformAgent<ActionRequest, Object> {
 
-    @Override
-    default String agentId() {
-        String simpleName = getClass().getSimpleName();
-        return (simpleName == null || simpleName.isBlank())
-                ? getClass().getName()
-                : simpleName;
-    }
-
     /**
      * Determines if this handler supports the given ActionType.
      *

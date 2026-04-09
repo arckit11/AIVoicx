@@ -12,12 +12,15 @@ import java.util.TimeZone;
 @SpringBootApplication
 @ComponentScan({
         "com.vnova.core",
-        "com.voixnova.core",
-        "com.vnova.execution.plugin",
-        "com.vnova.execution.commerce.plugin",
-        "com.vnova.execution.commerce.fake"
+        "com.vnova.execution",
+        "com.voixnova.core"
 })
-@ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.voixnova.core" })
+@ConfigurationPropertiesScan({
+        "com.vnova.core",
+        "com.vnova.core.bootstrap",
+        "com.vnova.ai",
+        "com.voixnova.core"
+})
 @EnableR2dbcRepositories
 public class CorePlatformApplication {
 

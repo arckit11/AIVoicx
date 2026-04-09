@@ -19,7 +19,7 @@ import com.vnova.execution.plugin.model.StockState;
  * Fake product catalog implementation providing 42+ deterministic products
  * for development and testing environments.
  */
-@Component
+@Component("fakeProductCatalogPlugin")
 public class FakeProductCatalogPlugin implements ProductCatalogPlugin {
     
     private final InMemoryProductRepository repository;

@@ -129,6 +129,7 @@ public class ActionExecutionService {
                 executionId,
                 sessionId,
                 request == null ? null : request.getAgentId(),
+                null,
                 requestedAction,
                 AgentExecutionState.INIT,
                 null);
@@ -140,6 +141,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     request == null ? null : request.getAgentId(),
+                    null,
                     requestedAction,
                     AgentExecutionState.FAILED,
                     invalidRequestResponse.errorMessage());
@@ -162,6 +164,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     request.getAgentId(),
+                    null,
                     requestedAction,
                     AgentExecutionState.FAILED,
                     response.errorMessage());
@@ -183,6 +186,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     request.getAgentId(),
+                    null,
                     actionType.name(),
                     AgentExecutionState.FAILED,
                     response.errorMessage());
@@ -199,6 +203,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     request.getAgentId(),
+                    null,
                     actionType.name(),
                     AgentExecutionState.FAILED,
                     response.errorMessage());
@@ -225,6 +230,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     request.getAgentId(),
+                    null,
                     actionType.name(),
                     AgentExecutionState.FAILED,
                     response.errorMessage());
@@ -236,6 +242,7 @@ public class ActionExecutionService {
                 executionId,
                 sessionId,
                 matchingHandler.agentId(),
+                matchingHandler.agentVersion(),
                 actionType.name(),
                 AgentExecutionState.RUNNING,
                 null);
@@ -251,6 +258,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     matchingHandler.agentId(),
+                    matchingHandler.agentVersion(),
                     actionType.name(),
                     AgentExecutionState.COMPLETED,
                     null);
@@ -264,6 +272,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     matchingHandler.agentId(),
+                    matchingHandler.agentVersion(),
                     actionType.name(),
                     AgentExecutionState.TIMED_OUT,
                     response.errorMessage());
@@ -276,6 +285,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     matchingHandler.agentId(),
+                    matchingHandler.agentVersion(),
                     actionType.name(),
                     AgentExecutionState.FAILED,
                     response.errorMessage());
@@ -288,6 +298,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     matchingHandler.agentId(),
+                    matchingHandler.agentVersion(),
                     actionType.name(),
                     AgentExecutionState.FAILED,
                     response.errorMessage());
@@ -320,6 +331,7 @@ public class ActionExecutionService {
             String executionId,
             String sessionId,
             String agentId,
+            String agentVersion,
             String stepName,
             AgentExecutionState state,
             String errorMessage) {
@@ -332,6 +344,7 @@ public class ActionExecutionService {
                     executionId,
                     sessionId,
                     normalizeAgentId(agentId),
+                    agentVersion,
                     resolveStepNumber(state),
                     normalizeStepName(stepName),
                     state.name(),

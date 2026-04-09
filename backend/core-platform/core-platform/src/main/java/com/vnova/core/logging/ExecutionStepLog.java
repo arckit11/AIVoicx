@@ -49,6 +49,9 @@ public class ExecutionStepLog implements Persistable<String> {
     @Column("agent_id")
     private String agentId;
 
+    @Column("agent_version")
+    private String agentVersion;
+
     public ExecutionStepLog() {
         this.newEntity = false;
     }
@@ -57,6 +60,7 @@ public class ExecutionStepLog implements Persistable<String> {
             String executionId,
             String sessionId,
             String agentId,
+            String agentVersion,
             int stepNumber,
             String stepName,
             String status,
@@ -67,6 +71,7 @@ public class ExecutionStepLog implements Persistable<String> {
         this.executionId = executionId;
         this.sessionId = sessionId;
         this.agentId = agentId;
+        this.agentVersion = agentVersion;
         this.stepNumber = stepNumber;
         this.stepName = stepName;
         this.timestamp = Instant.now();
@@ -127,6 +132,10 @@ public class ExecutionStepLog implements Persistable<String> {
         return agentId;
     }
 
+    public String getAgentVersion() {
+        return agentVersion;
+    }
+
     public void setId(String id) {
         this.id = id;
     }
@@ -169,6 +178,10 @@ public class ExecutionStepLog implements Persistable<String> {
 
     public void setAgentId(String agentId) {
         this.agentId = agentId;
+    }
+
+    public void setAgentVersion(String agentVersion) {
+        this.agentVersion = agentVersion;
     }
 
     public void markPersisted() {

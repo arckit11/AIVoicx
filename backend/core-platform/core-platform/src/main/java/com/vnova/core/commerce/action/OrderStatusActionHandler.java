@@ -1,5 +1,7 @@
 package com.vnova.core.commerce.action;
 
+import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
 import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
@@ -17,6 +19,13 @@ import org.springframework.stereotype.Component;
  * ✓ TESTABLE: Can be tested with any OrderPlugin implementation
  */
 @Component
+@AgentIdentifier("commerce.order-status-action")
+@AgentMetadata(
+        name = "Order Status Action Agent",
+        version = "1.0.0",
+        description = "Handles order status action requests by routing them to the configured order plugin.",
+        goal = "Return the latest order status for a requested order."
+)
 public class OrderStatusActionHandler implements ActionHandler {
 
     private final OrderPluginManager orderPluginManager;

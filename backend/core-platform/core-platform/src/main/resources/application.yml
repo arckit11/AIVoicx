@@ -27,6 +27,7 @@ vnova:
     temperature: 0.1
     deterministic: true
     request-timeout-ms: 30000
+    base-url: "https://generativelanguage.googleapis.com"
     gemini:
       api-key: "sk-dev-stub-key"
 
@@ -46,6 +47,11 @@ memory:
     max-context-turns: 50
 
 spring:
+  main:
+    allow-bean-definition-overriding: true
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.actuate.autoconfigure.security.reactive.ReactiveManagementWebSecurityAutoConfiguration
   datasource:
     url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser

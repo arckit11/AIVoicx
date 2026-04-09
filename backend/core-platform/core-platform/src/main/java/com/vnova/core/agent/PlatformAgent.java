@@ -12,10 +12,21 @@ public interface PlatformAgent<C, R> {
      * Stable identifier for logging, routing, and diagnostics.
      */
     default String agentId() {
-        String simpleName = getClass().getSimpleName();
-        return (simpleName == null || simpleName.isBlank())
-                ? getClass().getName()
-                : simpleName;
+        return AgentIdResolver.resolve(this);
+    }
+
+    /**
+     * Discoverable metadata for platform-level agent catalogs.
+     */
+    default AgentDescriptor descriptor() {
+        return AgentMetadataResolver.resolve(this);
+    }
+
+    /**
+     * Declared implementation version for this platform agent.
+     */
+    default String agentVersion() {
+        return descriptor().version();
     }
 
     /**
