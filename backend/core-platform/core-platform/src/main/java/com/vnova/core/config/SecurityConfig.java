@@ -4,30 +4,21 @@ import com.vnova.core.authorization.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
-import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
-import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.server.SecurityWebFilterChain;
-import reactor.core.publisher.Mono;
-
-import java.nio.charset.StandardCharsets;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Centralized REACTIVE security configuration for core-platform.
- *
- * <p>Responsibilities:
- * <ol>
- *   <li>Define a {@link SecurityWebFilterChain} with non-blocking access rules</li>
- *   <li>Register the {@link JwtAuthenticationFilter} as the primary authentication mechanism</li>
- *   <li>Provide consistent reactive error responses</li>
- * </ol>
+ * Centralized servlet security configuration for core-platform.
  */
 @Configuration
-@EnableWebFluxSecurity
+@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -42,13 +33,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                // Disable CSRF for stateless REST API
+                .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
-                // No form-login or HTTP-Basic — JWT only
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
+<<<<<<< HEAD
                 
                 // ── Endpoint access rules ──────────────────────────────
                 .authorizeExchange(exchanges -> exchanges
@@ -94,6 +85,31 @@ public class SecurityConfig {
                             return exchange.getResponse().writeWith(Mono.just(exchange.getResponse().bufferFactory().wrap(bytes)));
                         })
                 )
+=======
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/internal/**").permitAll()
+                        .requestMatchers("/api/system/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
+                        .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .anyRequest().authenticated())
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, ex) ->
+                                JwtAuthenticationFilter.writeJsonError(
+                                        response,
+                                        401,
+                                        "UNAUTHORIZED",
+                                        "Authentication required. Provide a valid Bearer token."))
+                        .accessDeniedHandler((request, response, ex) ->
+                                JwtAuthenticationFilter.writeJsonError(
+                                        response,
+                                        403,
+                                        "FORBIDDEN",
+                                        "Access denied. Insufficient permissions.")))
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
                 .build();
     }
 }

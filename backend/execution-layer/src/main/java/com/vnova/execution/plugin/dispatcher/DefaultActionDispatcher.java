@@ -4,14 +4,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.vnova.execution.commerce.exception.UnsupportedActionException;
 import com.vnova.execution.plugin.handler.ActionHandler;
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
-import com.vnova.execution.plugin.model.ActionExecutionResponse;
 import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.model.ExecutionResponse;
+import com.vnova.execution.plugin.validation.ActionRequestValidator;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -83,7 +83,6 @@ public class DefaultActionDispatcher implements ActionDispatcher {
      *
      * @param handlers All discovered ActionHandler implementations
      */
-    @Autowired
     public DefaultActionDispatcher(List<ActionHandler> handlers) {
         // Build map from handlers
         this.handlerMap = handlers.stream()
@@ -123,7 +122,7 @@ public class DefaultActionDispatcher implements ActionDispatcher {
      * @throws UnsupportedActionException if action is null or unsupported
      */
     @Override
-    public ActionExecutionResponse dispatch(ActionExecutionRequest request) {
+    public ExecutionResponse dispatch(ActionExecutionRequest request) {
         // DEFENSIVE: Null check for action
         if (request.getAction() == null) {
             String errorMsg = "Action is null - unsupported or invalid";
@@ -147,56 +146,14 @@ public class DefaultActionDispatcher implements ActionDispatcher {
             handler.getClass().getSimpleName(),
             request.getSessionId());
 
-        try {
-            // INVOKE: Call handler
-            Object result = handler.handle(request);
-            
-            // WRAP: Convert result to response
-            ActionExecutionResponse response = wrapResult(result);
-            log.info("Dispatcher: Action {} completed successfully for session: {}", 
-                request.getAction().name(),
-                request.getSessionId());
-            return response;
-            
-        } catch (UnsupportedActionException e) {
-            // Re-throw custom exceptions
-            throw e;
-        } catch (Exception e) {
-            // Wrap other exceptions
-            log.error("Dispatcher: Handler {} failed for action {}: {}", 
-                handler.getClass().getSimpleName(),
-                request.getAction().name(),
-                e.getMessage(), 
-                e);
-            return new ActionExecutionResponse(false, "Failed to execute action: " + e.getMessage());
-        }
-    }
+        ActionRequestValidator.validate(request);
 
-
-    /**
-     * Wrap handler result in ActionExecutionResponse.
-     *
-     * Converts handler response (Map or Object) to ActionExecutionResponse.
-     * Assumes handler returns Map with success/message/data fields.
-     *
-     * @param result Handler result
-     * @return ActionExecutionResponse wrapping the result
-     */
-    private ActionExecutionResponse wrapResult(Object result) {
-        if (result instanceof Map) {
-            Map<String, Object> resultMap = (Map<String, Object>) result;
-            boolean success = (Boolean) resultMap.getOrDefault("success", true);
-            String message = (String) resultMap.getOrDefault("message", "Action executed");
-            
-            // Create response with all data from handler result
-            ActionExecutionResponse response = new ActionExecutionResponse(success, message);
-            response.setData(resultMap);
-            return response;
-        } else {
-            // Wrap non-Map result in Map
-            return new ActionExecutionResponse(true, "Result", null, 
-                    Map.of("result", result != null ? result : ""));
-        }
+        // INVOKE: Call handler
+        ExecutionResponse response = handler.handle(request);
+        log.info("Dispatcher: Action {} completed successfully for session: {}", 
+            request.getAction().name(),
+            request.getSessionId());
+        return response;
     }
 
 }

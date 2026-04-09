@@ -2,6 +2,7 @@ package com.vnova.execution.plugin.handler;
 
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 /**
  * Interface for action handlers.
@@ -72,6 +73,6 @@ public interface ActionHandler {
      * @return Response object or Map with result data
      * @throws Exception if handling fails
      */
-    Object handle(ActionExecutionRequest request) throws Exception;
+    ExecutionResponse handle(ActionExecutionRequest request);
 
 }

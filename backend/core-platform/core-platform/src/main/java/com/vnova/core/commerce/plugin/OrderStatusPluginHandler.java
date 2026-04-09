@@ -1,9 +1,11 @@
 package com.vnova.core.commerce.plugin;
 
+import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
 import com.vnova.execution.plugin.PluginResponseBuilder;
 import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
@@ -30,6 +32,13 @@ import java.util.stream.Collectors;
  * Plugin routing is managed by configuration.</p>
  */
 @Component
+@AgentIdentifier("commerce.order-status-plugin")
+@AgentMetadata(
+        name = "Order Status Plugin Agent",
+        version = "1.0.0",
+        description = "Processes order status plugin commands and maps order plugin data into a structured response.",
+        goal = "Return a shopper-friendly order status timeline and delivery view."
+)
 public class OrderStatusPluginHandler implements PluginActionHandler {
 
     private final OrderPluginManager orderPluginManager;
@@ -55,7 +64,7 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("order_id", statusResponse.getOrderId());
-    result.put("current_status", statusResponse.getStatus());
+        result.put("current_status", statusResponse.getStatus());
         result.put("created_at", statusResponse.getCreatedAt() != null ? statusResponse.getCreatedAt().toString() : null);
         result.put("last_updated", statusResponse.getLastUpdated() != null ? statusResponse.getLastUpdated().toString() : null);
 

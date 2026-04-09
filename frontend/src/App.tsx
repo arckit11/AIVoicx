@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Link, BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ShoppingBag, Search, User, Menu, Mic } from 'lucide-react';
 import { useCartStore } from './store';
 import { fetchProducts } from './services/productService';
@@ -26,7 +26,11 @@ function Tracking() {
     setError(null)
     setOrder(null)
     try {
+<<<<<<< HEAD
       const res = await fetch(`http://localhost:8081/api/fake-orders/${queryId}`);
+=======
+      const res = await fetch(`http://localhost:8080/v1/orders/${queryId}/status`);
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
       if (!res.ok) {
         if (res.status === 404) throw new Error('Order not found or invalid format.')
         throw new Error('Failed to fetch order status.')
@@ -48,7 +52,11 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
+<<<<<<< HEAD
       const res = await fetch(`http://localhost:8081/api/fake-orders/${order.orderId}/override`, {
+=======
+      const res = await fetch(`http://localhost:8080/v1/orders/${order.orderId}/status/override`, {
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: overrideStatus })
@@ -67,7 +75,11 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
+<<<<<<< HEAD
       const res = await fetch(`http://localhost:8081/api/fake-orders/${order.orderId}/override`, { method: 'DELETE' });
+=======
+      const res = await fetch(`http://localhost:8080/v1/orders/${order.orderId}/status/override`, { method: 'DELETE' });
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
       if (!res.ok) throw new Error('Failed to clear override.');
       await fetchOrder(order.orderId);
     } catch (err: any) {
@@ -174,6 +186,17 @@ function Tracking() {
       )}
     </div>
   )
+}
+
+function RequireAuth() {
+  const { isAuthenticated } = useCartStore();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <Outlet />;
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
@@ -337,9 +360,11 @@ function App() {
           <Route path="/category/:id" element={<Category />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+          </Route>
           <Route path="/tracking" element={<Tracking />} />
         </Routes>
       </Layout>

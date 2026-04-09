@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { authService } from './services/authService';
 
 export interface Product {
   id: string;
@@ -84,7 +85,15 @@ const storedToken = localStorage.getItem('vnova_auth_token');
 const storedUserStr = localStorage.getItem('vnova_auth_user');
 const storedSessionId = localStorage.getItem('vnova_active_session_id');
 let initialUser = null;
-if (storedUserStr) {
+let initialToken: string | null = storedToken;
+
+if (storedToken && authService.isTokenExpired(storedToken)) {
+  localStorage.removeItem('vnova_auth_token');
+  localStorage.removeItem('vnova_auth_user');
+  initialToken = null;
+}
+
+if (storedUserStr && initialToken) {
   try {
     initialUser = JSON.parse(storedUserStr);
   } catch (e) {
@@ -169,9 +178,9 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   },
 
   // Auth
-  token: storedToken,
+  token: initialToken,
   user: initialUser,
-  isAuthenticated: !!storedToken,
+  isAuthenticated: !!initialToken,
   login: (token, user) => {
     localStorage.setItem('vnova_auth_token', token);
     localStorage.setItem('vnova_auth_user', JSON.stringify(user));

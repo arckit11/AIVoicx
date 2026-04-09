@@ -4,20 +4,21 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.server.ServerWebExchange;
 
 import com.vnova.execution.commerce.model.ErrorResponse;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Global exception handler for all commerce operations (Reactive/WebFlux).
+ * Global exception handler for all commerce operations.
  * 
  * ✓ CONSISTENT: All exceptions return standardized ErrorResponse format
  * ✓ TRACEABLE: Every error includes correlation_id and path
@@ -32,8 +33,9 @@ import lombok.extern.slf4j.Slf4j;
  * - INTERNAL_ERROR: Unexpected server error (500)
  */
 @Slf4j
+@Component("executionCommerceGlobalExceptionHandler")
 @ControllerAdvice
-public class ExecutionGlobalExceptionHandler {
+public class GlobalExceptionHandler {
 
     /**
      * Handle Bean Validation constraint violations.
@@ -43,7 +45,7 @@ public class ExecutionGlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(
             ConstraintViolationException ex,
-            ServerWebExchange exchange) {
+            HttpServletRequest request) {
         
         String validationErrors = ex.getConstraintViolations().stream()
                 .map(ConstraintViolation::getMessage)
@@ -54,8 +56,8 @@ public class ExecutionGlobalExceptionHandler {
         ErrorResponse error = ErrorResponse.of(
                 "VALIDATION_FAILED",
                 "Request validation failed: " + validationErrors,
-                extractCorrelationId(exchange),
-                exchange.getRequest().getPath().value()
+                extractCorrelationId(request),
+                request.getRequestURI()
         );
         
         return ResponseEntity.badRequest().body(error);
@@ -68,7 +70,7 @@ public class ExecutionGlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
-            ServerWebExchange exchange) {
+            HttpServletRequest request) {
         
         String validationErrors = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
@@ -79,8 +81,8 @@ public class ExecutionGlobalExceptionHandler {
         ErrorResponse error = ErrorResponse.of(
                 "VALIDATION_FAILED",
                 "Request body validation failed: " + validationErrors,
-                extractCorrelationId(exchange),
-                exchange.getRequest().getPath().value()
+                extractCorrelationId(request),
+                request.getRequestURI()
         );
         
         return ResponseEntity.badRequest().body(error);
@@ -94,7 +96,7 @@ public class ExecutionGlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(
             IllegalArgumentException ex,
-            ServerWebExchange exchange) {
+            HttpServletRequest request) {
         
         String errorCode = determineErrorCode(ex.getMessage());
         
@@ -103,8 +105,8 @@ public class ExecutionGlobalExceptionHandler {
         ErrorResponse error = ErrorResponse.of(
                 errorCode,
                 ex.getMessage(),
-                extractCorrelationId(exchange),
-                exchange.getRequest().getPath().value()
+                extractCorrelationId(request),
+                request.getRequestURI()
         );
         
         return ResponseEntity.badRequest().body(error);
@@ -117,18 +119,46 @@ public class ExecutionGlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ResponseEntity<ErrorResponse> handleItemNotFound(
             ItemNotFoundException ex,
-            ServerWebExchange exchange) {
+            HttpServletRequest request) {
         
         log.warn("Item not found: {}", ex.getMessage());
         
         ErrorResponse error = ErrorResponse.of(
                 "ITEM_NOT_FOUND",
                 ex.getMessage(),
-                extractCorrelationId(exchange),
-                exchange.getRequest().getPath().value()
+                extractCorrelationId(request),
+                request.getRequestURI()
         );
         
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    /**
+     * Handle UnsupportedActionException (unknown or unsupported action).
+     * 
+     * TRIGGERED BY:
+     * - Action is null
+     * - Action is not in enum (should not happen at HTTP level)
+     * - Action not supported by dispatcher (default case in switch)
+     * 
+     * RESPONSE: 400 BAD_REQUEST with UNSUPPORTED_ACTION error code
+     */
+    @ExceptionHandler(UnsupportedActionException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<ErrorResponse> handleUnsupportedAction(
+            UnsupportedActionException ex,
+            HttpServletRequest request) {
+        
+        log.warn("Unsupported action: {}", ex.getMessage());
+        
+        ErrorResponse error = ErrorResponse.of(
+                "UNSUPPORTED_ACTION",
+                ex.getMessage(),
+                extractCorrelationId(request),
+                request.getRequestURI()
+        );
+        
+        return ResponseEntity.badRequest().body(error);
     }
 
     /**
@@ -138,15 +168,15 @@ public class ExecutionGlobalExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ResponseEntity<ErrorResponse> handleInsufficientStock(
             InsufficientStockException ex,
-            ServerWebExchange exchange) {
+            HttpServletRequest request) {
         
         log.warn("Insufficient stock: {}", ex.getMessage());
         
         ErrorResponse error = ErrorResponse.of(
                 "INSUFFICIENT_STOCK",
                 ex.getMessage(),
-                extractCorrelationId(exchange),
-                exchange.getRequest().getPath().value()
+                extractCorrelationId(request),
+                request.getRequestURI()
         );
         
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
@@ -159,15 +189,15 @@ public class ExecutionGlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ResponseEntity<ErrorResponse> handleGenericException(
             Exception ex,
-            ServerWebExchange exchange) {
+            HttpServletRequest request) {
         
         log.error("Unexpected error", ex);
         
         ErrorResponse error = ErrorResponse.of(
                 "INTERNAL_ERROR",
                 "An unexpected error occurred: " + ex.getClass().getSimpleName(),
-                extractCorrelationId(exchange),
-                exchange.getRequest().getPath().value()
+                extractCorrelationId(request),
+                request.getRequestURI()
         );
         
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
@@ -176,8 +206,8 @@ public class ExecutionGlobalExceptionHandler {
     /**
      * Extract correlation ID from request headers, or generate one.
      */
-    private String extractCorrelationId(ServerWebExchange exchange) {
-        String correlationId = exchange.getRequest().getHeaders().getFirst("X-Correlation-ID");
+    private String extractCorrelationId(HttpServletRequest request) {
+        String correlationId = request.getHeader("X-Correlation-ID");
         if (correlationId == null || correlationId.isEmpty()) {
             correlationId = "auto-" + System.currentTimeMillis();
         }

@@ -2,6 +2,7 @@ package com.vnova.core.agent.service;
 
 import com.vnova.core.agent.dto.AgentExecutionRequest;
 import com.vnova.core.agent.dto.AgentExecutionResponse;
+import com.vnova.core.agent.AgentRegistry;
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
 import com.vnova.core.execution.repository.ExecutionTraceRepository;
 import com.vnova.core.execution.service.ExecutionRecorder;
@@ -28,11 +29,17 @@ public class AgentExecutionService {
     private final ExecutionRecorder executionRecorder;
     private final SessionRepository sessionRepository;
     private final ExecutionTraceRepository traceRepository;
+    private final AgentRegistry agentRegistry;
 
-    public AgentExecutionService(ExecutionRecorder executionRecorder, SessionRepository sessionRepository, ExecutionTraceRepository traceRepository) {
+    public AgentExecutionService(
+            ExecutionRecorder executionRecorder,
+            SessionRepository sessionRepository,
+            ExecutionTraceRepository traceRepository,
+            AgentRegistry agentRegistry) {
         this.executionRecorder = executionRecorder;
         this.sessionRepository = sessionRepository;
         this.traceRepository = traceRepository;
+        this.agentRegistry = agentRegistry;
     }
 
     /**
@@ -44,6 +51,7 @@ public class AgentExecutionService {
      * @return Mono returning the generated Execution ID
      */
     public Mono<AgentExecutionResponse> executeAgent(String agentId, AgentExecutionRequest request) {
+        String agentVersion = agentRegistry.getRequiredDescriptor(agentId).version();
         String executionId = UUID.randomUUID().toString();
         UUID sessionUuid = UUID.fromString(request.sessionId());
 
@@ -61,7 +69,7 @@ public class AgentExecutionService {
                 })
                 .doOnNext(trace -> {
                     // Trigger async background logic to simulate an agent executing
-                    simulateAgentExecution(executionId, request.sessionId(), agentId);
+                    simulateAgentExecution(executionId, request.sessionId(), agentId, agentVersion);
                 })
                 .map(trace -> new AgentExecutionResponse(trace.getExecutionId()));
     }
@@ -72,7 +80,8 @@ public class AgentExecutionService {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Execution not found")))
                 .flatMap(trace -> ReactiveTenantContext.getTenantId()
                         .flatMap(tenantId -> {
-                            if (!tenantId.equals(trace.getTenantId())) {
+                            UUID authenticatedTenantId = UUID.fromString(tenantId);
+                            if (!authenticatedTenantId.equals(trace.getTenantId())) {
                                 return Mono.error(new IllegalArgumentException("Execution not found"));
                             }
                             return Mono.just(trace);
@@ -83,12 +92,13 @@ public class AgentExecutionService {
     /**
      * Stub for asynchronous execution. Records fake steps and then completes.
      */
-    private void simulateAgentExecution(String executionId, String sessionId, String agentId) {
+    private void simulateAgentExecution(String executionId, String sessionId, String agentId, String agentVersion) {
         Mono.delay(Duration.ofSeconds(1))
                 .flatMap(l -> executionRecorder.recordStepReactive(
                         executionId,
                         sessionId,
                         agentId,
+                        agentVersion,
                         1,
                         "Initialize Context",
                         "SUCCESS",
@@ -101,6 +111,7 @@ public class AgentExecutionService {
                         executionId,
                         sessionId,
                         agentId,
+                        agentVersion,
                         2,
                         "Execute Reasoning",
                         "SUCCESS",

@@ -1,11 +1,11 @@
 package com.vnova.execution.plugin.handler;
 
-import java.util.Map;
-
 import org.springframework.stereotype.Service;
 
+import com.vnova.execution.plugin.adapter.FakeCommerceAdapter;
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,8 +27,7 @@ import lombok.extern.slf4j.Slf4j;
  * ✅ Isolated Logging: Logs its own execution with handler name
  *
  * DEPENDENCIES:
- * - Currently: None (stateless stub)
- * - Future: CartService (to manage actual cart state)
+ * - FakeCommerceAdapter (adapter layer for commerce operations)
  *
  * DESIGN:
  * - @Service: Spring component for dependency injection
@@ -36,19 +35,8 @@ import lombok.extern.slf4j.Slf4j;
  * - implements ActionHandler: Part of plugin architecture
  *
  * FUTURE INTEGRATION:
- * When adding CartService dependency:
- *
- * private final CartService cartService;
- *
- * public AddToCartHandler(CartService cartService) {
- *     this.cartService = cartService;
- * }
- *
- * Then in handle(): cartService.addItem(productId, quantity, sessionId)
- *
- * STUB IMPLEMENTATION:
- * - Currently returns dummy response
- * - TODO: Integrate with CartService
+ * - Adapter can be swapped to call real commerce APIs
+ * - Handler remains unchanged and delegates to adapter
  *
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType ADD_TO_CART action type
@@ -57,31 +45,22 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class AddToCartHandler implements ActionHandler {
 
+    private final FakeCommerceAdapter adapter;
+
+    public AddToCartHandler(FakeCommerceAdapter adapter) {
+        this.adapter = adapter;
+    }
+
     @Override
     public ActionType getSupportedAction() {
         return ActionType.ADD_TO_CART;
     }
 
     @Override
-    public Object handle(ActionExecutionRequest request) throws Exception {
+    public ExecutionResponse handle(ActionExecutionRequest request) {
         log.info("AddToCartHandler: Processing ADD_TO_CART action for session: {}", request.getSessionId());
-        
-        Map<String, Object> payload = request.getPayload();
-        String productId = (String) payload.get("productId");
-        Integer quantity = ((Number) payload.get("quantity")).intValue();
-        
-        log.info("AddToCartHandler: Adding {} units of product {} to cart", quantity, productId);
-        
-        // STUB: Return dummy response
-        // TODO: Integrate with CartService to actually add to cart
-        return Map.of(
-            "success", true,
-            "message", "Item added to cart",
-            "product_id", productId,
-            "quantity", quantity,
-            "session_id", request.getSessionId(),
-            "cart_updated", true
-        );
+
+        return adapter.addToCart(request.getPayload(), request.getSessionId());
     }
 
 }

@@ -3,50 +3,53 @@ package com.vnova.core.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
+<<<<<<< HEAD
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+=======
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Global CORS configuration for the core-platform.
- *
- * <p>Allows the Vite dev-server frontend (localhost:5173–5176) and
- * any other local dev origins to make cross-origin requests to all
- * backend endpoints.</p>
+ * Browser CORS configuration for local frontend development.
  */
 @Configuration
 public class CorsConfig {
 
     @Bean
+<<<<<<< HEAD
     public UrlBasedCorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
         // Allowed frontend origins (Vite dev-server ports)
         config.setAllowedOrigins(Arrays.asList(
+=======
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of(
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
                 "http://localhost:5173",
                 "http://localhost:5174",
                 "http://localhost:5175",
                 "http://localhost:5176",
+<<<<<<< HEAD
                 "http://localhost:8081", // Allow self for testing
                 "http://localhost:3000",
                 "http://localhost:8080"
+=======
+                "http://localhost:3000"
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
         ));
-
-        // Allow all standard HTTP methods
-        config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-
-        // Allow all headers (Authorization, Content-Type, X-Correlation-ID, etc.)
-        config.setAllowedHeaders(List.of("*"));
-
-        // Allow credentials (cookies, Authorization header)
-        config.setAllowCredentials(true);
-
-        // Cache preflight response for 1 hour
-        config.setMaxAge(3600L);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Correlation-ID", "X-Session-ID"));
+        configuration.setExposedHeaders(List.of("Authorization"));
+        configuration.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+<<<<<<< HEAD
         // Apply to ALL endpoints
         source.registerCorsConfiguration("/**", config);
 
@@ -56,5 +59,9 @@ public class CorsConfig {
     @Bean
     public CorsWebFilter corsFilter(UrlBasedCorsConfigurationSource source) {
         return new CorsWebFilter(source);
+=======
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+>>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
     }
 }

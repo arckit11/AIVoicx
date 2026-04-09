@@ -1,11 +1,11 @@
 package com.vnova.execution.plugin.handler;
 
-import java.util.Map;
-
 import org.springframework.stereotype.Service;
 
+import com.vnova.execution.plugin.adapter.FakeCommerceAdapter;
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,8 +34,7 @@ import lombok.extern.slf4j.Slf4j;
  * - Completely independent execution flow
  *
  * DEPENDENCIES:
- * - Currently: None (stateless stub)
- * - Future: OrderService, PaymentService (injected via constructor)
+ * - FakeCommerceAdapter (adapter layer for commerce operations)
  *
  * DESIGN:
  * - @Service: Spring component for dependency injection
@@ -43,25 +42,8 @@ import lombok.extern.slf4j.Slf4j;
  * - implements ActionHandler: Part of plugin architecture
  *
  * FUTURE INTEGRATION:
- * When adding OrderService and PaymentService:
- *
- * private final OrderService orderService;
- * private final PaymentService paymentService;
- *
- * public CheckoutHandler(OrderService orderService, PaymentService paymentService) {
- *     this.orderService = orderService;
- *     this.paymentService = paymentService;
- * }
- *
- * Then in handle():
- *     paymentService.processPayment(...)
- *     orderService.createOrder(...)
- *
- * NOTE: Still isolated - no calls to other handlers, only to services
- *
- * STUB IMPLEMENTATION:
- * - Currently returns dummy order
- * - TODO: Integrate with OrderService and PaymentService
+ * - Adapter can be swapped to call real commerce APIs
+ * - Handler remains unchanged and delegates to adapter
  *
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType CHECKOUT action type
@@ -70,26 +52,22 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class CheckoutHandler implements ActionHandler {
 
+    private final FakeCommerceAdapter adapter;
+
+    public CheckoutHandler(FakeCommerceAdapter adapter) {
+        this.adapter = adapter;
+    }
+
     @Override
     public ActionType getSupportedAction() {
         return ActionType.CHECKOUT;
     }
 
     @Override
-    public Object handle(ActionExecutionRequest request) throws Exception {
+    public ExecutionResponse handle(ActionExecutionRequest request) {
         log.info("CheckoutHandler: Processing CHECKOUT action for session: {}", request.getSessionId());
-        
-        log.info("CheckoutHandler: Initiating checkout");
-        
-        // STUB: Return dummy order
-        // TODO: Integrate with OrderService to process payment and create order
-        return Map.of(
-            "success", true,
-            "message", "Checkout initiated",
-            "session_id", request.getSessionId(),
-            "checkout_status", "initiated",
-            "order_id", "ORD-" + System.nanoTime()
-        );
+
+        return adapter.checkout(request.getPayload(), request.getSessionId());
     }
 
 }
