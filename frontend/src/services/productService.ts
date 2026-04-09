@@ -1,6 +1,6 @@
 import { PRODUCTS } from '../data';
 
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const API_BASE_URL = 'http://localhost:8081/api/v1';
 
 // Map category to Unsplash search term
 function getImageUrlForProduct(productName: string, category: string): string {

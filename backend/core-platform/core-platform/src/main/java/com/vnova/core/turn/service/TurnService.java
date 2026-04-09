@@ -39,22 +39,25 @@ public class TurnService {
     private final ConversationSessionRepository sessionRepository;
     private final ObjectMapper objectMapper;
     private final LLMService llmService;
+    private final com.vnova.core.turn.pipeline.providers.ElevenLabsTtsProvider ttsProvider;
 
-    public TurnService(TurnRepository turnRepository, ConversationSessionRepository sessionRepository, ObjectMapper objectMapper, LLMService llmService) {
+    public TurnService(TurnRepository turnRepository, ConversationSessionRepository sessionRepository, ObjectMapper objectMapper, LLMService llmService, com.vnova.core.turn.pipeline.providers.ElevenLabsTtsProvider ttsProvider) {
         this.turnRepository = turnRepository;
         this.sessionRepository = sessionRepository;
         this.objectMapper = objectMapper;
         this.llmService = llmService;
+        this.ttsProvider = ttsProvider;
+    }
+
+    public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
+        return processTurn(request, correlationId, null);
     }
 
     /**
-     * Accepts a turn request, persists it to the database, and returns a response.
-     *
-     * @param request the validated request payload
-     * @return Mono of the response indicating RECEIVED status
+     * Accepts a turn request with an optional pre-assigned turnId.
      */
-    public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
-        UUID turnId = UUID.randomUUID();
+    public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId, UUID turnId) {
+        final UUID activeTurnId = turnId != null ? turnId : UUID.randomUUID();
         
         // Define the prompt for intent extraction
         String systemMessage = """
@@ -71,33 +74,51 @@ public class TurnService {
         LLMRequest llmRequest = LLMRequest.of(request.inputContent(), systemMessage);
         llmRequest.setSessionId(request.sessionId().toString());
         
-        return createTurnInternal(request.sessionId(), correlationId, turnId, request.inputType(), request.inputContent(), request.metadata())
+        return createTurnInternal(request.sessionId(), correlationId, activeTurnId, request.inputType(), request.inputContent(), request.metadata())
             .flatMap(initialResponse -> 
                 Mono.fromFuture(llmService.generateAsync(llmRequest))
-                    .map(llmResponse -> {
+                    .flatMap(llmResponse -> {
                         String rawText = llmResponse.getContent();
                         String cleanJson = rawText.replace("```json", "").replace("```", "").trim();
                         
-                        // We return the processed JSON in the message field for the frontend to consume
-                        return new TurnResponse(
-                            initialResponse.turnId(),
-                            initialResponse.sessionId(),
-                            ProcessingState.COMPLETED,
-                            cleanJson
-                        );
+                        String feedback = "Done.";
+                        try {
+                            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(cleanJson);
+                            if (root.has("feedback")) {
+                                feedback = root.get("feedback").asText();
+                            }
+                        } catch (Exception e) {
+                            log.warn("Could not parse LLM JSON for feedback extraction: {}", e.getMessage());
+                        }
+                        
+                        final String finalJson = cleanJson;
+                        // Use the TTS provider to synthesize, then update DB
+                        return ttsProvider.synthesize(feedback)
+                                .flatMap(audioPath -> turnRepository.findById(activeTurnId)
+                                        .flatMap(entity -> {
+                                            entity.setResponseAudioPath(audioPath);
+                                            return turnRepository.save(entity);
+                                        })
+                                        .thenReturn(audioPath))
+                                .thenReturn(new TurnResponse(
+                                    initialResponse.turnId(),
+                                    initialResponse.sessionId(),
+                                    ProcessingState.COMPLETED,
+                                    finalJson
+                                ));
                     })
                     .onErrorResume(e -> {
-                        log.error("LLM processing failed for turn={}", turnId, e);
+                        log.error("LLM or TTS processing failed for turn={}", activeTurnId, e);
                         return Mono.just(new TurnResponse(
                             initialResponse.turnId(),
                             initialResponse.sessionId(),
                             ProcessingState.FAILED,
-                            "Turn accepted but AI processing failed: " + e.getMessage()
+                            "Turn accepted but processing failed: " + e.getMessage()
                         ));
                     })
             )
             .doOnSuccess(res -> log.info("Turn processed | session={} | turn={} | correlation={} | state={}", 
-                request.sessionId(), turnId, correlationId, res.processingState()));
+                request.sessionId(), activeTurnId, correlationId, res.processingState()));
     }
 
     /**

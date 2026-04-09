@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -219,7 +220,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         long seed = (namespace.canonical() + request.key() + System.nanoTime()).hashCode();
         
         StoredMemoryRecord draft = new StoredMemoryRecord(
-                DeterministicUUID.fromSeed(seed),
+                UUID.randomUUID(),
                 namespace.canonical(),
                 namespace.service(),
                 namespace.agent(),
@@ -265,7 +266,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         long seed = (namespace.canonical() + key + System.nanoTime()).hashCode();
         
         StoredMemoryRecord draft = new StoredMemoryRecord(
-                DeterministicUUID.fromSeed(seed),
+                UUID.randomUUID(),
                 namespace.canonical(),
                 namespace.service(),
                 namespace.agent(),
@@ -316,7 +317,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
         long seed = (namespace.canonical() + key + System.nanoTime()).hashCode();
         
         StoredMemoryRecord draft = new StoredMemoryRecord(
-                DeterministicUUID.fromSeed(seed),
+                UUID.randomUUID(),
                 namespace.canonical(),
                 namespace.service(),
                 namespace.agent(),
@@ -393,7 +394,7 @@ public class DefaultMemoryRecordService implements MemoryRecordService {
                     String rolledBackBy = isBlank(request.rolledBackBy()) ? actor : request.rolledBackBy();
                     
                     StoredMemoryRecord draft = new StoredMemoryRecord(
-                            DeterministicUUID.fromSeed(seed),
+                            UUID.randomUUID(),
                             namespace.canonical(),
                             namespace.service(),
                             namespace.agent(),

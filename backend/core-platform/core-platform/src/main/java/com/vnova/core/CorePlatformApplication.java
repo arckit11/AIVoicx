@@ -11,16 +11,7 @@ import jakarta.annotation.PostConstruct;
 import java.util.TimeZone;
 
 @SpringBootApplication
-@ComponentScan(
-    basePackages = { "com.vnova.core", "com.vnova.execution" },
-    excludeFilters = {
-        @ComponentScan.Filter(
-            type = FilterType.ASSIGNABLE_TYPE,
-            classes = com.vnova.execution.commerce.exception.ExecutionGlobalExceptionHandler.class),
-        @ComponentScan.Filter(
-            type = FilterType.ASSIGNABLE_TYPE,
-            classes = com.vnova.execution.ExecutionLayerApplication.class)
-    })
+@ComponentScan(basePackages = { "com.vnova.core", "com.vnova.execution" })
 @ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.vnova.ai" })
 @EnableR2dbcRepositories
 public class CorePlatformApplication {

@@ -26,7 +26,7 @@ function Tracking() {
     setError(null)
     setOrder(null)
     try {
-      const res = await fetch(`http://localhost:3000/api/fake-orders/${queryId}`);
+      const res = await fetch(`http://localhost:8081/api/fake-orders/${queryId}`);
       if (!res.ok) {
         if (res.status === 404) throw new Error('Order not found or invalid format.')
         throw new Error('Failed to fetch order status.')
@@ -48,7 +48,7 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:3000/api/fake-orders/${order.orderId}/override`, {
+      const res = await fetch(`http://localhost:8081/api/fake-orders/${order.orderId}/override`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: overrideStatus })
@@ -67,7 +67,7 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:3000/api/fake-orders/${order.orderId}/override`, { method: 'DELETE' });
+      const res = await fetch(`http://localhost:8081/api/fake-orders/${order.orderId}/override`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to clear override.');
       await fetchOrder(order.orderId);
     } catch (err: any) {

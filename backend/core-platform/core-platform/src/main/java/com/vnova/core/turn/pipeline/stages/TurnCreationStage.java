@@ -32,13 +32,26 @@ public class TurnCreationStage implements VoicePipelineStage {
             parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
         }
 
-        return turnService.createTurnInternal(
+        String inputContent = request.getAudioFilePath();
+        if (request.getMetadata() != null && request.getMetadata().containsKey("transcript")) {
+            inputContent = (String) request.getMetadata().get("transcript");
+        }
+
+        com.vnova.core.turn.dto.CreateTurnRequest createReq = new com.vnova.core.turn.dto.CreateTurnRequest(
                 request.getSessionId(),
-                request.getCorrelationId(),
-                request.getTurnId(),
                 InputType.VOICE,
-                request.getAudioFilePath(),
+                inputContent,
                 parsedMetadata
-        ).thenReturn(request);
+        );
+
+        return turnService.processTurn(createReq, request.getCorrelationId(), request.getTurnId())
+                .map(response -> {
+                    // Inject the JSON intent into the context so TTS can use it if needed
+                    if (request.getMetadata() == null) {
+                        request.setMetadata(new java.util.HashMap<>());
+                    }
+                    request.getMetadata().put("intent_json", response.message());
+                    return request;
+                });
     }
 }

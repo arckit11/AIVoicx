@@ -1,35 +1,33 @@
 server:
-  port: 3000
+  port: 8081
+
 
 vnova:
   security:
-    jwt-secret: "dev-secret-key-12345678901234567890"
+    jwt-secret: "${JWT_SECRET:W8fnPjGGTIM6+eo1gOhOUHSZGxAunAsZx8pvBqNywe9OCOfH9fkZU65qpD0nzyV6Oz4Jg8yPxvGmy+pMPQ5CMQ==}"
     token-expiration-seconds: 3600
   memory:
     fail-on-startup: false
   database:
     validation-enabled: false
   stt:
-    provider: stub
-    openai:
-      api-key: ${OPENAI_API_KEY:}
-      model: whisper-1
-    google:
-      api-key: ${GOOGLE_STT_API_KEY:}
-      language-code: en-US
+    provider: elevenlabs
   rest:
-    base-url: "http://localhost:3000"
-    execution-layer-url: "http://localhost:3000/execution"
+    base-url: "http://localhost:8081"
+    execution-layer-url: "http://localhost:8081/execution"
+  elevenlabs:
+    api-key: "sk_6b7ee29a3337c659779769d38cb389a40576e3bc9582e663"
+    voice-id: "JBFqnCBsd6RMkjVDRZzb"
   llm:
-    api-key: ${LLM_API_KEY:sk-dev-stub-key}
-    model: "gemini-1.5-flash"
+    api-key: "AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg"
+    model: "gemini-2.5-flash"
     max-tokens: 2048
     temperature: 0.1
     deterministic: true
     request-timeout-ms: 30000
     base-url: "https://generativelanguage.googleapis.com"
     gemini:
-      api-key: ${GEMINI_API_KEY:${LLM_API_KEY:sk-dev-stub-key}}
+      api-key: "AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg"
       endpoint: "https://generativelanguage.googleapis.com/v1/models"
 
 commerce:
@@ -48,6 +46,9 @@ memory:
     max-context-turns: 50
 
 spring:
+  main:
+    web-application-type: reactive
+    allow-bean-definition-overriding: true
   datasource:
     url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser

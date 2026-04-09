@@ -1,6 +1,6 @@
 import { useCartStore } from '../store';
 
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const API_BASE_URL = 'http://localhost:8081/api/v1';
 
 export interface TurnResponse {
   turn_id: string;

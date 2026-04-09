@@ -100,11 +100,17 @@ public class VoiceInputService {
         );
         
         return orchestrator.processVoiceInput(request)
-            .map(completedRequest -> new TurnResponse(
-                completedRequest.getTurnId(),
-                completedRequest.getSessionId(),
-                com.vnova.core.turn.dto.ProcessingState.QUEUED,
-                "Voice turn processing initiated"
-            ));
+            .map(completedRequest -> {
+                String resultJson = "{}";
+                if (completedRequest.getMetadata() != null && completedRequest.getMetadata().containsKey("intent_json")) {
+                    resultJson = (String) completedRequest.getMetadata().get("intent_json");
+                }
+                return new TurnResponse(
+                    completedRequest.getTurnId(),
+                    completedRequest.getSessionId(),
+                    com.vnova.core.turn.dto.ProcessingState.COMPLETED,
+                    resultJson
+                );
+            });
     }
 }

@@ -18,6 +18,7 @@ export interface CartItem {
 
 export interface AssistantState {
   isListening: boolean;
+  isSpeaking: boolean;
   transcript: string;
   response: string | null;
 }
@@ -64,6 +65,7 @@ interface CartStore {
   // Voice Assistant
   assistant: AssistantState;
   setListening: (isListening: boolean) => void;
+  setSpeaking: (isSpeaking: boolean) => void;
   setTranscript: (transcript: string) => void;
   setAssistantResponse: (response: string | null) => void;
 
@@ -139,10 +141,12 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   // Assistant
   assistant: {
     isListening: false,
+    isSpeaking: false,
     transcript: '',
     response: null,
   },
   setListening: (isListening) => set((state) => ({ assistant: { ...state.assistant, isListening } })),
+  setSpeaking: (isSpeaking) => set((state) => ({ assistant: { ...state.assistant, isSpeaking } })),
   setTranscript: (transcript) => set((state) => ({ assistant: { ...state.assistant, transcript } })),
   setAssistantResponse: (response) => set((state) => ({ assistant: { ...state.assistant, response } })),
 

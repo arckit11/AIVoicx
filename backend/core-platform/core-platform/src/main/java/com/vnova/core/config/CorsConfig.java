@@ -3,8 +3,8 @@ package com.vnova.core.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.cors.reactive.CorsWebFilter;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
@@ -20,7 +20,7 @@ import java.util.List;
 public class CorsConfig {
 
     @Bean
-    public CorsFilter corsFilter() {
+    public UrlBasedCorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
         // Allowed frontend origins (Vite dev-server ports)
@@ -29,6 +29,7 @@ public class CorsConfig {
                 "http://localhost:5174",
                 "http://localhost:5175",
                 "http://localhost:5176",
+                "http://localhost:8081", // Allow self for testing
                 "http://localhost:3000",
                 "http://localhost:8080"
         ));
@@ -49,6 +50,11 @@ public class CorsConfig {
         // Apply to ALL endpoints
         source.registerCorsConfiguration("/**", config);
 
-        return new CorsFilter(source);
+        return source;
+    }
+
+    @Bean
+    public CorsWebFilter corsFilter(UrlBasedCorsConfigurationSource source) {
+        return new CorsWebFilter(source);
     }
 }

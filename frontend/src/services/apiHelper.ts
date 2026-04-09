@@ -5,7 +5,7 @@
  * For protected endpoints (sessions, turns, voice), use these helpers.
  */
 
-const API_BASE_URL = 'http://localhost:3000';
+const API_BASE_URL = 'http://localhost:8081';
 
 function getAuthToken(): string | null {
   return localStorage.getItem('vnova_auth_token');

@@ -3,7 +3,7 @@ package com.vnova.core.bootstrap;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
-import com.vnova.ai.utils.DeterministicUUID;
+
 
 /**
  * Utility to generate a unique identifier for the current boot session
@@ -29,8 +29,7 @@ public final class BootIdGenerator {
     LocalDateTime now = LocalDateTime.now();
     String timestamp = now.format(FORMATTER);
 
-    long seed = now.toString().hashCode();
-    String uuidSnippet = DeterministicUUID.fromSeed(seed).toString().substring(0, 8);
+    String uuidSnippet = UUID.randomUUID().toString().substring(0, 8);
 
     return String.format("boot-%s-%s", timestamp, uuidSnippet);
 }

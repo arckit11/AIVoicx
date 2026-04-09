@@ -64,14 +64,17 @@ public class SecurityConfig {
                         .pathMatchers("/v1/sessions/**").permitAll()
                         // Public: plugins (Wildcarded for robustness)
                         .pathMatchers("/v1/plugins/**").permitAll()
+                        // Public: voice processing (Permitted for always-on AI experience)
+                        .pathMatchers("/v1/voice/**").permitAll()
                         // Public: Spring Boot actuators
                         .pathMatchers("/actuator/**").permitAll()
-                        // Public: OPTIONS for CORS preflight
+                        // Public: OPTIONS for CORS preflights
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
                         
                         // Everything else requires authentication
                         .anyExchange().authenticated()
                 )
+                .cors(org.springframework.security.config.Customizer.withDefaults())
 
                 // ── Custom JWT filter ──────────────────────────────────
                 .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
