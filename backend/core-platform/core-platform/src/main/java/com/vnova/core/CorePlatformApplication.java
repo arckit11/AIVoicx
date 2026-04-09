@@ -16,7 +16,7 @@ import java.util.TimeZone;
     excludeFilters = {
         @ComponentScan.Filter(
             type = FilterType.ASSIGNABLE_TYPE,
-            classes = com.vnova.execution.commerce.exception.GlobalExceptionHandler.class),
+            classes = com.vnova.execution.commerce.exception.ExecutionGlobalExceptionHandler.class),
         @ComponentScan.Filter(
             type = FilterType.ASSIGNABLE_TYPE,
             classes = com.vnova.execution.ExecutionLayerApplication.class)

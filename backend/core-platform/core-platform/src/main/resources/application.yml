@@ -30,6 +30,7 @@ vnova:
     base-url: "https://generativelanguage.googleapis.com"
     gemini:
       api-key: ${GEMINI_API_KEY:${LLM_API_KEY:sk-dev-stub-key}}
+      endpoint: "https://generativelanguage.googleapis.com/v1/models"
 
 commerce:
   order-mode: FAKE

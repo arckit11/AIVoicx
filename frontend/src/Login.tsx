@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Phone, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { authService } from './services/authService';
+import { sessionService } from './services/sessionService';
 import { useCartStore } from './store';
 
 export default function Login() {
@@ -48,6 +49,14 @@ export default function Login() {
           email: claims.email,
           roles: claims.roles || []
         });
+
+        // Initialize session
+        try {
+          const session = await sessionService.createSession(claims.tenant_id, claims.user_id);
+          useCartStore.getState().setSessionId(session.session_id);
+        } catch (sessionErr) {
+          console.error("Session initialization failed - Voice Assistant might be restricted", sessionErr);
+        }
         
         setSuccess(true);
         setTimeout(() => navigate('/'), 1000);
@@ -62,6 +71,14 @@ export default function Login() {
           email: claims.email,
           roles: claims.roles || []
         });
+
+        // Initialize session
+        try {
+          const session = await sessionService.createSession(claims.tenant_id, claims.user_id);
+          useCartStore.getState().setSessionId(session.session_id);
+        } catch (sessionErr) {
+          console.error("Session initialization failed - Voice Assistant might be restricted", sessionErr);
+        }
 
         setSuccess(true);
         setTimeout(() => navigate('/'), 1000);

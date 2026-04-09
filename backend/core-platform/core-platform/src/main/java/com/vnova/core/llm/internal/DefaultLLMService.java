@@ -60,6 +60,7 @@ public class DefaultLLMService implements LLMService {
     private final ObjectMapper objectMapper;
     private final SessionRepository sessionRepository;
 
+
     public DefaultLLMService(LLMAdapter adapter) {
         this(adapter, null, null, null, null);
     }
@@ -68,6 +69,7 @@ public class DefaultLLMService implements LLMService {
         this(adapter, llmProperties, null, null, null);
     }
     
+
     @Autowired
     public DefaultLLMService(
             LLMAdapter adapter,

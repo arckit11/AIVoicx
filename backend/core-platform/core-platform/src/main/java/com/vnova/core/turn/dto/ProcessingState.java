@@ -4,5 +4,6 @@ public enum ProcessingState {
     RECEIVED,
     QUEUED,
     PROCESSING,
-    COMPLETED
+    COMPLETED,
+    FAILED
 }
