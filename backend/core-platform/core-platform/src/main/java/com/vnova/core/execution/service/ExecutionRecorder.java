@@ -16,10 +16,6 @@ import com.vnova.core.logging.ExecutionStepLogger;
 
 import reactor.core.publisher.Mono;
 
-/**
- * Service for recording execution traces and steps.
- * Manages the lifecycle of execution recording from start to completion.
- */
 @Service
 public class ExecutionRecorder {
 
@@ -45,10 +41,6 @@ public class ExecutionRecorder {
         this.auditEventService = auditEventService;
     }
 
-    /**
-     * Creates a new execution trace record.
-     * Called at the start of execution to begin recording.
-     */
     public Mono<ExecutionTraceEntity> startRecording(
             String executionId,
             String sessionId,
@@ -61,10 +53,6 @@ public class ExecutionRecorder {
         return traceRepository.save(trace);
     }
 
-    /**
-     * Records a single execution step.
-     * Steps are recorded sequentially as they execute.
-     */
     public ExecutionStepLog recordStep(
             String executionId,
             String sessionId,
@@ -176,10 +164,6 @@ public class ExecutionRecorder {
                         errorMessage).thenReturn(stepLog));
     }
 
-    /**
-     * Marks an execution as completed.
-     * Aggregates step statistics and finalizes the trace.
-     */
     public Mono<ExecutionTraceEntity> completeRecording(
             String executionId,
             int totalSteps,
@@ -211,10 +195,6 @@ public class ExecutionRecorder {
                         error));
     }
 
-    /**
-     * Marks an execution as replayed during debugging.
-     * Tracks when executions are replayed for analysis.
-     */
     public Mono<ExecutionTraceEntity> markAsReplayed(String executionId) {
 
         logger.debug("Marking execution as replayed: {}", executionId);
@@ -228,20 +208,13 @@ public class ExecutionRecorder {
                     return traceRepository.save(trace);
                 })
                 .doOnNext(trace -> logger.info("Execution marked as replayed: {}", executionId))
-                .doOnError(
-                        error -> logger.error("Error marking execution as replayed: {}", executionId, error));
+                .doOnError(error -> logger.error("Error marking execution as replayed: {}", executionId, error));
     }
 
-    /**
-     * Retrieves the latest execution trace for a session.
-     */
     public Mono<ExecutionTraceEntity> getLatestTrace(String sessionId) {
         return traceRepository.findLatestCompletedTraceBySessionId(sessionId);
     }
 
-    /**
-     * Retrieves an execution trace by execution ID.
-     */
     public Mono<ExecutionTraceEntity> getTrace(String executionId) {
         return traceRepository.findByExecutionId(executionId);
     }

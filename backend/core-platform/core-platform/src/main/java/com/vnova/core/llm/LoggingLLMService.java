@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class LoggingLLMService implements LLMService {
 
-    private final LLMService delegate; // actual provider
+    private final LLMService delegate;
     private final ExecutionStepLogger logger;
     private final ExecutionRecorder executionRecorder;
     private final SessionRepository sessionRepository;
@@ -49,7 +49,6 @@ public class LoggingLLMService implements LLMService {
         int step = 1;
 
         try {
-            // 🔹 Log request
             logger.logStep(
                     executionId,
                     sessionId,
@@ -59,15 +58,11 @@ public class LoggingLLMService implements LLMService {
                     "STARTED",
                     request.getPrompt(),
                     null,
-                    null
-            );
+                    null);
 
-            // 🔹 Call LLM
             LLMResponse response = delegate.generate(request);
 
-            // 🔹 Use DecisionResolver for fallback decision
             if (response == null || response.getContent() == null || response.getContent().isEmpty()) {
-
                 logger.logStep(
                         executionId,
                         sessionId,
@@ -77,19 +72,15 @@ public class LoggingLLMService implements LLMService {
                         "TRIGGERED",
                         null,
                         null,
-                        "Empty response detected"
-                );
+                        "Empty response detected");
 
-                // Use DecisionResolver to decide on fallback strategy
                 boolean shouldFallback = decisionResolver.shouldApplyFallback(FailureType.EMPTY_RESPONSE);
-                
                 if (shouldFallback) {
                     response = new LLMResponse();
                     response.setContent("Sorry, I couldn't process that. Please try again.");
                 }
             }
 
-            // 🔹 Log success
             logger.logStep(
                     executionId,
                     sessionId,
@@ -99,18 +90,14 @@ public class LoggingLLMService implements LLMService {
                     "SUCCESS",
                     null,
                     response.getContent(),
-                    null
-            );
+                    null);
 
             completeExecutionTrace(traceState, executionId, "SUCCESS", step - 1);
             return response;
 
         } catch (Exception ex) {
-
-            // 🔹 Classify failure type
             FailureType failureType = classifyFailure(ex);
 
-            // 🔹 Log error
             logger.logStep(
                     executionId,
                     sessionId,
@@ -120,16 +107,13 @@ public class LoggingLLMService implements LLMService {
                     "FAILED",
                     request.getPrompt(),
                     null,
-                    ex.getMessage()
-            );
+                    ex.getMessage());
 
-            // 🔹 Use RecoveryManager for actual recovery
             LLMResponse recovered = recoveryManager.recover(
                     executionId,
                     failureType,
                     request,
-                    ex
-            );
+                    ex);
 
             logger.logStep(
                     executionId,
@@ -140,17 +124,13 @@ public class LoggingLLMService implements LLMService {
                     "COMPLETED",
                     null,
                     recovered.getContent(),
-                    null
-            );
+                    null);
 
             completeExecutionTrace(traceState, executionId, "FAILED", step - 1);
             return recovered;
         }
     }
 
-    /**
-     * Classify the exception into a FailureType
-     */
     private FailureType classifyFailure(Exception ex) {
         if (ex instanceof java.net.SocketTimeoutException) {
             return FailureType.TIMEOUT;
@@ -210,7 +190,6 @@ public class LoggingLLMService implements LLMService {
                     .completeRecording(executionId, totalSteps, completedSteps, failedSteps)
                     .block();
         } catch (Exception ignored) {
-            // Best-effort tracing must not break the main request flow.
         }
     }
 

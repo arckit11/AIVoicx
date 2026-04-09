@@ -1,4 +1,5 @@
 import { API_V1_BASE_URL } from './api';
+import { PRODUCTS } from '../data';
 
 // Map category to Unsplash search term
 function getImageUrlForProduct(_productName: string, category: string): string {
@@ -41,6 +42,27 @@ export interface Product {
   stockState?: string;
 }
 
+function mapLocalProduct(product: Product): Product {
+  return {
+    ...product,
+    category: product.category.toLowerCase(),
+    availability: true,
+    stockState: 'IN_STOCK',
+  };
+}
+
+function fallbackProducts(): Product[] {
+  return PRODUCTS.map((product) => mapLocalProduct({
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    image: product.image,
+    category: product.category,
+    description: product.description,
+    availability: true,
+  }));
+}
+
 export async function fetchProducts(): Promise<Product[]> {
   try {
     console.log('Fetching products from:', API_V1_BASE_URL + '/products');
@@ -55,6 +77,9 @@ export async function fetchProducts(): Promise<Product[]> {
     // Backend returns array directly: [...] or wrapped in object { value: [...] }
     const products = Array.isArray(data) ? data : (data.value || data.products || []);
     console.log('Mapped products:', products.length, 'items');
+    if (products.length === 0) {
+      return fallbackProducts();
+    }
     return products.map((p: BackendProduct) => ({
       id: p.id,
       name: p.name,
@@ -67,7 +92,7 @@ export async function fetchProducts(): Promise<Product[]> {
     }));
   } catch (error) {
     console.error('Error fetching products:', error);
-    return [];
+    return fallbackProducts();
   }
 }
 
@@ -106,6 +131,9 @@ export async function fetchProductsByCategory(category: string): Promise<Product
     
     // Backend returns array directly: [...] or wrapped in object { value: [...] }
     const products = Array.isArray(data) ? data : (data.value || data.products || []);
+    if (products.length === 0) {
+      return fallbackProducts().filter((product) => product.category === category.toLowerCase());
+    }
     return products.map((p: BackendProduct) => ({
       id: p.id,
       name: p.name,
@@ -118,6 +146,6 @@ export async function fetchProductsByCategory(category: string): Promise<Product
     }));
   } catch (error) {
     console.error('Error fetching category products:', error);
-    return [];
+    return fallbackProducts().filter((product) => product.category === category.toLowerCase());
   }
 }

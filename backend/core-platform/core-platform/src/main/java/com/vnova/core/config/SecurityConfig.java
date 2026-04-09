@@ -1,24 +1,25 @@
 package com.vnova.core.config;
 
-import com.vnova.core.authorization.JwtAuthenticationFilter;
+import java.nio.charset.StandardCharsets;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.server.SecurityWebFilterChain;
 
-/**
- * Centralized servlet security configuration for core-platform.
- */
+import com.vnova.core.authorization.JwtAuthenticationFilter;
+
+import reactor.core.publisher.Mono;
+
 @Configuration
-@EnableWebSecurity
-@EnableMethodSecurity
+@EnableWebFluxSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -33,35 +34,46 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
-                .cors(Customizer.withDefaults())
+                .cors(cors -> {})
                 .csrf(csrf -> csrf.disable())
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/internal/**").permitAll()
-                        .requestMatchers("/api/system/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
-                        .requestMatchers("/actuator/**").permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .anyRequest().authenticated())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((request, response, ex) ->
-                                JwtAuthenticationFilter.writeJsonError(
-                                        response,
-                                        401,
-                                        "UNAUTHORIZED",
-                                        "Authentication required. Provide a valid Bearer token."))
-                        .accessDeniedHandler((request, response, ex) ->
-                                JwtAuthenticationFilter.writeJsonError(
-                                        response,
-                                        403,
-                                        "FORBIDDEN",
-                                        "Access denied. Insufficient permissions.")))
+                .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers(HttpMethod.OPTIONS).permitAll()
+                        .pathMatchers("/auth").permitAll()
+                        .pathMatchers("/auth/**").permitAll()
+                        .pathMatchers("/api/v1/auth").permitAll()
+                        .pathMatchers("/api/v1/auth/**").permitAll()
+                        .pathMatchers("/internal/**").permitAll()
+                        .pathMatchers("/api/system/**").permitAll()
+                        .pathMatchers("/health").permitAll()
+                        .pathMatchers("/v1/sessions/**").permitAll()
+                        .pathMatchers("/v1/plugins/**").permitAll()
+                        .pathMatchers("/api/fake-orders/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/products").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
+                        .pathMatchers("/actuator/**").permitAll()
+                        .anyExchange().authenticated())
+                .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint((exchange, e) -> {
+                            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                            byte[] bytes = "{\"status\":\"ERROR\",\"error\":{\"errorCode\":\"UNAUTHORIZED\",\"message\":\"Authentication required. Provide a valid Bearer token.\"}}"
+                                    .getBytes(StandardCharsets.UTF_8);
+                            return exchange.getResponse()
+                                    .writeWith(Mono.just(exchange.getResponse().bufferFactory().wrap(bytes)));
+                        })
+                        .accessDeniedHandler((exchange, e) -> {
+                            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                            byte[] bytes = "{\"status\":\"ERROR\",\"error\":{\"errorCode\":\"FORBIDDEN\",\"message\":\"Access denied. Insufficient permissions.\"}}"
+                                    .getBytes(StandardCharsets.UTF_8);
+                            return exchange.getResponse()
+                                    .writeWith(Mono.just(exchange.getResponse().bufferFactory().wrap(bytes)));
+                        }))
                 .build();
     }
 }

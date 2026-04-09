@@ -11,8 +11,6 @@ import org.springframework.stereotype.Service;
 import com.vnova.contracts.memory.MemorySnapshot;
 import com.vnova.contracts.memory.SessionContext;
 import com.vnova.core.authorization.ReactiveTenantContext;
-import com.vnova.core.context.TenantContextHolder;
-import com.vnova.core.exception.MissingTenantContextException;
 import com.vnova.core.exception.SessionExpiredException;
 import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.guard.MemoryAccessValidator;
@@ -139,13 +137,8 @@ public class DefaultMemoryService implements MemoryService {
     }
 
     private Mono<String> resolveAuthenticatedTenantIdOptional() {
-        Mono<String> reactiveTenant = ReactiveTenantContext.getTenantId()
+        return ReactiveTenantContext.getTenantId()
                 .onErrorResume(e -> Mono.empty());
-
-        Mono<String> threadLocalTenant = Mono.fromCallable(TenantContextHolder::getTenantId)
-                .onErrorResume(MissingTenantContextException.class, e -> Mono.empty());
-
-        return reactiveTenant.switchIfEmpty(threadLocalTenant);
     }
 
     private static UUID parseSessionId(String sessionId) {

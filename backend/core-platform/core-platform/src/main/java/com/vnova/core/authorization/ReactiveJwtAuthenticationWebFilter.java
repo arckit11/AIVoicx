@@ -6,6 +6,7 @@ import io.jsonwebtoken.Claims;
 import org.slf4j.MDC;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpResponse;
@@ -31,7 +32,16 @@ public class ReactiveJwtAuthenticationWebFilter implements WebFilter {
     private static final String CORRELATION_ID_HEADER = "X-Correlation-ID";
     private static final String SESSION_ID_HEADER = "X-Session-ID";
     private static final Set<String> PUBLIC_PATH_PREFIXES = Set.of(
-            "/auth", "/internal", "/api/system", "/actuator"
+            "/auth",
+            "/api/v1/auth",
+            "/health",
+            "/internal",
+            "/api/system",
+            "/actuator",
+            "/api/v1/products",
+            "/api/fake-orders",
+            "/v1/sessions",
+            "/v1/plugins"
     );
 
     private final JwtUtility jwtUtility;
@@ -43,7 +53,7 @@ public class ReactiveJwtAuthenticationWebFilter implements WebFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (isPublicPath(path)) {
+        if (exchange.getRequest().getMethod() == HttpMethod.OPTIONS || isPublicPath(path)) {
             return chain.filter(exchange);
         }
 

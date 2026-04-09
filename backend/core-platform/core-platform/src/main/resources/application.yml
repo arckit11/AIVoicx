@@ -21,7 +21,7 @@ vnova:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
   llm:
-    api-key: "sk-dev-stub-key"
+    api-key: ${LLM_API_KEY:sk-dev-stub-key}
     model: "gemini-1.5-flash"
     max-tokens: 2048
     temperature: 0.1
@@ -29,7 +29,8 @@ vnova:
     request-timeout-ms: 30000
     base-url: "https://generativelanguage.googleapis.com"
     gemini:
-      api-key: "sk-dev-stub-key"
+      api-key: ${GEMINI_API_KEY:${LLM_API_KEY:sk-dev-stub-key}}
+      endpoint: "https://generativelanguage.googleapis.com/v1/models"
 
 commerce:
   order-mode: FAKE
@@ -49,6 +50,7 @@ memory:
 spring:
   main:
     allow-bean-definition-overriding: true
+    web-application-type: reactive
   autoconfigure:
     exclude:
       - org.springframework.boot.actuate.autoconfigure.security.reactive.ReactiveManagementWebSecurityAutoConfiguration

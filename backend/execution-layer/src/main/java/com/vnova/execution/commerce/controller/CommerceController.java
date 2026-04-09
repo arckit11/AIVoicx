@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.vnova.execution.action.ActionDispatcher;
-import com.vnova.execution.action.ActionExecutionRequest;
-import com.vnova.execution.action.ActionExecutionResponse;
-import com.vnova.execution.action.ActionRequestValidator;
+import com.vnova.execution.plugin.dispatcher.ActionDispatcher;
+import com.vnova.execution.plugin.model.ActionExecutionRequest;
+import com.vnova.execution.plugin.model.ActionExecutionResponse;
+import com.vnova.execution.plugin.validation.ActionRequestValidator;
 import com.vnova.execution.commerce.model.Cart;
 import com.vnova.execution.commerce.model.OrderCreateRequest;
 import com.vnova.execution.commerce.model.OrderCreateResponse;
