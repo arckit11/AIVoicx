@@ -28,10 +28,10 @@ public class LLMResponseValidator {
                     e);
         }
 
-        if (response.getAction().equalsIgnoreCase(ActionType.ADD_TO_CART.name())
-                && !response.getParameters().containsKey("productId")) {
+        if (response.getAction().equalsIgnoreCase(ActionType.CART_ADD.name())
+                && !response.getParameters().containsKey("sku_id")) {
             throw new LLMResponseValidationException(
-                    "Validation failed: ADD_TO_CART requires a 'productId' parameter");
+                    "Validation failed: CART_ADD requires a 'sku_id' parameter");
         }
     }
 }

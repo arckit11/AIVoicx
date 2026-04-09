@@ -5,16 +5,16 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.core.agent.AgentExecutionProperties;
 import com.vnova.core.agent.AgentExecutionRunner;
-import com.voixnova.core.actions.ActionType;
+import com.vnova.contracts.action.ActionType;
 import com.voixnova.core.actions.dto.ActionRequest;
 import com.voixnova.core.actions.dto.ActionExecutionResponse;
 import com.voixnova.core.actions.execution.ActionExecutionService;
 import com.voixnova.core.actions.execution.ActionResponseBuilder;
-import com.voixnova.core.actions.exception.InvalidActionException;
+import com.vnova.core.actions.exception.InvalidActionException;
 import com.voixnova.core.actions.handler.ActionHandler;
 import com.voixnova.core.actions.schema.ActionPayloadSchemaRegistry;
 import com.voixnova.core.actions.validation.ActionPayloadValidationService;
-import com.voixnova.core.actions.validation.ActionValidationService;
+import com.vnova.core.actions.validation.ActionValidationService;
 
 public class ActionSimulation {
     public static void main(String[] args) {

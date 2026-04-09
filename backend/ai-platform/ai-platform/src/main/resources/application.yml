@@ -1,4 +1,9 @@
+server:
+  port: 8082
+
 spring:
+  application:
+    name: ai-platform
   datasource:
     url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser

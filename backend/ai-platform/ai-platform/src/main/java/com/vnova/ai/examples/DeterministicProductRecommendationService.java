@@ -1,9 +1,11 @@
 package com.vnova.ai.examples;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
 import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMResponse;
 import com.vnova.contracts.llm.LLMService;
-import org.springframework.stereotype.Service;
 
 /**
  * Example service demonstrating deterministic LLM execution.
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
  * AI-driven commerce decisions.
  */
 @Service
+@ConditionalOnProperty(name = "vnova.ai.examples.enabled", havingValue = "true")
 public class DeterministicProductRecommendationService {
 
     private final LLMService llmService;
