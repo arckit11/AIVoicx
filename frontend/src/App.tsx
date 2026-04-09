@@ -14,6 +14,13 @@ import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
 import Login from './Login';
 
+const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
+
+const buildAuthHeaders = (): HeadersInit => {
+  const token = localStorage.getItem('vnova_auth_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 // Embedded Original Dashboard as Tracking Page
 function Tracking() {
   const [orderQuery, setOrderQuery] = useState('')
@@ -26,7 +33,9 @@ function Tracking() {
     setError(null)
     setOrder(null)
     try {
-      const res = await fetch(`http://localhost:3000/api/fake-orders/${queryId}`);
+      const res = await fetch(`${CORE_BASE_URL}/api/fake-orders/${queryId}`, {
+        headers: buildAuthHeaders(),
+      });
       if (!res.ok) {
         if (res.status === 404) throw new Error('Order not found or invalid format.')
         throw new Error('Failed to fetch order status.')
@@ -48,9 +57,9 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:3000/api/fake-orders/${order.orderId}/override`, {
+      const res = await fetch(`${CORE_BASE_URL}/api/fake-orders/${order.orderId}/override`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...buildAuthHeaders() },
         body: JSON.stringify({ status: overrideStatus })
       });
       if (!res.ok) throw new Error('Failed to set override.');
@@ -67,7 +76,10 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:3000/api/fake-orders/${order.orderId}/override`, { method: 'DELETE' });
+      const res = await fetch(`${CORE_BASE_URL}/api/fake-orders/${order.orderId}/override`, {
+        method: 'DELETE',
+        headers: buildAuthHeaders(),
+      });
       if (!res.ok) throw new Error('Failed to clear override.');
       await fetchOrder(order.orderId);
     } catch (err: any) {

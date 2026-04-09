@@ -1,6 +1,5 @@
 package com.vnova.core.config;
 
-import com.vnova.core.authorization.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,6 +14,8 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import reactor.core.publisher.Mono;
 
 import java.nio.charset.StandardCharsets;
+
+import com.vnova.core.authorization.JwtAuthenticationFilter;
 
 /**
  * Centralized REACTIVE security configuration for core-platform.
@@ -53,17 +54,14 @@ public class SecurityConfig {
                 // ── Endpoint access rules ──────────────────────────────
                 .authorizeExchange(exchanges -> exchanges
                         // Public: auth endpoints
-                        .pathMatchers("/auth/**").permitAll()
-                        // Public: product catalog (Restored for storefront browsing)
-                        .pathMatchers("/api/v1/products/**").permitAll()
-                        // Public: order tracking (Restored for guest checkout)
-                        .pathMatchers("/api/fake-orders/**").permitAll()
-                        // Public: health/readiness (WebFlux convention /health)
-                        .pathMatchers("/health", "/internal/**").permitAll()
-                        // Public: session creation & metadata (Wildcarded for robustness)
-                        .pathMatchers("/v1/sessions/**").permitAll()
-                        // Public: plugins (Wildcarded for robustness)
-                        .pathMatchers("/v1/plugins/**").permitAll()
+                        .requestMatchers("/auth/**").permitAll()
+                    // Public: demo storefront endpoints
+                    .requestMatchers("/api/v1/products/**").permitAll()
+                    .requestMatchers("/api/fake-orders/**").permitAll()
+                        // Public: internal health/readiness
+                        .requestMatchers("/internal/**").permitAll()
+                        // Public: system version
+                        .requestMatchers("/api/system/**").permitAll()
                         // Public: Spring Boot actuators
                         .pathMatchers("/actuator/**").permitAll()
                         // Public: OPTIONS for CORS preflight

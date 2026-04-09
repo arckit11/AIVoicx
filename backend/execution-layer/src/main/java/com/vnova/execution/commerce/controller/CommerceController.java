@@ -2,7 +2,6 @@ package com.vnova.execution.commerce.controller;
 
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,10 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.vnova.execution.plugin.dispatcher.ActionDispatcher;
-import com.vnova.execution.plugin.model.ActionExecutionRequest;
-import com.vnova.execution.plugin.model.ActionExecutionResponse;
-import com.vnova.execution.plugin.validation.ActionRequestValidator;
+import com.vnova.execution.commerce.exception.UnsupportedActionException;
 import com.vnova.execution.commerce.model.Cart;
 import com.vnova.execution.commerce.model.OrderCreateRequest;
 import com.vnova.execution.commerce.model.OrderCreateResponse;
@@ -26,6 +22,12 @@ import com.vnova.execution.commerce.plugin.CartPlugin;
 import com.vnova.execution.commerce.plugin.CartPluginManager;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
+import com.vnova.execution.plugin.dispatcher.ActionDispatcher;
+import com.vnova.execution.plugin.formatter.ExecutionResponseFormatter;
+import com.vnova.execution.plugin.model.ActionExecutionRequest;
+import com.vnova.execution.plugin.model.ExecutionErrorCode;
+import com.vnova.execution.plugin.model.ExecutionResponse;
+import com.vnova.execution.plugin.validation.ActionRequestValidator;
 
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -59,12 +61,16 @@ public class CommerceController {
     private final OrderPluginManager orderPluginManager;
     private final CartPluginManager cartPluginManager;
     private final ActionDispatcher actionDispatcher;
+    private final ExecutionResponseFormatter formatter;
 
-    @Autowired
-    public CommerceController(OrderPluginManager orderPluginManager, CartPluginManager cartPluginManager, ActionDispatcher actionDispatcher) {
+    public CommerceController(OrderPluginManager orderPluginManager,
+                              CartPluginManager cartPluginManager,
+                              ActionDispatcher actionDispatcher,
+                              ExecutionResponseFormatter formatter) {
         this.orderPluginManager = orderPluginManager;
         this.cartPluginManager = cartPluginManager;
         this.actionDispatcher = actionDispatcher;
+        this.formatter = formatter;
     }
 
     /**
@@ -77,9 +83,9 @@ public class CommerceController {
      * 2. ActionTypeDeserializer - Converts action string to enum, fails if invalid
      * 3. ActionRequestValidator - Validates action-payload contract
      * 
-     * CONTRACT:
-     * - Input: Valid ActionExecutionRequest with valid ActionType
-     * - Output: ActionExecutionResponse with success status and message
+    * CONTRACT:
+    * - Input: Valid ActionExecutionRequest with valid ActionType
+    * - Output: ExecutionResponse with success status and metadata
      * - On error: Returns 400 Bad Request with error message
      * 
      * Supported actions:
@@ -92,7 +98,7 @@ public class CommerceController {
      * @return Response with action result
      */
     @PostMapping("/execute-action")
-    public ResponseEntity<Map<String, Object>> executeAction(@Valid @RequestBody ActionExecutionRequest request) {
+    public ResponseEntity<ExecutionResponse> executeAction(@Valid @RequestBody ActionExecutionRequest request) {
         log.info("Executing action: {} with session: {}", request.getAction(), request.getSessionId());
         
         try {
@@ -100,27 +106,24 @@ public class CommerceController {
             ActionRequestValidator.validate(request);
             
             // Dispatch the action
-            ActionExecutionResponse response = actionDispatcher.dispatch(request);
+            ExecutionResponse response = actionDispatcher.dispatch(request);
             
-            // Return success response
-            return ResponseEntity.ok(Map.of(
-                "success", response.isSuccess(),
-                "action", request.getAction().name(),
-                "message", response.getMessage(),
-                "data", response.getData() != null ? response.getData() : Map.of()
-            ));
+            return ResponseEntity.ok(response);
+        } catch (UnsupportedActionException e) {
+            log.warn("Unsupported action request: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                formatter.error(ExecutionErrorCode.UNSUPPORTED_ACTION, e.getMessage(), request.getSessionId())
+            );
         } catch (IllegalArgumentException e) {
             log.warn("Invalid action request: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
-                "success", false,
-                "error", e.getMessage()
-            ));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                formatter.error(ExecutionErrorCode.INVALID_PAYLOAD, e.getMessage(), request.getSessionId())
+            );
         } catch (Exception e) {
             log.error("Error executing action: {}", e.getMessage(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                "success", false,
-                "error", "Failed to execute action: " + e.getMessage()
-            ));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                formatter.error(ExecutionErrorCode.INTERNAL_ERROR, "Failed to execute action", request.getSessionId())
+            );
         }
     }
 

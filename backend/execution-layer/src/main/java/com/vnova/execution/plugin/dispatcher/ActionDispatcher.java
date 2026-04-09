@@ -1,7 +1,7 @@
 package com.vnova.execution.plugin.dispatcher;
 
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
-import com.vnova.execution.plugin.model.ActionExecutionResponse;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 /**
  * Action dispatcher interface for the Execution Layer.
@@ -27,13 +27,13 @@ public interface ActionDispatcher {
      *
      * CONTRACT:
      * - Input: Validated ActionExecutionRequest (action, payload, sessionId guaranteed to be non-empty)
-     * - Output: ActionExecutionResponse with success status and message
+     * - Output: ExecutionResponse with success status and metadata
      * - NO BUSINESS LOGIC: Pure forwarding/routing
      * - SYNCHRONOUS: Returns result immediately
      *
      * @param request Validated action execution request
-     * @return Response with success/failure status
+    * @return Response with success/failure status
      */
-    ActionExecutionResponse dispatch(ActionExecutionRequest request);
+    ExecutionResponse dispatch(ActionExecutionRequest request);
 
 }

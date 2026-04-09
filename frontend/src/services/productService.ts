@@ -1,6 +1,11 @@
 import { PRODUCTS } from '../data';
 
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+
+function buildAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem('vnova_auth_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 // Map category to Unsplash search term
 function getImageUrlForProduct(productName: string, category: string): string {
@@ -67,7 +72,9 @@ function fallbackProducts(): Product[] {
 export async function fetchProducts(): Promise<Product[]> {
   try {
     console.log('Fetching products from:', API_BASE_URL + '/products');
-    const response = await fetch(`${API_BASE_URL}/products`);
+    const response = await fetch(`${API_BASE_URL}/products`, {
+      headers: buildAuthHeaders(),
+    });
     if (!response.ok) {
       throw new Error(`Failed to fetch products: ${response.statusText}`);
     }
@@ -99,7 +106,9 @@ export async function fetchProducts(): Promise<Product[]> {
 
 export async function fetchProductById(id: string): Promise<Product | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/${id}`);
+    const response = await fetch(`${API_BASE_URL}/products/${id}`, {
+      headers: buildAuthHeaders(),
+    });
     if (!response.ok) {
       if (response.status === 404) return null;
       throw new Error(`Failed to fetch product: ${response.statusText}`);
@@ -124,7 +133,9 @@ export async function fetchProductById(id: string): Promise<Product | null> {
 
 export async function fetchProductsByCategory(category: string): Promise<Product[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/category/${category}`);
+    const response = await fetch(`${API_BASE_URL}/products/category/${category}`, {
+      headers: buildAuthHeaders(),
+    });
     if (!response.ok) {
       throw new Error(`Failed to fetch category products: ${response.statusText}`);
     }

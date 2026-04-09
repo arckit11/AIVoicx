@@ -1,12 +1,11 @@
 package com.vnova.execution.plugin.handler;
 
-import java.util.Map;
-
 import org.springframework.stereotype.Service;
 
+import com.vnova.execution.plugin.adapter.FakeCommerceAdapter;
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
-import com.vnova.execution.plugin.validation.ActionRequestValidator;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,8 +33,7 @@ import lombok.extern.slf4j.Slf4j;
  * - Completely independent flow
  *
  * DEPENDENCIES:
- * - Currently: None (stateless stub)
- * - Future: ProductSearchService (to query product catalog)
+ * - FakeCommerceAdapter (adapter layer for commerce operations)
  *
  * DESIGN:
  * - @Service: Spring component for dependency injection
@@ -43,19 +41,8 @@ import lombok.extern.slf4j.Slf4j;
  * - implements ActionHandler: Part of plugin architecture
  *
  * FUTURE INTEGRATION:
- * When adding ProductSearchService dependency:
- *
- * private final ProductSearchService searchService;
- *
- * public SearchProductsHandler(ProductSearchService searchService) {
- *     this.searchService = searchService;
- * }
- *
- * Then in handle(): searchService.search(query, category, limit)
- *
- * STUB IMPLEMENTATION:
- * - Currently returns empty results
- * - TODO: Integrate with ProductSearchService to perform actual search
+ * - Adapter can be swapped to call real commerce APIs
+ * - Handler remains unchanged and delegates to adapter
  *
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType SEARCH_PRODUCTS action type
@@ -64,34 +51,22 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class SearchProductsHandler implements ActionHandler {
 
+    private final FakeCommerceAdapter adapter;
+
+    public SearchProductsHandler(FakeCommerceAdapter adapter) {
+        this.adapter = adapter;
+    }
+
     @Override
     public ActionType getSupportedAction() {
         return ActionType.SEARCH_PRODUCTS;
     }
 
     @Override
-    public Object handle(ActionExecutionRequest request) throws Exception {
+    public ExecutionResponse handle(ActionExecutionRequest request) {
         log.info("SearchProductsHandler: Processing SEARCH_PRODUCTS action for session: {}", request.getSessionId());
-        
-        Map<String, Object> payload = request.getPayload();
-        String query = ActionRequestValidator.getStringField(payload, "query", "");
-        String category = ActionRequestValidator.getStringField(payload, "category", "");
-        int limit = ActionRequestValidator.getIntField(payload, "limit").orElse(10);
-        
-        log.info("SearchProductsHandler: Searching for products - query: '{}', category: '{}', limit: {}", 
-                 query, category, limit);
-        
-        // STUB: Return empty results
-        // TODO: Integrate with ProductSearchService to perform actual search
-        return Map.of(
-            "success", true,
-            "message", "Search executed",
-            "products", java.util.List.of(),
-            "query", query,
-            "category", category,
-            "limit", limit,
-            "result_count", 0
-        );
+
+        return adapter.searchProducts(request.getPayload(), request.getSessionId());
     }
 
 }

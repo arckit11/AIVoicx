@@ -44,6 +44,11 @@ services:
       - "8082:8082"
     environment:
       VNOVA_LLM_API_KEY: ${LLM_API_KEY:-dev-placeholder}
+      VNOVA_LLM_GEMINI_API_KEY: ${LLM_API_KEY:-dev-placeholder}
+      VNOVA_LLM_MODEL: ${LLM_MODEL:-gemini-1.5-flash}
+      VNOVA_LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
+      VNOVA_LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
+      VNOVA_LLM_DETERMINISTIC: ${LLM_DETERMINISTIC:-true}
 
   # Execution Layer
   execution-layer:
