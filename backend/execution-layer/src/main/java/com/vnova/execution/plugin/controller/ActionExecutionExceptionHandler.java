@@ -10,7 +10,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.vnova.execution.plugin.model.ActionExecutionErrorResponse;
+import com.vnova.execution.commerce.exception.UnsupportedActionException;
+import com.vnova.execution.plugin.formatter.ExecutionResponseFormatter;
+import com.vnova.execution.plugin.model.ActionExecutionRequest;
+import com.vnova.execution.plugin.model.ExecutionErrorCode;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -19,42 +23,27 @@ import lombok.extern.slf4j.Slf4j;
  * Global exception handler for action execution layer.
  *
  * Handles all validation and request parsing errors for the /execute-action endpoint.
- *
- * CONTRACT:
- * - All validation errors return 400 BAD REQUEST
- * - All responses follow ActionExecutionErrorResponse format
- * - Error codes are standardized for client handling
- * - No business logic errors handled here (only schema/input contract)
- *
- * ERROR CODES:
- * - VALIDATION_ERROR: Request field validation failed
- * - INVALID_JSON: Malformed JSON in request body
- * - INVALID_REQUEST: Other request format issues
- *
- * ✓ STRUCTURED: All errors follow standard format
- * ✓ LOGGED: All errors logged for debugging
- * ✓ TRACEABLE: Includes request path and timestamp
  */
 @Slf4j
 @RestControllerAdvice(basePackages = "com.vnova.execution.plugin.controller")
 public class ActionExecutionExceptionHandler {
 
+    private final ExecutionResponseFormatter formatter;
+
+    public ActionExecutionExceptionHandler(ExecutionResponseFormatter formatter) {
+        this.formatter = formatter;
+    }
+
     /**
      * Handle Bean Validation constraint violations.
-     *
-     * Triggered when @Valid annotation detects validation violations:
-     * - @NotBlank violations
-     * - @NotNull violations
-     * - Any other constraint violations
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ActionExecutionErrorResponse> handleValidationException(
+    public ResponseEntity<ExecutionResponse> handleValidationException(
             MethodArgumentNotValidException ex,
             HttpServletRequest request) {
 
         List<String> validationErrors = new ArrayList<>();
 
-        // Extract all validation error messages
         ex.getBindingResult().getFieldErrors().forEach(error ->
                 validationErrors.add(
                         "Field '" + error.getField() + "': " + error.getDefaultMessage()
@@ -69,11 +58,11 @@ public class ActionExecutionExceptionHandler {
 
         log.warn("Request validation failed. Path: {}. Errors: {}", request.getRequestURI(), validationErrors);
 
-        ActionExecutionErrorResponse errorResponse = new ActionExecutionErrorResponse(
-                "VALIDATION_ERROR",
-                "Request validation failed. Check 'validation_errors' for details.",
-                validationErrors,
-                request.getRequestURI()
+        String message = "Request validation failed: " + String.join("; ", validationErrors);
+        ExecutionResponse errorResponse = formatter.error(
+            ExecutionErrorCode.VALIDATION_ERROR,
+            message,
+            resolveSessionId(request, ex.getBindingResult().getTarget())
         );
 
         return ResponseEntity
@@ -83,26 +72,63 @@ public class ActionExecutionExceptionHandler {
 
     /**
      * Handle malformed JSON in request body.
-     *
-     * Triggered when the JSON cannot be parsed or mapped to ActionExecutionRequest:
-     * - Invalid JSON structure
-     * - Missing required fields during deserialization
-     * - Type mismatch (e.g., action is a number instead of string)
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ActionExecutionErrorResponse> handleJsonException(
+    public ResponseEntity<ExecutionResponse> handleJsonException(
             HttpMessageNotReadableException ex,
             HttpServletRequest request) {
 
-        log.warn("Invalid JSON in request. Path: {}. Cause: {}", 
-                 request.getRequestURI(), 
-                 ex.getRootCause() != null ? ex.getRootCause().getMessage() : ex.getMessage());
+        Throwable rootCause = ex.getRootCause();
+        String causeMessage = rootCause != null ? rootCause.getMessage() : ex.getMessage();
+        log.warn("Invalid JSON in request. Path: {}. Cause: {}",
+             request.getRequestURI(),
+             causeMessage);
 
-        ActionExecutionErrorResponse errorResponse = new ActionExecutionErrorResponse(
-                "INVALID_JSON",
-                "Request body contains invalid JSON or cannot be deserialized to ActionExecutionRequest. " +
-                "Expected format: {\"action\": \"...\", \"payload\": {...}, \"session_id\": \"...\"}",
-                request.getRequestURI()
+        ExecutionResponse errorResponse = formatter.error(
+            ExecutionErrorCode.VALIDATION_ERROR,
+            "Request body contains invalid JSON or cannot be deserialized to ActionExecutionRequest. " +
+            "Expected format: {\"action\": \"...\", \"payload\": {...}, \"session_id\": \"...\"}",
+            resolveSessionId(request, null)
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(UnsupportedActionException.class)
+    public ResponseEntity<ExecutionResponse> handleUnsupportedAction(
+            UnsupportedActionException ex,
+            HttpServletRequest request) {
+
+        log.warn("Unsupported action. Path: {}. Error: {}",
+                 request.getRequestURI(),
+                 ex.getMessage());
+
+        ExecutionResponse errorResponse = formatter.error(
+            ExecutionErrorCode.UNSUPPORTED_ACTION,
+            ex.getMessage(),
+            resolveSessionId(request, null)
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ExecutionResponse> handleInvalidPayload(
+            IllegalArgumentException ex,
+            HttpServletRequest request) {
+
+        log.warn("Invalid payload. Path: {}. Error: {}",
+                 request.getRequestURI(),
+                 ex.getMessage());
+
+        ExecutionResponse errorResponse = formatter.error(
+            ExecutionErrorCode.INVALID_PAYLOAD,
+            ex.getMessage(),
+            resolveSessionId(request, null)
         );
 
         return ResponseEntity
@@ -112,28 +138,41 @@ public class ActionExecutionExceptionHandler {
 
     /**
      * Generic exception handler for other unexpected errors.
-     *
-     * Fallback for any unexpected exceptions not caught by specific handlers.
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ActionExecutionErrorResponse> handleGenericException(
+    public ResponseEntity<ExecutionResponse> handleGenericException(
             Exception ex,
             HttpServletRequest request) {
 
-        log.error("Unexpected error processing request. Path: {}. Error: {}", 
-                  request.getRequestURI(), 
-                  ex.getMessage(), 
+        log.error("Unexpected error processing request. Path: {}. Error: {}",
+                  request.getRequestURI(),
+                  ex.getMessage(),
                   ex);
 
-        ActionExecutionErrorResponse errorResponse = new ActionExecutionErrorResponse(
-                "INTERNAL_ERROR",
-                "An unexpected error occurred processing your request. Please try again.",
-                request.getRequestURI()
+        ExecutionResponse errorResponse = formatter.error(
+            ExecutionErrorCode.INTERNAL_ERROR,
+            "An unexpected error occurred processing your request. Please try again.",
+            resolveSessionId(request, null)
         );
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(errorResponse);
+    }
+
+    private String resolveSessionId(HttpServletRequest request, Object target) {
+        if (target instanceof ActionExecutionRequest actionRequest) {
+            if (actionRequest.getSessionId() != null && !actionRequest.getSessionId().isBlank()) {
+                return actionRequest.getSessionId();
+            }
+        }
+
+        Object sessionId = request.getAttribute("sessionId");
+        if (sessionId instanceof String sessionIdValue && !sessionIdValue.isBlank()) {
+            return sessionIdValue;
+        }
+
+        return null;
     }
 
 }

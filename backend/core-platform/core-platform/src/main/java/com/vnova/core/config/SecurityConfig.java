@@ -1,6 +1,5 @@
 package com.vnova.core.config;
 
-import com.vnova.core.authorization.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +10,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import com.vnova.core.authorization.JwtAuthenticationFilter;
 
 /**
  * Centralized security configuration for core-platform.
@@ -68,6 +69,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public: auth endpoints
                         .requestMatchers("/auth/**").permitAll()
+                    // Public: demo storefront endpoints
+                    .requestMatchers("/api/v1/products/**").permitAll()
+                    .requestMatchers("/api/fake-orders/**").permitAll()
                         // Public: internal health/readiness
                         .requestMatchers("/internal/**").permitAll()
                         // Public: system version

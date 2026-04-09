@@ -1,11 +1,11 @@
 package com.vnova.execution.plugin.handler;
 
-import java.util.Map;
-
 import org.springframework.stereotype.Service;
 
+import com.vnova.execution.plugin.adapter.FakeCommerceAdapter;
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.model.ExecutionResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,8 +27,7 @@ import lombok.extern.slf4j.Slf4j;
  * ✅ Isolated Logging: Logs its own execution with handler name
  *
  * DEPENDENCIES:
- * - Currently: None (stateless stub)
- * - Future: CartService (to manage actual cart state)
+ * - FakeCommerceAdapter (adapter layer for commerce operations)
  *
  * DESIGN:
  * - @Service: Spring component for dependency injection
@@ -37,23 +36,8 @@ import lombok.extern.slf4j.Slf4j;
  * - Completely independent from AddToCartHandler (different responsibility)
  *
  * FUTURE INTEGRATION:
- * When adding CartService dependency:
- *
- * private final CartService cartService;
- *
- * public RemoveFromCartHandler(CartService cartService) {
- *     this.cartService = cartService;
- * }
- *
- * Then in handle(): cartService.removeItem(productId, sessionId)
- *
- * IMPORTANT: Though both use CartService, they remain isolated
- * because they do NOT call each other. Each independently calls
- * its own dependency (CartService).
- *
- * STUB IMPLEMENTATION:
- * - Currently returns dummy response
- * - TODO: Integrate with CartService
+ * - Adapter can be swapped to call real commerce APIs
+ * - Handler remains unchanged and delegates to adapter
  *
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType REMOVE_FROM_CART action type
@@ -62,29 +46,22 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class RemoveFromCartHandler implements ActionHandler {
 
+    private final FakeCommerceAdapter adapter;
+
+    public RemoveFromCartHandler(FakeCommerceAdapter adapter) {
+        this.adapter = adapter;
+    }
+
     @Override
     public ActionType getSupportedAction() {
         return ActionType.REMOVE_FROM_CART;
     }
 
     @Override
-    public Object handle(ActionExecutionRequest request) throws Exception {
+    public ExecutionResponse handle(ActionExecutionRequest request) {
         log.info("RemoveFromCartHandler: Processing REMOVE_FROM_CART action for session: {}", request.getSessionId());
-        
-        Map<String, Object> payload = request.getPayload();
-        String productId = (String) payload.get("productId");
-        
-        log.info("RemoveFromCartHandler: Removing product {} from cart", productId);
-        
-        // STUB: Return dummy response
-        // TODO: Integrate with CartService to actually remove from cart
-        return Map.of(
-            "success", true,
-            "message", "Item removed from cart",
-            "product_id", productId,
-            "session_id", request.getSessionId(),
-            "cart_updated", true
-        );
+
+        return adapter.removeFromCart(request.getPayload(), request.getSessionId());
     }
 
 }

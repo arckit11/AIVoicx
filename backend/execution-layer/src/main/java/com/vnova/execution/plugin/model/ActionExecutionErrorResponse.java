@@ -18,6 +18,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * ✓ ACTIONABLE: Includes details to fix the error
  * ✓ TRACEABLE: Includes timestamp and error code
  */
+@Deprecated
 public class ActionExecutionErrorResponse {
 
     private boolean success;

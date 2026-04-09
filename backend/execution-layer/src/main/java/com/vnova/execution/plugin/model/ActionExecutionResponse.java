@@ -15,6 +15,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * ✓ CONSISTENT: Standard response format for all actions
  * ✓ FLEXIBLE: Can return action-specific data in the data field
  */
+@Deprecated
 public class ActionExecutionResponse {
 
     private boolean success;
