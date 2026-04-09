@@ -60,20 +60,9 @@ public class AuthService {
 
         return userCredentialRepository.findByEmailIgnoreCase(normalizedEmail)
                 .filter(this::isActiveUser)
-                .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
-                .map(user -> {
-                    String token = jwtUtility.generateToken(
-                            user.getId().toString(),
-                            user.getTenantId().toString(),
-                            user.getEmail(),
-                            user.getRolesList()
-                    );
-
-                    log.info("[userId={} tenantId={}] Login successful for {}",
-                            user.getId(), user.getTenantId(), user.getEmail());
-
-                    return LoginResponse.bearer(token, jwtUtility.getTokenExpirationSeconds());
-                });
+                .filter(this::hasValidIdentity)
+                .filter(user -> isPasswordMatch(user, password))
+                .flatMap(this::safeLoginResponse);
     }
 
     /**
@@ -120,20 +109,32 @@ public class AuthService {
 
                     return r2dbcEntityTemplate.insert(UserCredentialEntity.class)
                             .using(entity)
-                            .map(savedUser -> {
-                                String token = jwtUtility.generateToken(
-                                        savedUser.getId().toString(),
-                                        savedUser.getTenantId().toString(),
-                                        savedUser.getEmail(),
-                                        savedUser.getRolesList()
-                                );
-
-                                log.info("[userId={} tenantId={}] Registration successful for {}",
-                                        savedUser.getId(), savedUser.getTenantId(), savedUser.getEmail());
-
-                                return LoginResponse.bearer(token, jwtUtility.getTokenExpirationSeconds());
-                            });
+                            .map(this::toLoginResponse);
                 });
+    }
+
+    private LoginResponse toLoginResponse(UserCredentialEntity user) {
+        String token = jwtUtility.generateToken(
+                user.getId().toString(),
+                user.getTenantId().toString(),
+                user.getEmail(),
+                user.getRolesList()
+        );
+
+        log.info("[userId={} tenantId={}] Authentication successful for {}",
+                user.getId(), user.getTenantId(), user.getEmail());
+
+        return LoginResponse.bearer(token, jwtUtility.getTokenExpirationSeconds());
+    }
+
+    private Mono<LoginResponse> safeLoginResponse(UserCredentialEntity user) {
+        try {
+            return Mono.just(toLoginResponse(user));
+        } catch (RuntimeException ex) {
+            log.warn("Failed to build login response for email={} userId={} tenantId={}: {}",
+                    user.getEmail(), user.getId(), user.getTenantId(), ex.getMessage());
+            return Mono.empty();
+        }
     }
 
     private String normalizeEmail(String email) {
@@ -156,5 +157,34 @@ public class AuthService {
 
     private boolean isActiveUser(UserCredentialEntity user) {
         return user.getStatus() == null || "ACTIVE".equalsIgnoreCase(user.getStatus());
+    }
+
+    private boolean hasValidIdentity(UserCredentialEntity user) {
+        boolean valid = user.getId() != null
+                && user.getTenantId() != null
+                && normalizeEmail(user.getEmail()) != null;
+
+        if (!valid) {
+            log.warn("Skipping malformed auth record for email={} userId={} tenantId={}",
+                    user.getEmail(), user.getId(), user.getTenantId());
+        }
+
+        return valid;
+    }
+
+    private boolean isPasswordMatch(UserCredentialEntity user, String password) {
+        try {
+            String passwordHash = user.getPasswordHash();
+            if (passwordHash == null || passwordHash.isBlank()) {
+                log.warn("Skipping auth record with missing password hash for email={} userId={}",
+                        user.getEmail(), user.getId());
+                return false;
+            }
+            return passwordEncoder.matches(password, passwordHash);
+        } catch (RuntimeException ex) {
+            log.warn("Skipping auth record with invalid password hash for email={} userId={}: {}",
+                    user.getEmail(), user.getId(), ex.getMessage());
+            return false;
+        }
     }
 }
