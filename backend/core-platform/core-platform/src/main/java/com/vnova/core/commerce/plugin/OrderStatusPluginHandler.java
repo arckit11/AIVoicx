@@ -35,6 +35,7 @@ import java.util.stream.Collectors;
 @AgentIdentifier("commerce.order-status-plugin")
 @AgentMetadata(
         name = "Order Status Plugin Agent",
+        version = "1.0.0",
         description = "Processes order status plugin commands and maps order plugin data into a structured response.",
         goal = "Return a shopper-friendly order status timeline and delivery view."
 )

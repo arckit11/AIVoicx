@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Link, BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ShoppingBag, Search, User, Menu, Mic } from 'lucide-react';
 import { useCartStore } from './store';
 import { fetchProducts } from './services/productService';
@@ -176,6 +176,17 @@ function Tracking() {
   )
 }
 
+function RequireAuth() {
+  const { isAuthenticated } = useCartStore();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <Outlet />;
+}
+
 function Layout({ children }: { children: React.ReactNode }) {
   const { items, products, setProducts, setProductsLoading, setProductsError, isAuthenticated, user, logout } = useCartStore();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -337,9 +348,11 @@ function App() {
           <Route path="/category/:id" element={<Category />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+          </Route>
           <Route path="/tracking" element={<Tracking />} />
         </Routes>
       </Layout>

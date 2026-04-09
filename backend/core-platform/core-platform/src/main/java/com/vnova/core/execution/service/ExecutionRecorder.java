@@ -87,10 +87,58 @@ public class ExecutionRecorder {
                 errorMessage).block();
     }
 
+    public ExecutionStepLog recordStep(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String agentVersion,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        return recordStepReactive(
+                executionId,
+                sessionId,
+                agentId,
+                agentVersion,
+                stepNumber,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                errorMessage).block();
+    }
+
     public Mono<ExecutionStepLog> recordStepReactive(
             String executionId,
             String sessionId,
             String agentId,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        return recordStepReactive(
+                executionId,
+                sessionId,
+                agentId,
+                null,
+                stepNumber,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                errorMessage);
+    }
+
+    public Mono<ExecutionStepLog> recordStepReactive(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String agentVersion,
             int stepNumber,
             String stepName,
             String status,
@@ -109,6 +157,7 @@ public class ExecutionRecorder {
                 executionId,
                 sessionId,
                 agentId,
+                agentVersion,
                 stepNumber,
                 stepName,
                 status,
@@ -119,6 +168,7 @@ public class ExecutionRecorder {
                         executionId,
                         sessionId,
                         agentId,
+                        agentVersion,
                         stepName,
                         status,
                         inputPayload,
@@ -200,6 +250,7 @@ public class ExecutionRecorder {
             String executionId,
             String sessionId,
             String agentId,
+            String agentVersion,
             String stepName,
             String status,
             String inputPayload,
@@ -217,6 +268,7 @@ public class ExecutionRecorder {
                 executionId,
                 sessionId,
                 agentId,
+                agentVersion,
                 stepName,
                 status,
                 inputPayload,

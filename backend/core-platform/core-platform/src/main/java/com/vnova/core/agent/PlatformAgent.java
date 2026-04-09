@@ -23,6 +23,13 @@ public interface PlatformAgent<C, R> {
     }
 
     /**
+     * Declared implementation version for this platform agent.
+     */
+    default String agentVersion() {
+        return descriptor().version();
+    }
+
+    /**
      * Whether the agent can handle the supplied request.
      */
     boolean supports(C command);

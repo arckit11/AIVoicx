@@ -32,6 +32,7 @@ import java.util.UUID;
 @AgentIdentifier("commerce.initiate-checkout-plugin")
 @AgentMetadata(
         name = "Checkout Initiation Plugin Agent",
+        version = "1.0.0",
         description = "Creates a checkout session and returns the secure handoff details needed to complete payment.",
         goal = "Move an in-progress cart into a payable checkout flow."
 )

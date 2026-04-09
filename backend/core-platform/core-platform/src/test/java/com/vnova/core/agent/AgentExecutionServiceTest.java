@@ -74,6 +74,7 @@ class AgentExecutionServiceTest {
     @AgentIdentifier("test.execution-service-agent")
     @AgentMetadata(
             name = "Execution Service Test Agent",
+            version = "1.0.0",
             description = "Provides registry coverage for the execution service test.",
             goal = "Support status lookup tests without touching production agents."
     )

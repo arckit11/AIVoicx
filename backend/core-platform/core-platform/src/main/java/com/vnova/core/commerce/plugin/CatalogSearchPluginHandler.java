@@ -30,6 +30,7 @@ import java.util.Map;
 @AgentIdentifier("commerce.catalog-search-plugin")
 @AgentMetadata(
         name = "Catalog Search Plugin Agent",
+        version = "1.0.0",
         description = "Searches the product catalog and returns structured product matches for a shopper query.",
         goal = "Help shoppers discover relevant products from the catalog."
 )

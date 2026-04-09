@@ -30,6 +30,7 @@ import java.util.Map;
 @AgentIdentifier("commerce.cart-view-plugin")
 @AgentMetadata(
         name = "Cart View Plugin Agent",
+        version = "1.0.0",
         description = "Builds a structured cart view response for the active shopping session.",
         goal = "Show the shopper the current contents of their cart."
 )

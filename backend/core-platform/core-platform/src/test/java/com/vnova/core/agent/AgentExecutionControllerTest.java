@@ -24,11 +24,13 @@ class AgentExecutionControllerTest {
         assertEquals(1, response.getData().size());
         assertEquals("test.discovery-agent", response.getData().get(0).agentId());
         assertEquals("Discovery Test Agent", response.getData().get(0).name());
+        assertEquals("1.0.0", response.getData().get(0).version());
     }
 
     @AgentIdentifier("test.discovery-agent")
     @AgentMetadata(
             name = "Discovery Test Agent",
+            version = "1.0.0",
             description = "Exposes metadata through the discovery endpoint.",
             goal = "Verify agents are discoverable through the controller."
     )

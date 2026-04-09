@@ -37,6 +37,7 @@ import java.util.UUID;
 @AgentIdentifier("commerce.order-create-plugin")
 @AgentMetadata(
         name = "Order Create Plugin Agent",
+        version = "1.0.0",
         description = "Creates an order after checkout confirmation and returns the resulting order record details.",
         goal = "Convert a successful checkout into a confirmed order."
 )

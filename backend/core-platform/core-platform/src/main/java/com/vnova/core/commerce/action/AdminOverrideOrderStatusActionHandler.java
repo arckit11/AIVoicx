@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 @AgentIdentifier("commerce.admin-override-order-status-action")
 @AgentMetadata(
         name = "Admin Order Override Action Agent",
+        version = "1.0.0",
         description = "Allows privileged workflows to override an order's status through the configured order plugin.",
         goal = "Apply an administrative order status override when support or testing requires it."
 )

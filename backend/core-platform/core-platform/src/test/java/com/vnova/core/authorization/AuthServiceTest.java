@@ -39,6 +39,7 @@ class AuthServiceTest {
                 mock(org.springframework.data.r2dbc.core.ReactiveInsertOperation.ReactiveInsert.class);
 
         when(passwordEncoder.encode("Pass@123")).thenReturn("encoded-password");
+        when(repository.findByEmailIgnoreCase("register-test@example.com")).thenReturn(Mono.empty());
         when(template.insert(UserCredentialEntity.class)).thenReturn(insertSpec);
         when(insertSpec.using(any(UserCredentialEntity.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 

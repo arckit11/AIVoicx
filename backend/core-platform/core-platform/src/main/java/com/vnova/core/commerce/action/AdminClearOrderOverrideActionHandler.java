@@ -22,6 +22,7 @@ import java.util.Map;
 @AgentIdentifier("commerce.admin-clear-order-override-action")
 @AgentMetadata(
         name = "Admin Clear Override Action Agent",
+        version = "1.0.0",
         description = "Clears previously applied order status overrides and restores normal order state behavior.",
         goal = "Remove manual order overrides and return an order to its standard state flow."
 )

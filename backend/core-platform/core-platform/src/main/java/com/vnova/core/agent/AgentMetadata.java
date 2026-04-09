@@ -16,6 +16,8 @@ public @interface AgentMetadata {
 
     String name();
 
+    String version();
+
     String description();
 
     String goal();

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 @AgentIdentifier("commerce.order-status-action")
 @AgentMetadata(
         name = "Order Status Action Agent",
+        version = "1.0.0",
         description = "Handles order status action requests by routing them to the configured order plugin.",
         goal = "Return the latest order status for a requested order."
 )

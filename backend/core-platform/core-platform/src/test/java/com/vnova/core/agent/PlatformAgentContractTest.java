@@ -23,6 +23,7 @@ class PlatformAgentContractTest {
     @AgentIdentifier("test.action-handler")
     @AgentMetadata(
             name = "Annotated Action Handler",
+            version = "1.0.0",
             description = "Supports a single action handler contract for testing.",
             goal = "Verify action handlers expose the shared platform agent contract."
     )
@@ -41,6 +42,7 @@ class PlatformAgentContractTest {
     @AgentIdentifier("test.plugin-handler")
     @AgentMetadata(
             name = "Annotated Plugin Handler",
+            version = "1.0.0",
             description = "Supports a single plugin handler contract for testing.",
             goal = "Verify plugin handlers expose the shared platform agent contract."
     )
@@ -72,6 +74,7 @@ class PlatformAgentContractTest {
         assertFalse(handler.agentId().isBlank());
         assertEquals("test.action-handler", handler.agentId());
         assertEquals("Annotated Action Handler", handler.descriptor().name());
+        assertEquals("1.0.0", handler.agentVersion());
         assertTrue(handler.supports(supportedRequest));
         assertFalse(handler.supports(unsupportedRequest));
         assertEquals(ActionType.ORDER_STATUS.name(), handler.execute(supportedRequest));
@@ -101,6 +104,7 @@ class PlatformAgentContractTest {
         assertFalse(handler.agentId().isBlank());
         assertEquals("test.plugin-handler", handler.agentId());
         assertEquals("Annotated Plugin Handler", handler.descriptor().name());
+        assertEquals("1.0.0", handler.agentVersion());
         assertTrue(handler.supports(supportedCommand));
         assertFalse(handler.supports(unsupportedCommand));
         assertEquals("shoes", handler.execute(supportedCommand).data().get("query"));

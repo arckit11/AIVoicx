@@ -26,6 +26,7 @@ class AuditEventServiceTest {
                 "exec-9",
                 "session-9",
                 "agent-9",
+                "2.4.1",
                 "PAYMENT_STEP",
                 "FAILED",
                 "Bearer abc123",
@@ -38,6 +39,7 @@ class AuditEventServiceTest {
         assertEquals("session-9", saved.getSessionId());
         assertNull(saved.getTenantId());
         assertEquals("agent-9", saved.getAgentId());
+        assertEquals("2.4.1", saved.getAgentVersion());
         assertEquals("ACTION", saved.getEventCategory());
         assertEquals("EXECUTION_STEP_RECORDED", saved.getEventType());
         assertEquals("PAYMENT_STEP", saved.getStepName());
@@ -113,6 +115,7 @@ class AuditEventServiceTest {
         service.recordActionEventReactive(
                 "exec-10",
                 "session-10",
+                null,
                 null,
                 "STEP_A",
                 "SUCCESS",

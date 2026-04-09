@@ -1,7 +1,7 @@
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+import { API_V1_BASE_URL } from './api';
 
 // Map category to Unsplash search term
-function getImageUrlForProduct(productName: string, category: string): string {
+function getImageUrlForProduct(_productName: string, category: string): string {
   const categoryImageMap: Record<string, string> = {
     'electronics': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=800',
     'fashion': 'https://images.unsplash.com/photo-1505857336902-78a63ab60908?auto=format&fit=crop&q=80&w=800',
@@ -43,8 +43,8 @@ export interface Product {
 
 export async function fetchProducts(): Promise<Product[]> {
   try {
-    console.log('Fetching products from:', API_BASE_URL + '/products');
-    const response = await fetch(`${API_BASE_URL}/products`);
+    console.log('Fetching products from:', API_V1_BASE_URL + '/products');
+    const response = await fetch(`${API_V1_BASE_URL}/products`);
     if (!response.ok) {
       throw new Error(`Failed to fetch products: ${response.statusText}`);
     }
@@ -73,7 +73,7 @@ export async function fetchProducts(): Promise<Product[]> {
 
 export async function fetchProductById(id: string): Promise<Product | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/${id}`);
+    const response = await fetch(`${API_V1_BASE_URL}/products/${id}`);
     if (!response.ok) {
       if (response.status === 404) return null;
       throw new Error(`Failed to fetch product: ${response.statusText}`);
@@ -98,7 +98,7 @@ export async function fetchProductById(id: string): Promise<Product | null> {
 
 export async function fetchProductsByCategory(category: string): Promise<Product[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/category/${category}`);
+    const response = await fetch(`${API_V1_BASE_URL}/products/category/${category}`);
     if (!response.ok) {
       throw new Error(`Failed to fetch category products: ${response.statusText}`);
     }

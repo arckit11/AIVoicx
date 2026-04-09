@@ -29,6 +29,7 @@ import java.util.Map;
 @AgentIdentifier("commerce.cart-add-plugin")
 @AgentMetadata(
         name = "Cart Add Plugin Agent",
+        version = "1.0.0",
         description = "Processes cart add plugin commands and returns a structured cart item confirmation.",
         goal = "Add a requested item to the shopper's cart representation."
 )

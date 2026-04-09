@@ -22,10 +22,11 @@ public final class AgentMetadataResolver {
 
         String agentId = AgentIdResolver.resolve(agent);
         String name = requireText(metadata.name(), agentType, "name");
+        String version = requireText(metadata.version(), agentType, "version");
         String description = requireText(metadata.description(), agentType, "description");
         String goal = requireText(metadata.goal(), agentType, "goal");
 
-        return new AgentDescriptor(agentId, name, description, goal);
+        return new AgentDescriptor(agentId, name, version, description, goal);
     }
 
     private static String requireText(String value, Class<?> agentType, String fieldName) {
