@@ -1,21 +1,19 @@
 package com.vnova.execution.commerce.test;
 
-import com.vnova.execution.commerce.exception.GlobalExceptionHandler;
-import com.vnova.execution.commerce.exception.ItemNotFoundException;
+import com.vnova.execution.commerce.exception.ExecutionGlobalExceptionHandler;
 import com.vnova.execution.commerce.exception.InsufficientStockException;
+import com.vnova.execution.commerce.exception.ItemNotFoundException;
 import com.vnova.execution.commerce.model.ErrorResponse;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.web.server.ServerWebExchange;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -38,8 +36,15 @@ import static org.assertj.core.api.Assertions.*;
 @DisplayName("Error Handling and Response Format Tests")
 public class ErrorHandlingComplianceTest {
 
-    @Autowired
-    private GlobalExceptionHandler exceptionHandler;
+    private final ExecutionGlobalExceptionHandler exceptionHandler = new ExecutionGlobalExceptionHandler();
+
+    private ServerWebExchange buildExchange(String path, String correlationId) {
+        MockServerHttpRequest.BaseBuilder<?> builder = MockServerHttpRequest.get(path);
+        if (correlationId != null && !correlationId.isBlank()) {
+            builder.header("X-Correlation-ID", correlationId);
+        }
+        return MockServerWebExchange.from(builder);
+    }
 
     // ============================================================================
     // ERROR RESPONSE FORMAT TESTS
@@ -105,12 +110,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("ItemNotFoundException should map to ITEM_NOT_FOUND (404)")
         void testItemNotFoundMapping() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.setRequestURI("/api/products/invalid-id");
-            request.addHeader("X-Correlation-ID", "test-123");
+            ServerWebExchange exchange = buildExchange("/api/products/invalid-id", "test-123");
 
             ItemNotFoundException ex = new ItemNotFoundException("Product not found");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
             assertThat(response.getBody())
@@ -121,12 +124,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("InsufficientStockException should map to INSUFFICIENT_STOCK (409)")
         void testInsufficientStockMapping() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.setRequestURI("/api/cart/add");
-            request.addHeader("X-Correlation-ID", "test-456");
+            ServerWebExchange exchange = buildExchange("/api/cart/add", "test-456");
 
             InsufficientStockException ex = new InsufficientStockException("Not enough stock");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleInsufficientStock(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleInsufficientStock(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
             assertThat(response.getBody())
@@ -137,12 +138,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("IllegalArgumentException should map to VALIDATION_FAILED (400)")
         void testIllegalArgumentMapping() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.setRequestURI("/api/orders");
-            request.addHeader("X-Correlation-ID", "test-789");
+            ServerWebExchange exchange = buildExchange("/api/orders", "test-789");
 
             IllegalArgumentException ex = new IllegalArgumentException("Invalid payment token");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleIllegalArgument(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleIllegalArgument(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody())
@@ -153,12 +152,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Unhandled exceptions should map to INTERNAL_ERROR (500)")
         void testGenericExceptionMapping() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.setRequestURI("/api/orders");
-            request.addHeader("X-Correlation-ID", "test-500");
+            ServerWebExchange exchange = buildExchange("/api/orders", "test-500");
 
             RuntimeException ex = new RuntimeException("Unexpected error");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleGenericException(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleGenericException(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
             assertThat(response.getBody())
@@ -178,11 +175,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Should extract correlation ID from X-Correlation-ID header")
         void testCorrelationIdFromHeader() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.addHeader("X-Correlation-ID", "header-corr-id-123");
+            ServerWebExchange exchange = buildExchange("/api/items", "header-corr-id-123");
 
             ItemNotFoundException ex = new ItemNotFoundException("Not found");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, exchange);
 
             assertThat(response.getBody().getCorrelation_id())
                     .isEqualTo("header-corr-id-123");
@@ -191,11 +187,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Should auto-generate correlation ID if header missing")
         void testCorrelationIdGenerated() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            // No X-Correlation-ID header
+            ServerWebExchange exchange = buildExchange("/api/items", null);
 
             ItemNotFoundException ex = new ItemNotFoundException("Not found");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, exchange);
 
             // Should have generated a correlation ID (UUID format typically)
             assertThat(response.getBody().getCorrelation_id())
@@ -206,20 +201,19 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("All error responses should include correlation ID")
         void testAllErrorsHaveCorrelationId() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.addHeader("X-Correlation-ID", "test-all-errors");
+            ServerWebExchange exchange = buildExchange("/api/errors", "test-all-errors");
 
             // Test each exception type
             ItemNotFoundException itemEx = new ItemNotFoundException("Item not found");
-            ResponseEntity<ErrorResponse> itemResponse = exceptionHandler.handleItemNotFound(itemEx, request);
+            ResponseEntity<ErrorResponse> itemResponse = exceptionHandler.handleItemNotFound(itemEx, exchange);
             assertThat(itemResponse.getBody().getCorrelation_id()).isNotBlank();
 
             InsufficientStockException stockEx = new InsufficientStockException("Out of stock");
-            ResponseEntity<ErrorResponse> stockResponse = exceptionHandler.handleInsufficientStock(stockEx, request);
+            ResponseEntity<ErrorResponse> stockResponse = exceptionHandler.handleInsufficientStock(stockEx, exchange);
             assertThat(stockResponse.getBody().getCorrelation_id()).isNotBlank();
 
             IllegalArgumentException argEx = new IllegalArgumentException("Invalid arg");
-            ResponseEntity<ErrorResponse> argResponse = exceptionHandler.handleIllegalArgument(argEx, request);
+            ResponseEntity<ErrorResponse> argResponse = exceptionHandler.handleIllegalArgument(argEx, exchange);
             assertThat(argResponse.getBody().getCorrelation_id()).isNotBlank();
         }
     }
@@ -236,10 +230,9 @@ public class ErrorHandlingComplianceTest {
         @DisplayName("Error messages should be clear and actionable")
         void testErrorMessageClarity() {
             ItemNotFoundException ex = new ItemNotFoundException("Product ID ABC123 not found in inventory");
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.setRequestURI("/api/products/ABC123");
+            ServerWebExchange exchange = buildExchange("/api/products/ABC123", null);
 
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, exchange);
 
             String message = response.getBody().getError_message();
             assertThat(message)
@@ -250,11 +243,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Error response should include request path for debugging")
         void testErrorResponseIncludesPath() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
-            request.setRequestURI("/api/orders/123/status");
+            ServerWebExchange exchange = buildExchange("/api/orders/123/status", null);
 
             ItemNotFoundException ex = new ItemNotFoundException("Order not found");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, exchange);
 
             assertThat(response.getBody().getPath())
                     .isEqualTo("/api/orders/123/status");
@@ -272,10 +264,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Validation errors should return 400 Bad Request")
         void testValidationStatus() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
+            ServerWebExchange exchange = buildExchange("/api/validate", null);
 
             IllegalArgumentException ex = new IllegalArgumentException("Invalid input");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleIllegalArgument(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleIllegalArgument(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getStatusCode().value()).isEqualTo(400);
@@ -284,10 +276,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Not found errors should return 404 Not Found")
         void testNotFoundStatus() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
+            ServerWebExchange exchange = buildExchange("/api/products/missing", null);
 
             ItemNotFoundException ex = new ItemNotFoundException("Resource not found");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleItemNotFound(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
             assertThat(response.getStatusCode().value()).isEqualTo(404);
@@ -296,10 +288,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Conflict errors should return 409 Conflict")
         void testConflictStatus() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
+            ServerWebExchange exchange = buildExchange("/api/cart/add", null);
 
             InsufficientStockException ex = new InsufficientStockException("Not enough stock");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleInsufficientStock(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleInsufficientStock(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
             assertThat(response.getStatusCode().value()).isEqualTo(409);
@@ -308,10 +300,10 @@ public class ErrorHandlingComplianceTest {
         @Test
         @DisplayName("Server errors should return 500 Internal Server Error")
         void testServerErrorStatus() {
-            MockHttpServletRequest request = new MockHttpServletRequest();
+            ServerWebExchange exchange = buildExchange("/api/orders", null);
 
             RuntimeException ex = new RuntimeException("Unexpected error");
-            ResponseEntity<ErrorResponse> response = exceptionHandler.handleGenericException(ex, request);
+            ResponseEntity<ErrorResponse> response = exceptionHandler.handleGenericException(ex, exchange);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
             assertThat(response.getStatusCode().value()).isEqualTo(500);

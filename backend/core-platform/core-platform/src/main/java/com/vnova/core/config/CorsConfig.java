@@ -1,16 +1,15 @@
 package com.vnova.core.config;
 
+import java.util.Arrays;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter;
-
-import java.util.Arrays;
-import java.util.List;
+import org.springframework.web.cors.reactive.CorsWebFilter;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 /**
- * Global CORS configuration for the core-platform.
+ * Global CORS configuration for the core-platform (WebFlux/Reactive).
  *
  * <p>Allows the Vite dev-server frontend (localhost:5173–5176) and
  * any other local dev origins to make cross-origin requests to all
@@ -19,8 +18,8 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-    @Bean
-    public CorsFilter corsFilter() {
+    @Bean(name = "corePlatformCorsWebFilter")
+    public CorsWebFilter corsWebFilter() {
         CorsConfiguration config = new CorsConfiguration();
 
         // Allowed frontend origins (Vite dev-server ports)
@@ -36,8 +35,10 @@ public class CorsConfig {
         // Allow all standard HTTP methods
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
-        // Allow all headers (Authorization, Content-Type, X-Correlation-ID, etc.)
-        config.setAllowedHeaders(List.of("*"));
+        // Allow specific headers (Authorization, Content-Type, X-Correlation-ID, etc.)
+        config.setAllowedHeaders(Arrays.asList(
+                "*"
+        ));
 
         // Allow credentials (cookies, Authorization header)
         config.setAllowCredentials(true);
@@ -49,6 +50,6 @@ public class CorsConfig {
         // Apply to ALL endpoints
         source.registerCorsConfiguration("/**", config);
 
-        return new CorsFilter(source);
+        return new CorsWebFilter(source);
     }
 }

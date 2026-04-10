@@ -11,7 +11,6 @@ import com.vnova.execution.plugin.dispatcher.ActionDispatcher;
 import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 
@@ -66,13 +65,10 @@ public class ActionExecutionController {
      */
     @PostMapping("/execute-action")
     public ResponseEntity<ExecutionResponse> executeAction(
-            @Valid @RequestBody ActionExecutionRequest request,
-            HttpServletRequest httpRequest) {
+            @Valid @RequestBody ActionExecutionRequest request) {
 
         log.info("Received action execution request: action={}, sessionId={}", 
                  request.getAction(), request.getSessionId());
-
-        httpRequest.setAttribute("sessionId", request.getSessionId());
 
         // Forward to dispatcher (NO BUSINESS LOGIC HERE)
         ExecutionResponse response = actionDispatcher.dispatch(request);

@@ -1,48 +1,160 @@
 import { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from './store';
 import { assistantService } from './services/assistantService';
+import { commerceService } from './services/commerceService';
 import { Mic, MessageSquare, Sparkles, X } from 'lucide-react';
 
 export default function VoiceAssistant() {
   const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products, sessionId } = useCartStore();
   const navigate = useNavigate();
   const recognitionRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [showTranscript, setShowTranscript] = useState(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [currentTurnId, setCurrentTurnId] = useState<string | null>(null);
 
   useEffect(() => {
     // Initialize Web Speech API
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (SpeechRecognition) {
+    if (!SpeechRecognition) {
+      console.error('Speech Recognition API not supported in this browser');
+      setAssistantResponse('Speech Recognition not supported. Please use Chrome, Edge, or Safari.');
+      return;
+    }
+
+    try {
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
       recognitionRef.current.lang = 'en-US';
 
+      // Detect barge-in: user started speaking
+      recognitionRef.current.onstart = () => {
+        console.log('Speech recognition started successfully');
+        if (isPlayingAudio) {
+          handleBargein();
+        }
+      };
+
       recognitionRef.current.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        processCommand(transcript);
+        if (event.results && event.results.length > 0) {
+          const transcript = event.results[event.results.length - 1][0].transcript;
+          console.log('Transcript received:', transcript);
+          processCommand(transcript);
+        }
       };
 
       recognitionRef.current.onend = () => {
+        console.log('Speech recognition ended');
         setListening(false);
       };
 
       recognitionRef.current.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
+        const errorMessage = getErrorMessage(event.error);
+        setAssistantResponse(`Microphone Error: ${errorMessage}`);
         setListening(false);
       };
+    } catch (error) {
+      console.error('Failed to initialize Speech Recognition:', error);
+      setAssistantResponse('Failed to initialize microphone');
+    }
+
+    // Initialize audio element
+    if (audioRef.current) {
+      audioRef.current.onplay = () => setIsPlayingAudio(true);
+      audioRef.current.onended = () => setIsPlayingAudio(false);
+      audioRef.current.onpause = () => setIsPlayingAudio(false);
     }
   }, []);
 
-  const toggleListening = () => {
+  /**
+   * Get user-friendly error message for Speech Recognition errors.
+   */
+  const getErrorMessage = (error: string): string => {
+    const errorMap: { [key: string]: string } = {
+      'no-speech': 'No speech detected. Please try again.',
+      'audio-capture': 'Microphone not found or not working. Check your microphone connection.',
+      'not-allowed': 'Microphone permission denied. Please enable microphone access in browser settings.',
+      'network': 'Network error occurred. Please check your connection.',
+      'aborted': 'Microphone access was interrupted.',
+    };
+    return errorMap[error] || `Error: ${error}`;
+  };
+
+  /**
+   * Request microphone permissions explicitly.
+   */
+  const requestMicrophonePermission = async (): Promise<boolean> => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Close the stream immediately - we just wanted to request permission
+      stream.getTracks().forEach(track => track.stop());
+      console.log('Microphone permission granted');
+      return true;
+    } catch (error: any) {
+      console.error('Microphone permission denied:', error);
+      if (error.name === 'NotAllowedError') {
+        setAssistantResponse('Microphone permission denied. Please enable it in browser settings.');
+      } else if (error.name === 'NotFoundError') {
+        setAssistantResponse('No microphone found. Please check your device.');
+      } else {
+        setAssistantResponse(`Unable to access microphone: ${error.message}`);
+      }
+      return false;
+    }
+  };
+
+  /**
+   * Detect if user is trying to interrupt while audio is playing.
+   */
+  const handleBargein = () => {
+    if (isPlayingAudio && audioRef.current) {
+      console.log('User barge-in detected, stopping audio...');
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      setIsPlayingAudio(false);
+      
+      // Register interruption with backend
+      if (currentTurnId) {
+        assistantService.registerInterruption(sessionId!, currentTurnId)
+          .catch(err => console.error('Failed to register interruption:', err));
+      }
+      
+      // Start listening for new input
+      toggleListening();
+    }
+  };
+
+  const toggleListening = async () => {
     if (assistant.isListening) {
       recognitionRef.current?.stop();
     } else {
+      // Request microphone permission first
+      const hasPermission = await requestMicrophonePermission();
+      if (!hasPermission) {
+        return;
+      }
+
+      if (!recognitionRef.current) {
+        setAssistantResponse('Speech Recognition not available. Please try a different browser.');
+        return;
+      }
+
       setShowTranscript(true);
       setAssistantResponse(null);
       setListening(true);
-      recognitionRef.current?.start();
+
+      try {
+        console.log('Starting speech recognition...');
+        recognitionRef.current.start();
+      } catch (error: any) {
+        console.error('Failed to start speech recognition:', error);
+        setAssistantResponse(`Failed to start microphone: ${error.message}`);
+        setListening(false);
+      }
     }
   };
 
@@ -59,11 +171,15 @@ export default function VoiceAssistant() {
 
       const turnResponse = await assistantService.sendTurn(transcript, sessionId);
       
-      // For now, the backend returns a simple message. 
-      // We'll simulate the intent parsing on the response message if it contains JSON,
-      // or just display the feedback.
-      // In a fully integrated state, the backend would return structured data.
+      // Store turn ID for potential barging-in
+      setCurrentTurnId(turnResponse.turn_id);
       
+      // If the backend returns an audio path, play it automatically
+      if (turnResponse.audio_path) {
+        await playAudioResponse(turnResponse.turn_id);
+      }
+      
+      // Parse and execute intent
       if (turnResponse.message.startsWith('{')) {
         const result = JSON.parse(turnResponse.message);
         executeIntent(result, transcript);
@@ -73,6 +189,29 @@ export default function VoiceAssistant() {
     } catch (error: any) {
       console.error('Assistant Error:', error);
       setAssistantResponse(error.message || "Sorry, I couldn't process that. Please try again.");
+    }
+  };
+
+  /**
+   * Play audio response from TTS synthesis.
+   */
+  const playAudioResponse = async (turnId: string): Promise<void> => {
+    try {
+      setIsPlayingAudio(true);
+      
+      // Fetch audio from backend
+      const audioUrl = `${assistantService.getApiBaseUrl()}/v1/voice/output/${turnId}`;
+      
+      if (audioRef.current) {
+        audioRef.current.src = audioUrl;
+        audioRef.current.play().catch(err => {
+          console.warn('Audio playback failed:', err);
+          setIsPlayingAudio(false);
+        });
+      }
+    } catch (error) {
+      console.error('Failed to play audio response:', error);
+      setIsPlayingAudio(false);
     }
   };
 
@@ -92,6 +231,9 @@ export default function VoiceAssistant() {
         const product = products.find((p: any) => p.name.toLowerCase().includes(target.toLowerCase()));
         if (product) {
           addItem(product, (product as any).sizes?.[0]);
+          commerceService.addToCart(product.id, 1).catch((error) => {
+            console.error('Add to cart API failed:', error);
+          });
         }
         break;
 
@@ -99,6 +241,9 @@ export default function VoiceAssistant() {
         const cartItem = items.find((i: any) => i.product.name.toLowerCase().includes(target.toLowerCase()));
         if (cartItem) {
           removeItem(cartItem.product.id, cartItem.selectedSize);
+          commerceService.removeFromCart(cartItem.product.id).catch((error) => {
+            console.error('Remove from cart API failed:', error);
+          });
         }
         break;
 
@@ -114,20 +259,34 @@ export default function VoiceAssistant() {
     setAssistantResponse(feedback || `Processed: ${originalTranscript}`);
   };
 
+  // Hidden audio element for playing TTS responses
+  React.useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.onplay = () => setIsPlayingAudio(true);
+      audioRef.current.onended = () => setIsPlayingAudio(false);
+      audioRef.current.onpause = () => setIsPlayingAudio(false);
+    }
+  }, []);
+
   if (!showTranscript && !assistant.isListening) {
      return (
-       <button 
-         onClick={toggleListening}
-         className="fixed bottom-8 right-8 w-16 h-16 bg-gray-900 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50 group overflow-hidden"
-       >
+       <>
+         <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />
+         <button 
+           onClick={toggleListening}
+           className="fixed bottom-8 right-8 w-16 h-16 bg-gray-900 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50 group overflow-hidden"
+         >
          <div className="absolute inset-0 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
          <Mic className="w-7 h-7 relative z-10" />
        </button>
+       </>
      );
   }
 
   return (
-    <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end gap-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <>
+      <audio ref={audioRef} className="hidden" crossOrigin="anonymous" />
+      <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end gap-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
       
       {/* Transcript Pop-up */}
       <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 w-72 max-w-[90vw] overflow-hidden">
@@ -184,6 +343,7 @@ export default function VoiceAssistant() {
           </button>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 }

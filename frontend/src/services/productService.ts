@@ -8,7 +8,7 @@ function buildAuthHeaders(): HeadersInit {
 }
 
 // Map category to Unsplash search term
-function getImageUrlForProduct(productName: string, category: string): string {
+function getImageUrlForProduct(_productName: string, category: string): string {
   const categoryImageMap: Record<string, string> = {
     'electronics': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=800',
     'fashion': 'https://images.unsplash.com/photo-1505857336902-78a63ab60908?auto=format&fit=crop&q=80&w=800',

@@ -18,6 +18,7 @@ public class VoiceProcessingRequest {
     private Map<String, Object> metadata;
     private Instant receivedAt;
     private TranscriptResult transcript;
+    private String synthesizedAudioPath;
 
     public VoiceProcessingRequest(UUID turnId, UUID sessionId, UUID correlationId, String audioFilePath, Map<String, Object> metadata, Instant receivedAt) {
         this.turnId = turnId;
@@ -82,5 +83,13 @@ public class VoiceProcessingRequest {
 
     public void setTranscript(TranscriptResult transcript) {
         this.transcript = transcript;
+    }
+
+    public String getSynthesizedAudioPath() {
+        return synthesizedAudioPath;
+    }
+
+    public void setSynthesizedAudioPath(String synthesizedAudioPath) {
+        this.synthesizedAudioPath = synthesizedAudioPath;
     }
 }

@@ -85,6 +85,7 @@
                 <configuration>
                     <skip>false</skip>
                     <mainClass>com.vnova.execution.ExecutionLayerApplication</mainClass>
+                    <classifier>boot</classifier>
                 </configuration>
                 <executions>
                     <execution>

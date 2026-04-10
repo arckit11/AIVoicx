@@ -16,7 +16,6 @@ import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ExecutionErrorCode;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -39,8 +38,7 @@ public class ActionExecutionExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ExecutionResponse> handleValidationException(
-            MethodArgumentNotValidException ex,
-            HttpServletRequest request) {
+            MethodArgumentNotValidException ex) {
 
         List<String> validationErrors = new ArrayList<>();
 
@@ -56,13 +54,13 @@ public class ActionExecutionExceptionHandler {
                 )
         );
 
-        log.warn("Request validation failed. Path: {}. Errors: {}", request.getRequestURI(), validationErrors);
+        log.warn("Request validation failed. Errors: {}", validationErrors);
 
         String message = "Request validation failed: " + String.join("; ", validationErrors);
         ExecutionResponse errorResponse = formatter.error(
             ExecutionErrorCode.VALIDATION_ERROR,
             message,
-            resolveSessionId(request, ex.getBindingResult().getTarget())
+            resolveSessionId(ex.getBindingResult().getTarget())
         );
 
         return ResponseEntity
@@ -75,20 +73,17 @@ public class ActionExecutionExceptionHandler {
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ExecutionResponse> handleJsonException(
-            HttpMessageNotReadableException ex,
-            HttpServletRequest request) {
+            HttpMessageNotReadableException ex) {
 
         Throwable rootCause = ex.getRootCause();
         String causeMessage = rootCause != null ? rootCause.getMessage() : ex.getMessage();
-        log.warn("Invalid JSON in request. Path: {}. Cause: {}",
-             request.getRequestURI(),
-             causeMessage);
+        log.warn("Invalid JSON in request. Cause: {}", causeMessage);
 
         ExecutionResponse errorResponse = formatter.error(
             ExecutionErrorCode.VALIDATION_ERROR,
             "Request body contains invalid JSON or cannot be deserialized to ActionExecutionRequest. " +
             "Expected format: {\"action\": \"...\", \"payload\": {...}, \"session_id\": \"...\"}",
-            resolveSessionId(request, null)
+            null
         );
 
         return ResponseEntity
@@ -98,17 +93,14 @@ public class ActionExecutionExceptionHandler {
 
     @ExceptionHandler(UnsupportedActionException.class)
     public ResponseEntity<ExecutionResponse> handleUnsupportedAction(
-            UnsupportedActionException ex,
-            HttpServletRequest request) {
+            UnsupportedActionException ex) {
 
-        log.warn("Unsupported action. Path: {}. Error: {}",
-                 request.getRequestURI(),
-                 ex.getMessage());
+        log.warn("Unsupported action. Error: {}", ex.getMessage());
 
         ExecutionResponse errorResponse = formatter.error(
             ExecutionErrorCode.UNSUPPORTED_ACTION,
             ex.getMessage(),
-            resolveSessionId(request, null)
+            null
         );
 
         return ResponseEntity
@@ -118,17 +110,14 @@ public class ActionExecutionExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ExecutionResponse> handleInvalidPayload(
-            IllegalArgumentException ex,
-            HttpServletRequest request) {
+            IllegalArgumentException ex) {
 
-        log.warn("Invalid payload. Path: {}. Error: {}",
-                 request.getRequestURI(),
-                 ex.getMessage());
+        log.warn("Invalid payload. Error: {}", ex.getMessage());
 
         ExecutionResponse errorResponse = formatter.error(
             ExecutionErrorCode.INVALID_PAYLOAD,
             ex.getMessage(),
-            resolveSessionId(request, null)
+            null
         );
 
         return ResponseEntity
@@ -141,18 +130,16 @@ public class ActionExecutionExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ExecutionResponse> handleGenericException(
-            Exception ex,
-            HttpServletRequest request) {
+            Exception ex) {
 
-        log.error("Unexpected error processing request. Path: {}. Error: {}",
-                  request.getRequestURI(),
+        log.error("Unexpected error processing request. Error: {}",
                   ex.getMessage(),
                   ex);
 
         ExecutionResponse errorResponse = formatter.error(
             ExecutionErrorCode.INTERNAL_ERROR,
             "An unexpected error occurred processing your request. Please try again.",
-            resolveSessionId(request, null)
+            null
         );
 
         return ResponseEntity
@@ -160,18 +147,12 @@ public class ActionExecutionExceptionHandler {
                 .body(errorResponse);
     }
 
-    private String resolveSessionId(HttpServletRequest request, Object target) {
+    private String resolveSessionId(Object target) {
         if (target instanceof ActionExecutionRequest actionRequest) {
             if (actionRequest.getSessionId() != null && !actionRequest.getSessionId().isBlank()) {
                 return actionRequest.getSessionId();
             }
         }
-
-        Object sessionId = request.getAttribute("sessionId");
-        if (sessionId instanceof String sessionIdValue && !sessionIdValue.isBlank()) {
-            return sessionIdValue;
-        }
-
         return null;
     }
 

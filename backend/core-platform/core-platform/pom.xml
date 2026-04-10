@@ -51,10 +51,12 @@
         <dependency>
             <groupId>com.vnova</groupId>
             <artifactId>shared-observability</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.vnova</groupId>
             <artifactId>execution-layer</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.vnova</groupId>
@@ -168,6 +170,13 @@
             <groupId>io.github.cdimascio</groupId>
             <artifactId>dotenv-java</artifactId>
             <version>3.0.0</version>
+        </dependency>
+
+        <!-- Google Cloud Text-to-Speech (Phase 3 TTS Provider) -->
+        <dependency>
+            <groupId>com.google.cloud</groupId>
+            <artifactId>google-cloud-texttospeech</artifactId>
+            <version>2.19.0</version>
         </dependency>
 
         <!-- Test -->

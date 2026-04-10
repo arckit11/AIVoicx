@@ -54,7 +54,7 @@ class PromptExecutionServiceTest {
     void executePrompt_successfulExecution_returnsValidatedResponse() {
         // Arrange
         com.vnova.llm.response.LLMResponse expectedParsedResponse = new com.vnova.llm.response.LLMResponse(
-                "purchase", ActionType.ADD_TO_CART.name(), Map.of("productId", "123"), 0.99);
+                "purchase", "CART_ADD", Map.of("productId", "123"), 0.99);
 
         LLMResponse mockRawResponse = LLMResponse.builder()
                 .content("{\"mock\":\"json\"}")
@@ -74,7 +74,7 @@ class PromptExecutionServiceTest {
 
         // Assert
         assertThat(actualResponse).isNotNull();
-        assertThat(actualResponse.getAction()).isEqualTo(ActionType.ADD_TO_CART.name());
+        assertThat(actualResponse.getAction()).isEqualTo("CART_ADD");
 
         verify(promptBuilderService).buildPrompt(eq(mockTemplate), anyMap());
         verify(llmClient).sendPrompt(EXPECTED_PROMPT_TEXT);

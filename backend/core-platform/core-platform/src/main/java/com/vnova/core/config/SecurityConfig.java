@@ -54,18 +54,18 @@ public class SecurityConfig {
                 // ── Endpoint access rules ──────────────────────────────
                 .authorizeExchange(exchanges -> exchanges
                         // Public: auth endpoints
-                        .requestMatchers("/auth/**").permitAll()
-                    // Public: demo storefront endpoints
-                    .requestMatchers("/api/v1/products/**").permitAll()
-                    .requestMatchers("/api/fake-orders/**").permitAll()
+                        .pathMatchers("/auth/**").permitAll()
+                        // Public: demo storefront endpoints
+                        .pathMatchers("/api/v1/products/**").permitAll()
+                        .pathMatchers("/api/fake-orders/**").permitAll()
                         // Public: internal health/readiness
-                        .requestMatchers("/internal/**").permitAll()
+                        .pathMatchers("/internal/**").permitAll()
                         // Public: system version
-                        .requestMatchers("/api/system/**").permitAll()
+                        .pathMatchers("/api/system/**").permitAll()
                         // Public: Spring Boot actuators
                         .pathMatchers("/actuator/**").permitAll()
                         // Public: OPTIONS for CORS preflight
-                        .pathMatchers(HttpMethod.OPTIONS).permitAll()
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         
                         // Everything else requires authentication
                         .anyExchange().authenticated()

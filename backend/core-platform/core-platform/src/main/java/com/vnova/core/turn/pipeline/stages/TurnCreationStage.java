@@ -1,12 +1,14 @@
 package com.vnova.core.turn.pipeline.stages;
 
+import org.springframework.stereotype.Component;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.core.turn.dto.InputType;
 import com.vnova.core.turn.dto.TurnMetadata;
 import com.vnova.core.turn.orchestrator.dto.VoiceProcessingRequest;
 import com.vnova.core.turn.pipeline.VoicePipelineStage;
 import com.vnova.core.turn.service.TurnService;
-import org.springframework.stereotype.Component;
+
 import reactor.core.publisher.Mono;
 
 @Component
@@ -38,7 +40,8 @@ public class TurnCreationStage implements VoicePipelineStage {
                 request.getTurnId(),
                 InputType.VOICE,
                 request.getAudioFilePath(),
-                parsedMetadata
+                parsedMetadata,
+                request.getSynthesizedAudioPath()
         ).thenReturn(request);
     }
 }

@@ -1,15 +1,24 @@
 import { useCartStore } from '../store';
 
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
+const API_BASE_URL = `${CORE_BASE_URL}/v1`;
 
 export interface TurnResponse {
   turn_id: string;
   session_id: string;
   processing_state: 'RECEIVED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   message: string;
+  audio_path?: string;
 }
 
 export const assistantService = {
+  /**
+   * Get API base URL for audio streaming.
+   */
+  getApiBaseUrl(): string {
+    return CORE_BASE_URL;
+  },
+
   /**
    * Sends a text transcript to the backend turn API.
    * 
@@ -45,6 +54,44 @@ export const assistantService = {
 
     const data = await response.json();
     return data.data; // Unified ApiResponse wrapper usually contains the payload in 'data'
+  },
+
+  /**
+   * Play audio response from TTS synthesis.
+   * Backend streams audio from /v1/voice/output/{turnId}
+   */
+  async getAudioUrl(turnId: string): Promise<string> {
+    return `${CORE_BASE_URL}/v1/voice/output/${turnId}`;
+  },
+
+  /**
+   * Register user interruption (barge-in).
+   * Called when user starts speaking while system is responding.
+   * 
+   * Backend endpoint: POST /v1/sessions/{sessionId}/interrupt/{turnId}
+   * with payload: { "reason": "USER_SPEECH_DETECTED" }
+   */
+  async registerInterruption(sessionId: string, turnId: string): Promise<void> {
+    const token = useCartStore.getState().token;
+    
+    try {
+      const response = await fetch(`${CORE_BASE_URL}/v1/sessions/${sessionId}/interrupt/${turnId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          reason: 'USER_SPEECH_DETECTED',
+        }),
+      });
+
+      if (!response.ok) {
+        console.error('Failed to register interruption:', response.statusText);
+      }
+    } catch (error) {
+      console.error('Error registering interruption:', error);
+    }
   },
 
   /**
