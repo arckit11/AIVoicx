@@ -39,7 +39,14 @@ export async function authGet<T>(path: string): Promise<T> {
   }
 
   if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`);
+    let errorDetail = '';
+    try {
+      const errorBody = await response.json();
+      errorDetail = JSON.stringify(errorBody);
+    } catch (e) {
+      errorDetail = response.statusText;
+    }
+    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorDetail}`);
   }
 
   return response.json();
@@ -62,7 +69,14 @@ export async function authPost<T>(path: string, body?: unknown): Promise<T> {
   }
 
   if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`);
+    let errorDetail = '';
+    try {
+      const errorBody = await response.json();
+      errorDetail = JSON.stringify(errorBody);
+    } catch (e) {
+      errorDetail = response.statusText;
+    }
+    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorDetail}`);
   }
 
   return response.json();

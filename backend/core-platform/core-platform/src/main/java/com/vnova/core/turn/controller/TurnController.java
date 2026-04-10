@@ -1,15 +1,18 @@
 package com.vnova.core.turn.controller;
 
-import com.vnova.core.turn.dto.CreateTurnRequest;
-import com.vnova.core.turn.dto.TurnResponse;
-import com.vnova.core.api.dto.ApiResponse;
-import com.vnova.core.turn.service.TurnService;
-import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.vnova.core.api.dto.ApiResponse;
+import com.vnova.core.turn.dto.CreateTurnRequest;
+import com.vnova.core.turn.dto.TurnResponse;
+import com.vnova.core.turn.service.TurnService;
+
+import jakarta.validation.Valid;
 import reactor.core.publisher.Mono;
 
 /**
@@ -17,6 +20,7 @@ import reactor.core.publisher.Mono;
  */
 @RestController
 @RequestMapping("/v1/turns")
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://localhost:5177", "http://localhost:3000"})
 public class TurnController {
 
     private final TurnService turnService;
