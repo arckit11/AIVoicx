@@ -40,15 +40,11 @@ public class VoiceInputController {
             @RequestHeader(value = "X-Correlation-ID", required = false) UUID correlationIdHeader,
             @RequestParam("session_id") String sessionIdStr,
             @RequestPart("audio_file") FilePart audioFile,
-<<<<<<< HEAD
-            @RequestParam(value = "metadata", required = false) String metadata
-=======
             @RequestPart(value = "metadata", required = false) String metadata,
             @RequestPart(value = "upload_id", required = false) String uploadId,
             @RequestPart(value = "chunk_index", required = false) String chunkIndexStr,
             @RequestPart(value = "total_chunks", required = false) String totalChunksStr,
             @RequestPart(value = "checksum_sha256", required = false) String checksumSha256
->>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
     ) {
         UUID correlationId = correlationIdHeader != null ? correlationIdHeader : UUID.randomUUID();
         UUID sessionId;

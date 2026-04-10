@@ -1,16 +1,9 @@
-<<<<<<< HEAD
 import { PRODUCTS } from '../data';
 
 const API_BASE_URL = 'http://localhost:8081/api/v1';
-=======
-import { API_V1_BASE_URL } from './api';
->>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
 
 // Map category to Unsplash search term
 function getImageUrlForProduct(_productName: string, category: string): string {
-  const categoryImageMap: Record<string, string> = {
-    'electronics': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=800',
-    'fashion': 'https://images.unsplash.com/photo-1505857336902-78a63ab60908?auto=format&fit=crop&q=80&w=800',
     'home': 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=800',
     'beauty': 'https://images.unsplash.com/photo-1596462502278-af242a95ab23?auto=format&fit=crop&q=80&w=800',
     'sports': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=800',

@@ -1,6 +1,7 @@
 package com.vnova.core.decision.validation;
 
 import com.vnova.core.decision.model.NormalizedIntent;
+import com.vnova.contracts.action.ActionType;
 import org.springframework.stereotype.Component;
 
 import java.util.Locale;

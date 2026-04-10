@@ -422,7 +422,6 @@ public class VoiceInputService {
         );
 
         return orchestrator.processVoiceInput(request)
-<<<<<<< HEAD
             .map(completedRequest -> {
                 String resultJson = "{}";
                 if (completedRequest.getMetadata() != null && completedRequest.getMetadata().containsKey("intent_json")) {
@@ -435,13 +434,6 @@ public class VoiceInputService {
                     resultJson
                 );
             });
-=======
-                .map(completedRequest -> new TurnResponse(
-                        completedRequest.getTurnId(),
-                        completedRequest.getSessionId(),
-                        ProcessingState.QUEUED,
-                        "Voice turn processing initiated"
-                ));
     }
 
     private static final class ChunkUploadState {
@@ -485,6 +477,5 @@ public class VoiceInputService {
             this.metadataStr = metadataStr;
             this.checksumSha256 = checksumSha256;
         }
->>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
     }
 }

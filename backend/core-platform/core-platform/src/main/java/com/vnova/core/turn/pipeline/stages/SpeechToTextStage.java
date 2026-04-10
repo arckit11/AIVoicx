@@ -15,17 +15,11 @@ import reactor.core.publisher.Mono;
 @Component
 public class SpeechToTextStage implements VoicePipelineStage {
 
-<<<<<<< HEAD
-    private final com.vnova.core.turn.pipeline.SpeechToTextProvider sttProvider;
-
-    public SpeechToTextStage(com.vnova.core.turn.pipeline.providers.ElevenLabsSttProvider sttProvider) {
-=======
     private static final Logger log = LoggerFactory.getLogger(SpeechToTextStage.class);
 
     private final SpeechToTextProvider sttProvider;
 
     public SpeechToTextStage(SpeechToTextProvider sttProvider) {
->>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
         this.sttProvider = sttProvider;
     }
 
@@ -36,22 +30,6 @@ public class SpeechToTextStage implements VoicePipelineStage {
 
     @Override
     public Mono<VoiceProcessingRequest> execute(VoiceProcessingRequest request) {
-<<<<<<< HEAD
-        return sttProvider.transcribe(request.getAudioFilePath())
-                .map(result -> {
-                    if (request.getMetadata() == null) {
-                        request.setMetadata(new java.util.HashMap<>());
-                    }
-                    request.getMetadata().put("transcript", result.transcriptText());
-                    return request;
-                })
-                .onErrorResume(e -> {
-                    // Even if STT fails, we propagate to ensure Turn logging can capture failure
-                    if (request.getMetadata() == null) {
-                        request.setMetadata(new java.util.HashMap<>());
-                    }
-                    request.getMetadata().put("stt_error", e.getMessage());
-=======
         long startNs = System.nanoTime();
 
         return sttProvider.transcribe(request.getAudioFilePath())
@@ -86,7 +64,6 @@ public class SpeechToTextStage implements VoicePipelineStage {
                     }
                     // Return empty transcript on failure (graceful degradation)
                     request.setTranscript(new TranscriptResult("", 0.0, "unknown", 0L, "error"));
->>>>>>> 1b4c04cf6278c70ff5be3dd147fb49558fa5f2d8
                     return Mono.just(request);
                 });
     }

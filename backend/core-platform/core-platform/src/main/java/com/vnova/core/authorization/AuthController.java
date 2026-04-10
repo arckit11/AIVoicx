@@ -1,6 +1,5 @@
 package com.vnova.core.authorization;
 
-<<<<<<< HEAD
 import com.vnova.core.authorization.dto.LoginRequest;
 import com.vnova.core.authorization.dto.LoginResponse;
 import com.vnova.core.authorization.dto.RegisterRequest;
@@ -10,19 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-=======
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
->>>>>>> e0526058425c4a51de7423163a0d80ffb1e65f19
 import org.springframework.web.bind.annotation.RestController;
-
-import com.vnova.core.authorization.dto.LoginRequest;
-import com.vnova.core.authorization.dto.LoginResponse;
-import com.vnova.core.authorization.dto.RegisterRequest;
 
 import reactor.core.publisher.Mono;
 
@@ -32,22 +19,9 @@ import reactor.core.publisher.Mono;
  * <p>Endpoints under {@code /auth/**} are excluded from JWT validation
  * in {@link com.vnova.core.config.SecurityConfig}.</p>
  */
-<<<<<<< HEAD
 @RestController
 @RequestMapping({"/auth", "/api/v1/auth"})
 public class AuthController {
-=======
-@RestController
-@RequestMapping("/auth")
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://localhost:3000"})
-public class AuthController {
->>>>>>> e0526058425c4a51de7423163a0d80ffb1e65f19
-
-    private final AuthService authService;
-
-    public AuthController(AuthService authService) {
-        this.authService = authService;
-    }
 
     /**
      * Authenticates a user and returns a signed JWT token.
