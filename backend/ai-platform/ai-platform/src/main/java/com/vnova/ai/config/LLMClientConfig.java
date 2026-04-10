@@ -71,12 +71,12 @@ public class LLMClientConfig {
      * Wraps the timeout-protected client with latency measurement.
      */
     @Bean
-    public LatencyAwareLLMClient latencyAwareLLMClient(LLMClient resilientLLMClient,
+    public LatencyAwareLLMClient latencyAwareLLMClient(TimeoutLLMClient timeoutClient,
             LLMPerformanceProperties performanceProperties,
             LLMMetrics metrics) {
-        log.info("Wrapping resilient LLM client with latency measurement (slow threshold = {} ms)",
+        log.info("Wrapping timeout-protected LLM client with latency measurement (slow threshold = {} ms)",
                 performanceProperties.getSlowResponseThresholdMillis());
-        return new LatencyAwareLLMClient(resilientLLMClient, performanceProperties, metrics);
+        return new LatencyAwareLLMClient(timeoutClient, performanceProperties, metrics);
     }
 
     /**

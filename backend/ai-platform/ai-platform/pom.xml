@@ -89,6 +89,7 @@
                 <configuration>
                     <skip>false</skip>
                     <mainClass>com.vnova.ai.AiPlatformApplication</mainClass>
+                    <classifier>boot</classifier>
                 </configuration>
                 <executions>
                     <execution>

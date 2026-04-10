@@ -8,6 +8,14 @@ import reactor.core.publisher.Mono;
 public interface TextToSpeechProvider {
 
     /**
+     * Gets the name of this TTS provider (for logging and error reporting).
+     * @return provider name (e.g., "STUB", "GOOGLE_CLOUD", "POLLY")
+     */
+    default String getProviderName() {
+        return "UNKNOWN";
+    }
+
+    /**
      * Synthesizes text into audio data representing generated speech.
      *
      * @param text the exact transcript string to be rendered

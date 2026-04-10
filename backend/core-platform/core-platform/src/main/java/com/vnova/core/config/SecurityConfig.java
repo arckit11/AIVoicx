@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         // Public: auth endpoints
                         .pathMatchers("/auth/**").permitAll()
+<<<<<<< HEAD
                         .pathMatchers("/api/v1/auth/**").permitAll()
                         // Public: product catalog
                         .pathMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
@@ -63,6 +64,19 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/**").permitAll()
                         // Public: OPTIONS for CORS preflights
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
+=======
+                        // Public: demo storefront endpoints
+                        .pathMatchers("/api/v1/products/**").permitAll()
+                        .pathMatchers("/api/fake-orders/**").permitAll()
+                        // Public: internal health/readiness
+                        .pathMatchers("/internal/**").permitAll()
+                        // Public: system version
+                        .pathMatchers("/api/system/**").permitAll()
+                        // Public: Spring Boot actuators
+                        .pathMatchers("/actuator/**").permitAll()
+                        // Public: OPTIONS for CORS preflight
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
                         
                         // Everything else requires authentication
                         .anyExchange().authenticated()

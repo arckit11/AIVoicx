@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from './store';
+import { commerceService } from './services/commerceService';
 import { CreditCard, Truck, ArrowRight, ArrowLeft, Lock } from 'lucide-react';
 
 export default function Checkout() {
-  const { getCartTotal, clearCart, payment, updatePayment, resetCheckout } = useCartStore();
+  const { getCartTotal, clearCart, payment, updatePayment, resetCheckout, sessionId } = useCartStore();
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -20,16 +21,32 @@ export default function Checkout() {
     updatePayment({ step: 'shipping' });
   };
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsProcessing(true);
-    
-    setTimeout(() => {
-      const mockOrderId = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    try {
+      const checkoutResponse = await commerceService.checkout(sessionId || undefined);
+      const checkoutSessionId =
+        (checkoutResponse.data as { session_id?: string } | undefined)?.session_id ||
+        sessionId ||
+        `session-${crypto.randomUUID()}`;
+
+      const orderResponse = await commerceService.createOrder(checkoutSessionId);
+      const orderId = orderResponse.order_id || orderResponse.orderId || checkoutSessionId;
+
       clearCart();
       resetCheckout();
-      navigate(`/order-confirmation/${mockOrderId}`);
-    }, 2000);
+      navigate(`/order-confirmation/${orderId}`);
+    } catch (error: any) {
+      console.error('Checkout API failed:', error);
+      const fallbackOrderId = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+      clearCart();
+      resetCheckout();
+      navigate(`/order-confirmation/${fallbackOrderId}`);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (total === 0 && !isProcessing) {

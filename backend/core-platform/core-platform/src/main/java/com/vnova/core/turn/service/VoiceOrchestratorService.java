@@ -1,16 +1,19 @@
 package com.vnova.core.turn.service;
 
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
 import com.vnova.core.turn.orchestrator.dto.VoiceProcessingRequest;
 import com.vnova.core.turn.pipeline.VoiceProcessingPipeline;
 import com.vnova.core.turn.pipeline.stages.AudioValidationStage;
 import com.vnova.core.turn.pipeline.stages.SpeechToTextStage;
+import com.vnova.core.turn.pipeline.stages.TextToSpeechStage;
 import com.vnova.core.turn.pipeline.stages.TurnCreationStage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import reactor.core.publisher.Mono;
 
-import java.util.List;
+import reactor.core.publisher.Mono;
 
 /**
  * Dedicated orchestration layer managing multi-stage voice processing flows.
@@ -24,12 +27,14 @@ public class VoiceOrchestratorService {
     public VoiceOrchestratorService(
             AudioValidationStage audioValidationStage,
             SpeechToTextStage speechToTextStage,
+            TextToSpeechStage textToSpeechStage,
             TurnCreationStage turnCreationStage
     ) {
         // Enforce deterministic stage ordering explicitly rather than relying on unordered Spring autowiring
         this.pipeline = new VoiceProcessingPipeline(List.of(
                 audioValidationStage,
                 speechToTextStage,
+                textToSpeechStage,
                 turnCreationStage
         ));
     }

@@ -65,22 +65,55 @@ export default function Home() {
             </div>
           </Link>
           
-          <Link to="/category/apparel" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
-            <img src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=800" alt="Apparel" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+          <Link to="/category/fashion" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
+            <img src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&q=80&w=800" alt="Fashion" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
             <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/20 to-transparent"></div>
             <div className="absolute bottom-0 left-0 p-6">
-              <h3 className="text-xl font-bold text-white mb-1">Apparel</h3>
+              <h3 className="text-xl font-bold text-white mb-1">Fashion</h3>
               <p className="text-gray-200 text-xs flex items-center font-medium group-hover:text-indigo-300 transition-colors">
                 Shop <ArrowRight className="ml-1 w-3 h-3" />
               </p>
             </div>
           </Link>
 
-          <Link to="/category/accessories" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
-            <img src="https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&q=80&w=800" alt="Accessories" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+          <Link to="/category/home" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
+            <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=800" alt="Home" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
             <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/20 to-transparent"></div>
             <div className="absolute bottom-0 left-0 p-6">
-              <h3 className="text-xl font-bold text-white mb-1">Accessories</h3>
+              <h3 className="text-xl font-bold text-white mb-1">Home</h3>
+              <p className="text-gray-200 text-xs flex items-center font-medium group-hover:text-indigo-300 transition-colors">
+                Browse <ArrowRight className="ml-1 w-3 h-3" />
+              </p>
+            </div>
+          </Link>
+
+          <Link to="/category/beauty" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
+            <img src="https://images.unsplash.com/photo-1596462502278-af242a95ab23?auto=format&fit=crop&q=80&w=800" alt="Beauty" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+            <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/20 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 p-6">
+              <h3 className="text-xl font-bold text-white mb-1">Beauty</h3>
+              <p className="text-gray-200 text-xs flex items-center font-medium group-hover:text-indigo-300 transition-colors">
+                Explore <ArrowRight className="ml-1 w-3 h-3" />
+              </p>
+            </div>
+          </Link>
+
+          <Link to="/category/sports" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
+            <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=800" alt="Sports" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+            <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/20 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 p-6">
+              <h3 className="text-xl font-bold text-white mb-1">Sports</h3>
+              <p className="text-gray-200 text-xs flex items-center font-medium group-hover:text-indigo-300 transition-colors">
+                Discover <ArrowRight className="ml-1 w-3 h-3" />
+              </p>
+            </div>
+          </Link>
+
+          <Link to="/category/books" className="group relative h-64 rounded-2xl overflow-hidden shadow-md">
+            <img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=800" alt="Books" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+            <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/20 to-transparent"></div>
+            <div className="absolute bottom-0 left-0 p-6">
+              <h3 className="text-xl font-bold text-white mb-1">Books</h3>
               <p className="text-gray-200 text-xs flex items-center font-medium group-hover:text-indigo-300 transition-colors">
                 Browse <ArrowRight className="ml-1 w-3 h-3" />
               </p>

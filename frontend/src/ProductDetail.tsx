@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useCartStore } from './store';
+import { commerceService } from './services/commerceService';
 import { Star, Truck, ShieldCheck, ArrowLeft } from 'lucide-react';
 
 export default function ProductDetail() {
@@ -23,10 +24,16 @@ export default function ProductDetail() {
     );
   }
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     addItem(product, selectedSize || undefined);
     setAddedAnimation(true);
     setTimeout(() => setAddedAnimation(false), 2000);
+
+    try {
+      await commerceService.addToCart(product.id, 1);
+    } catch (error) {
+      console.error('Add to cart API failed:', error);
+    }
   };
 
   return (

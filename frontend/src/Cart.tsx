@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useCartStore } from './store';
 import { Trash2, Plus, Minus, ArrowRight, ShoppingBag } from 'lucide-react';
+import { commerceService } from './services/commerceService';
 
 export default function Cart() {
   const { items, removeItem, updateQuantity, getCartTotal, clearCart } = useCartStore();
@@ -80,7 +81,12 @@ export default function Cart() {
                       <div className="absolute top-0 right-0 sm:top-0">
                         <button
                           type="button"
-                          onClick={() => removeItem(item.product.id, item.selectedSize)}
+                          onClick={() => {
+                            removeItem(item.product.id, item.selectedSize);
+                            commerceService.removeFromCart(item.product.id).catch((error) => {
+                              console.error('Remove from cart API failed:', error);
+                            });
+                          }}
                           className="-m-2 p-2 inline-flex text-gray-400 hover:text-red-500 transition-colors bg-white rounded-full hover:bg-red-50"
                         >
                           <span className="sr-only">Remove</span>

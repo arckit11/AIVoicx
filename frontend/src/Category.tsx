@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { useCartStore } from './store';
+import { commerceService } from './services/commerceService';
 
 export default function Category() {
   const { id } = useParams<{ id: string }>();
@@ -75,6 +76,10 @@ export default function Category() {
                    } else {
                       addItem(product);
                    }
+
+                   commerceService.addToCart(product.id, 1).catch((error) => {
+                    console.error('Add to cart API failed:', error);
+                   });
                 }}
                 className="w-full flex items-center justify-center rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white shadow-md hover:bg-indigo-600 active:scale-95 transition-all"
               >
