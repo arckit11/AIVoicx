@@ -1,11 +1,13 @@
 package com.vnova.core.session.dto;
 
+import java.util.Map;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-
-import java.util.Map;
 
 /**
  * Request DTO for creating a new conversation session.
@@ -23,15 +25,19 @@ import java.util.Map;
 public record CreateSessionRequest(
 
         @NotBlank(message = "tenant_id must not be null or blank")
+        @JsonProperty("tenant_id")
         String tenantId,
 
         @NotBlank(message = "user_id must not be null or blank")
+        @JsonProperty("user_id")
         String userId,
 
         @NotNull(message = "channel must not be null")
         @Pattern(regexp = "^(voice|text)$", message = "channel must be 'voice' or 'text'")
+        @JsonProperty("channel")
         String channel,
 
+        @JsonProperty("metadata")
         Map<String, Object> metadata
 ) {
 }

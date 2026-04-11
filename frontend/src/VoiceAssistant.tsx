@@ -15,6 +15,10 @@ export default function VoiceAssistant() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentTurnId, setCurrentTurnId] = useState<string | null>(null);
 
+  const getActiveSessionId = (): string | null => {
+    return useCartStore.getState().sessionId || localStorage.getItem('vnova_active_session_id');
+  };
+
   useEffect(() => {
     // Initialize Web Speech API
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -119,8 +123,11 @@ export default function VoiceAssistant() {
       
       // Register interruption with backend
       if (currentTurnId) {
-        assistantService.registerInterruption(sessionId!, currentTurnId)
+        const activeSessionId = getActiveSessionId();
+        if (activeSessionId) {
+          assistantService.registerInterruption(activeSessionId, currentTurnId)
           .catch(err => console.error('Failed to register interruption:', err));
+        }
       }
       
       // Start listening for new input
@@ -165,11 +172,12 @@ export default function VoiceAssistant() {
     useCartStore.getState().setTranscript(transcript);
 
     try {
-      if (!sessionId) {
+      const activeSessionId = getActiveSessionId();
+      if (!activeSessionId) {
         throw new Error("No active conversation session. Please log in.");
       }
 
-      const turnResponse = await assistantService.sendTurn(transcript, sessionId);
+      const turnResponse = await assistantService.sendTurn(transcript, activeSessionId);
       
       // Store turn ID for potential barging-in
       setCurrentTurnId(turnResponse.turn_id);

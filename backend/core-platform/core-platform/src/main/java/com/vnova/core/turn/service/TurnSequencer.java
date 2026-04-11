@@ -1,14 +1,15 @@
 package com.vnova.core.turn.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import reactor.core.publisher.Mono;
-
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import reactor.core.publisher.Mono;
 
 /**
  * Ensures turns from the same session are processed sequentially.
@@ -31,19 +32,16 @@ public class TurnSequencer {
         }).flatMap(queue -> {
             // Acquire turn slot
             return queue.acquireSlot()
-                    .flatMap(slot -> {
-                        // Process turn
-                        return turnProcessor
-                                .doFinally(signal -> {
-                                    // Release slot for next turn
-                                    queue.releaseSlot();
-                                    
-                                    // Clean up empty queues
-                                    if (queue.isEmpty()) {
-                                        sessionQueues.remove(sessionId);
-                                    }
-                                });
-                    });
+                    .then(turnProcessor
+                            .doFinally(signal -> {
+                                // Release slot for next turn
+                                queue.releaseSlot();
+
+                                // Clean up empty queues
+                                if (queue.isEmpty()) {
+                                    sessionQueues.remove(sessionId);
+                                }
+                            }));
         });
     }
 

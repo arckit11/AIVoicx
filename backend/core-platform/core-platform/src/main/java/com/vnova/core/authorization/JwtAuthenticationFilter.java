@@ -1,10 +1,11 @@
 package com.vnova.core.authorization;
 
-import com.vnova.core.authorization.RequestContext;
-import io.jsonwebtoken.Claims;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,12 +19,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
-import reactor.core.publisher.Mono;
-import reactor.util.context.Context;
 
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import io.jsonwebtoken.Claims;
+import reactor.core.publisher.Mono;
 
 /**
  * REACTIVE WebFilter that intercepts every incoming exchange to:
@@ -44,7 +42,7 @@ public class JwtAuthenticationFilter implements WebFilter {
 
     /** Paths that never require a JWT token. (Synced with SecurityConfig) */
     private static final Set<String> PUBLIC_PATH_PREFIXES = Set.of(
-            "/auth", "/health", "/internal", "/actuator", "/api/v1/products", "/v1/sessions", "/v1/plugins"
+            "/auth", "/health", "/internal", "/actuator", "/api/v1/products", "/v1/plugins"
     );
 
     private final JwtUtility jwtUtility;
@@ -114,7 +112,7 @@ public class JwtAuthenticationFilter implements WebFilter {
             // Populate Reactive Security Context and proceed
             return chain.filter(exchange)
                     .contextWrite(ReactiveSecurityContextHolder.withSecurityContext(Mono.just(securityContext)))
-                    .contextWrite(ctx -> ctx.put(RequestContext.class, context));
+                    .contextWrite(ReactiveRequestContext.set(context));
 
         } catch (Exception e) {
             log.warn("[correlationId={}] JWT validation failed: {}", correlationId, e.getMessage());

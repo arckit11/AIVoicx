@@ -3,6 +3,7 @@ package com.vnova.core.authorization;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
+
 import reactor.core.publisher.Mono;
 
 /**
@@ -22,12 +23,7 @@ public final class ReactiveTenantContext {
      * This is the preferred method for internal platform components.
      */
     public static Mono<RequestContext> getRequestContext() {
-        return Mono.deferContextual(ctx -> {
-            if (ctx.hasKey(RequestContext.class)) {
-                return Mono.just(ctx.get(RequestContext.class));
-            }
-            return Mono.empty();
-        });
+        return ReactiveRequestContext.get();
     }
 
     /**

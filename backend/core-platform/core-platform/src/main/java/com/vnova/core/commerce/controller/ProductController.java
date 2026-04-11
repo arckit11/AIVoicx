@@ -3,7 +3,6 @@ package com.vnova.core.commerce.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +18,6 @@ import com.vnova.execution.plugin.model.Product;
  */
 @RestController(value = "coreProductController")
 @RequestMapping("/api/v1/products")
-@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://localhost:5177", "http://localhost:3000"})
 public class ProductController {
     
     private final ProductExecutionGateway productGateway;

@@ -3,9 +3,8 @@ package com.vnova.core.turn.service;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.UUID;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -264,7 +263,7 @@ public class TurnService {
                         }
                     }
 
-                    TurnEntity entity = new TurnEntity(
+                        TurnEntity entity = TurnEntity.create(
                             turnId,
                             sessionId,
                             correlationId,
@@ -272,7 +271,7 @@ public class TurnService {
                             inputContent,
                             metadataJson,
                             timestamp
-                    );
+                        );
                     
                     // Set the synthesized audio path if provided (from TTS)
                     if (responseAudioPath != null) {

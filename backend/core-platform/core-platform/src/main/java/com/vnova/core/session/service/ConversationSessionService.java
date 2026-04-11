@@ -20,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import io.r2dbc.postgresql.codec.Json;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -79,6 +80,7 @@ public class ConversationSessionService {
                     UUID tenantUuid = UUID.fromString(request.tenantId());
 
                     String metadataJson = serializeMetadata(request.metadata());
+                    Json metadata = Json.of(metadataJson);
 
                     ConversationSessionEntity entity = ConversationSessionEntity.create(
                             sessionId,
@@ -87,7 +89,7 @@ public class ConversationSessionService {
                             request.channel(),
                             SESSION_STATUS_ACTIVE,
                             correlationId,
-                            metadataJson
+                            metadata
                     );
 
                     log.info("[session_id={} tenant_id={} correlation_id={}] Creating conversation session",
@@ -168,7 +170,10 @@ public class ConversationSessionService {
                                 log.info("[session_id={} tenant_id={} correlation_id={}] Session retrieved successfully",
                                         sessionId, entity.getTenantId(), entity.getCorrelationId());
 
-                                Map<String, Object> metadata = deserializeMetadata(entity.getMetadata());
+                                String metadataJson = entity.getMetadata() != null
+                                        ? entity.getMetadata().asString()
+                                        : null;
+                                Map<String, Object> metadata = deserializeMetadata(metadataJson);
 
                                 return Mono.just(new GetSessionResponse(
                                         entity.getSessionId(),
