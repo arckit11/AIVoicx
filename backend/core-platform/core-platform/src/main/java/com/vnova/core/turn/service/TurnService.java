@@ -164,7 +164,10 @@ public class TurnService {
                 })
                 .doOnSuccess(res -> log.info("Turn processed with context | session={} | turn={} | correlation={} | state={}", 
                         sessionId, turnId, correlationId, res.processingState()))
-                .onErrorReturn(new TurnResponse(turnId, sessionId, ProcessingState.FAILED, "Unexpected error processing turn"));
+                .onErrorResume(error -> {
+                    log.error("Turn processing failed | session={} | turn={} | correlation={}", sessionId, turnId, correlationId, error);
+                    return Mono.just(new TurnResponse(turnId, sessionId, ProcessingState.FAILED, "Unexpected error processing turn"));
+                });
     }
 
     /**
@@ -251,6 +254,9 @@ public class TurnService {
         return sessionRepository.findById(sessionId)
                 .switchIfEmpty(Mono.error(new SessionNotFoundException("Session does not exist")))
                 .flatMap(session -> {
+                    if (session.getTenantId() == null) {
+                        return Mono.error(new IllegalStateException("Session missing tenant_id"));
+                    }
                     
                     Json metadataJson = null;
                     if (rawMetadata != null) {
@@ -263,7 +269,7 @@ public class TurnService {
                         }
                     }
 
-                        TurnEntity entity = TurnEntity.create(
+                    TurnEntity entity = TurnEntity.create(
                             turnId,
                             sessionId,
                             correlationId,
@@ -272,6 +278,8 @@ public class TurnService {
                             metadataJson,
                             timestamp
                         );
+                    entity.setTenantId(session.getTenantId());
+                    entity.setRole("user");
                     
                     // Set the synthesized audio path if provided (from TTS)
                     if (responseAudioPath != null) {

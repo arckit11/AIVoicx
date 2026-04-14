@@ -20,20 +20,26 @@ import io.r2dbc.postgresql.codec.Json;
 public class TurnEntity implements Persistable<UUID> {
 
     @Id
-    @Column("turn_id")
+    @Column("id")
     private UUID turnId;
+
+    @Column("tenant_id")
+    private UUID tenantId;
 
     @Column("session_id")
     private UUID sessionId;
 
-    @Column("correlation_id")
+    @Transient
     private UUID correlationId;
 
-    @Column("input_type")
+    @Column("turn_type")
     private InputType inputType;
 
-    @Column("input_content")
+    @Column("content")
     private String inputContent;
+
+    @Column("role")
+    private String role;
 
     @Column("metadata")
     private Json metadata;
@@ -41,13 +47,13 @@ public class TurnEntity implements Persistable<UUID> {
     @Column("created_at")
     private OffsetDateTime createdAt;
 
-    @Column("response_text")
+    @Transient
     private String responseText;
 
-    @Column("response_audio_path")
+    @Transient
     private String responseAudioPath;
 
-    @Column("response_generated_at")
+    @Transient
     private OffsetDateTime responseGeneratedAt;
 
     @Transient
@@ -84,6 +90,14 @@ public class TurnEntity implements Persistable<UUID> {
         this.turnId = turnId;
     }
 
+    public UUID getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(UUID tenantId) {
+        this.tenantId = tenantId;
+    }
+
     public UUID getSessionId() {
         return sessionId;
     }
@@ -114,6 +128,14 @@ public class TurnEntity implements Persistable<UUID> {
 
     public void setInputContent(String inputContent) {
         this.inputContent = inputContent;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 
     public Json getMetadata() {
