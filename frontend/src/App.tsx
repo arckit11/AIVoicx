@@ -14,7 +14,7 @@ import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
 import Login from './Login';
 
-const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
+const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:3000';
 
 const buildAuthHeaders = (): HeadersInit => {
   const token = localStorage.getItem('vnova_auth_token');

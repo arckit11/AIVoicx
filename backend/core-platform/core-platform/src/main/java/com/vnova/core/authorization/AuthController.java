@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.vnova.core.authorization.dto.LoginRequest;
 import com.vnova.core.authorization.dto.LoginResponse;
 import com.vnova.core.authorization.dto.RegisterRequest;
+import com.vnova.core.exception.CoreException;
 
 import reactor.core.publisher.Mono;
 
@@ -64,6 +65,8 @@ public class AuthController {
 
         return authService.register(request.email(), request.phone(), request.password(), request.tenantId())
                 .map(ResponseEntity::ok)
-                .onErrorResume(e -> Mono.just(ResponseEntity.badRequest().build()));
+                .onErrorResume(CoreException.class, e ->
+                        Mono.just(ResponseEntity.status(e.getStatus()).build()))
+                .onErrorResume(e -> Mono.just(ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build()));
     }
 }

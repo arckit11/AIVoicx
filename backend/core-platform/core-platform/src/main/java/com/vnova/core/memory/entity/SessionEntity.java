@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -11,7 +13,7 @@ import org.springframework.data.relational.core.mapping.Table;
  * Represents a session for tracking activity and expiration.
  */
 @Table("sessions")
-public class SessionEntity {
+public class SessionEntity implements Persistable<UUID> {
 
     @Id
     @Column("id")
@@ -21,6 +23,9 @@ public class SessionEntity {
     private UUID tenantId;
     @Column("user_id")
     private UUID userId;
+
+    @Column("session_id")
+    private String sessionIdValue;
 
     @Column("started_at")
     private Instant startedAt;
@@ -37,9 +42,13 @@ public class SessionEntity {
     @Column("updated_at")
     private Instant updatedAt;
 
+    @Transient
+    private boolean isNew;
+
     public SessionEntity() {
     }
 
+    @Override
     public UUID getId() {
         return id;
     }
@@ -62,6 +71,14 @@ public class SessionEntity {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public String getSessionIdValue() {
+        return sessionIdValue;
+    }
+
+    public void setSessionIdValue(String sessionIdValue) {
+        this.sessionIdValue = sessionIdValue;
     }
 
     public Instant getStartedAt() {
@@ -102,5 +119,14 @@ public class SessionEntity {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public void markNew() {
+        this.isNew = true;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
     }
 }

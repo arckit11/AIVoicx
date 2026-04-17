@@ -13,8 +13,13 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vnova.contracts.llm.LLMException;
 import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMService;
+import com.vnova.core.memory.entity.LegacyUserEntity;
+import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.repository.LegacyUserRepository;
+import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.session.repository.ConversationSessionRepository;
 import com.vnova.core.turn.dto.CreateTurnRequest;
 import com.vnova.core.turn.dto.ProcessingState;
@@ -46,6 +51,8 @@ public class TurnService {
 
     private final TurnRepository turnRepository;
     private final ConversationSessionRepository sessionRepository;
+    private final SessionRepository legacySessionRepository;
+    private final LegacyUserRepository legacyUserRepository;
     private final ObjectMapper objectMapper;
     private final LLMService llmService;
     private final ContextAwarenessService contextAwarenessService;
@@ -56,6 +63,8 @@ public class TurnService {
     public TurnService(
             TurnRepository turnRepository,
             ConversationSessionRepository sessionRepository,
+            SessionRepository legacySessionRepository,
+            LegacyUserRepository legacyUserRepository,
             ObjectMapper objectMapper,
             LLMService llmService,
             ContextAwarenessService contextAwarenessService,
@@ -64,6 +73,8 @@ public class TurnService {
             VoiceMetricsCollector metricsCollector) {
         this.turnRepository = turnRepository;
         this.sessionRepository = sessionRepository;
+        this.legacySessionRepository = legacySessionRepository;
+        this.legacyUserRepository = legacyUserRepository;
         this.objectMapper = objectMapper;
         this.llmService = llmService;
         this.contextAwarenessService = contextAwarenessService;
@@ -106,19 +117,22 @@ public class TurnService {
         UUID sessionId = request.sessionId();
         
         // Step 1: Retrieve conversation history and analyze context
-        return retrieveConversationHistory(sessionId)
+        return turnRepository.countBySessionId(sessionId)
+                .defaultIfEmpty(0L)
+                .flatMap(existingTurnCount -> retrieveConversationHistory(sessionId)
                 .flatMap(history -> {
-                    int turnNumber = history.size() + 1;
-                    
+                    int turnNumber = Math.toIntExact(existingTurnCount) + 1;
+
                     // Step 2: Analyze context for this conversation
                     return contextAwarenessService.analyzeContext(sessionId, null, turnNumber)
-                            .map(context -> new Object[] { history, context })
-                            .onErrorReturn(new Object[] { history, null });
+                            .map(context -> new Object[] { history, context, turnNumber })
+                            .onErrorReturn(new Object[] { history, null, turnNumber });
                 })
                 .flatMap(ctxArray -> {
                     @SuppressWarnings("unchecked")
                     List<TurnEntity> history = (List<TurnEntity>) ctxArray[0];
                     ConversationContext context = (ConversationContext) ctxArray[1];
+                    int turnNumber = (int) ctxArray[2];
                     
                     // Step 3: Build context-aware prompt
                     String contextPrompt = buildContextAwarePrompt(
@@ -129,14 +143,14 @@ public class TurnService {
                     );
                     
                     // Step 4: Persist turn and process with LLM
-                    return createTurnInternal(sessionId, correlationId, turnId, 
+                    return createTurnInternal(sessionId, correlationId, turnId, turnNumber,
                             request.inputType(), request.inputContent(), request.metadata())
                             .flatMap(persistedTurn -> {
                                 // Step 5: Call LLM with context-aware prompt
                                 LLMRequest llmRequest = LLMRequest.of(contextPrompt, getSystemMessage());
                                 llmRequest.setSessionId(sessionId.toString());
                                 
-                                return Mono.fromFuture(llmService.generateAsync(llmRequest))
+                                return Mono.defer(() -> Mono.fromFuture(llmService.generateAsync(llmRequest)))
                                         .map(llmResponse -> {
                                             String rawText = llmResponse.getContent();
                                             String cleanJson = rawText.replace("```json", "").replace("```", "").trim();
@@ -161,13 +175,32 @@ public class TurnService {
                                             ));
                                         });
                             });
-                })
+                }))
                 .doOnSuccess(res -> log.info("Turn processed with context | session={} | turn={} | correlation={} | state={}", 
                         sessionId, turnId, correlationId, res.processingState()))
                 .onErrorResume(error -> {
                     log.error("Turn processing failed | session={} | turn={} | correlation={}", sessionId, turnId, correlationId, error);
-                    return Mono.just(new TurnResponse(turnId, sessionId, ProcessingState.FAILED, "Unexpected error processing turn"));
+                    return Mono.just(new TurnResponse(
+                            turnId,
+                            sessionId,
+                            ProcessingState.FAILED,
+                            resolveFailureMessage(error)));
                 });
+    }
+
+    private String resolveFailureMessage(Throwable error) {
+        if (error instanceof SessionNotFoundException) {
+            return error.getMessage();
+        }
+        if (error instanceof LLMException) {
+            return "Turn accepted but AI processing failed: " + error.getMessage();
+        }
+
+        String message = error != null ? error.getMessage() : null;
+        if (message != null && !message.isBlank()) {
+            return "Turn processing failed: " + message;
+        }
+        return "Unexpected error processing turn";
     }
 
     /**
@@ -249,10 +282,34 @@ public class TurnService {
      * @param responseAudioPath optional path to synthesized audio file (for voice responses)
      */
     public Mono<TurnResponse> createTurnInternal(UUID sessionId, UUID correlationId, UUID turnId, com.vnova.core.turn.dto.InputType inputType, String inputContent, com.vnova.core.turn.dto.TurnMetadata rawMetadata, String responseAudioPath) {
+        return turnRepository.countBySessionId(sessionId)
+                .defaultIfEmpty(0L)
+                .flatMap(existingTurnCount -> createTurnInternal(
+                        sessionId,
+                        correlationId,
+                        turnId,
+                        Math.toIntExact(existingTurnCount) + 1,
+                        inputType,
+                        inputContent,
+                        rawMetadata,
+                        responseAudioPath));
+    }
+
+    public Mono<TurnResponse> createTurnInternal(UUID sessionId, UUID correlationId, UUID turnId, int turnNumber, com.vnova.core.turn.dto.InputType inputType, String inputContent, com.vnova.core.turn.dto.TurnMetadata rawMetadata) {
+        return createTurnInternal(sessionId, correlationId, turnId, turnNumber, inputType, inputContent, rawMetadata, null);
+    }
+
+    /**
+     * Shared internal logic for building and persisting Turn records across Text and Voice.
+     * @param responseAudioPath optional path to synthesized audio file (for voice responses)
+     */
+    public Mono<TurnResponse> createTurnInternal(UUID sessionId, UUID correlationId, UUID turnId, int turnNumber, com.vnova.core.turn.dto.InputType inputType, String inputContent, com.vnova.core.turn.dto.TurnMetadata rawMetadata, String responseAudioPath) {
         OffsetDateTime timestamp = OffsetDateTime.now();
 
         return sessionRepository.findById(sessionId)
                 .switchIfEmpty(Mono.error(new SessionNotFoundException("Session does not exist")))
+                .flatMap(session -> ensureLegacySessionExists(session)
+                .thenReturn(session))
                 .flatMap(session -> {
                     if (session.getTenantId() == null) {
                         return Mono.error(new IllegalStateException("Session missing tenant_id"));
@@ -279,6 +336,7 @@ public class TurnService {
                             timestamp
                         );
                     entity.setTenantId(session.getTenantId());
+                    entity.setTurnNumber(turnNumber);
                     entity.setRole("user");
                     
                     // Set the synthesized audio path if provided (from TTS)
@@ -294,6 +352,60 @@ public class TurnService {
                                     "Turn accepted successfully"
                             ));
                 });
+    }
+
+    private Mono<Void> ensureLegacySessionExists(com.vnova.core.session.entity.ConversationSessionEntity conversationSession) {
+        return ensureLegacyUserExists(conversationSession)
+                .then(legacySessionRepository.findById(conversationSession.getSessionId()))
+                .switchIfEmpty(Mono.defer(() -> {
+                    SessionEntity legacySession = new SessionEntity();
+                    Instant createdAt = conversationSession.getCreatedAt() != null
+                            ? conversationSession.getCreatedAt()
+                            : Instant.now();
+                    legacySession.setId(conversationSession.getSessionId());
+                    legacySession.setTenantId(conversationSession.getTenantId());
+                    legacySession.setUserId(parseUserId(conversationSession.getUserId()));
+                    legacySession.setSessionIdValue(conversationSession.getSessionId().toString());
+                    legacySession.setStartedAt(createdAt);
+                    legacySession.setLastActiveAt(createdAt);
+                    legacySession.setCreatedAt(createdAt);
+                    legacySession.setUpdatedAt(conversationSession.getUpdatedAt() != null
+                            ? conversationSession.getUpdatedAt()
+                            : createdAt);
+                    legacySession.markNew();
+                    return legacySessionRepository.save(legacySession);
+                }))
+                .then();
+    }
+
+    private Mono<Void> ensureLegacyUserExists(com.vnova.core.session.entity.ConversationSessionEntity conversationSession) {
+        UUID userId = parseUserId(conversationSession.getUserId());
+        return legacyUserRepository.findById(userId)
+                .switchIfEmpty(Mono.defer(() -> {
+                    Instant createdAt = conversationSession.getCreatedAt() != null
+                            ? conversationSession.getCreatedAt()
+                            : Instant.now();
+                    LegacyUserEntity legacyUser = new LegacyUserEntity();
+                    legacyUser.setId(userId);
+                    legacyUser.setTenantId(conversationSession.getTenantId());
+                    legacyUser.setExternalId(userId.toString());
+                    legacyUser.setDisplayName("conversation-session-user");
+                    legacyUser.setCreatedAt(createdAt);
+                    legacyUser.setUpdatedAt(conversationSession.getUpdatedAt() != null
+                            ? conversationSession.getUpdatedAt()
+                            : createdAt);
+                    legacyUser.markNew();
+                    return legacyUserRepository.save(legacyUser);
+                }))
+                .then();
+    }
+
+    private UUID parseUserId(String userId) {
+        try {
+            return UUID.fromString(userId);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException("Conversation session has invalid user_id: " + userId, ex);
+        }
     }
 
     /**

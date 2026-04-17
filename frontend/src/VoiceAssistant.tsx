@@ -7,7 +7,7 @@ import { commerceService } from './services/commerceService';
 import { Mic, MessageSquare, Sparkles, X } from 'lucide-react';
 
 export default function VoiceAssistant() {
-  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products, sessionId } = useCartStore();
+  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products } = useCartStore();
   const navigate = useNavigate();
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -17,6 +17,36 @@ export default function VoiceAssistant() {
 
   const getActiveSessionId = (): string | null => {
     return useCartStore.getState().sessionId || localStorage.getItem('vnova_active_session_id');
+  };
+
+  const productSearchAliases: Record<string, string[]> = {
+    shoes: ['shoe', 'shoes', 'sneaker', 'sneakers', 'running'],
+    shirt: ['shirt', 'tee', 't-shirt', 'top', 'cotton'],
+    headphones: ['headphone', 'headphones', 'audio'],
+    watch: ['watch', 'timepiece'],
+    sunglasses: ['sunglasses', 'glasses', 'aviator'],
+  };
+
+  const findMatchingProducts = (query: string) => {
+    const normalizedQuery = query.toLowerCase();
+    const aliasTerms = Object.entries(productSearchAliases)
+      .filter(([key, aliases]) => normalizedQuery.includes(key) || aliases.some(alias => normalizedQuery.includes(alias)))
+      .flatMap(([, aliases]) => aliases);
+
+    const searchTerms = Array.from(new Set([
+      ...normalizedQuery.split(/[^a-z0-9]+/).filter(Boolean),
+      ...aliasTerms,
+    ]));
+
+    return products.filter((product: any) => {
+      const haystack = [
+        product.name,
+        product.category,
+        product.description,
+      ].join(' ').toLowerCase();
+
+      return searchTerms.some(term => haystack.includes(term));
+    });
   };
 
   useEffect(() => {
@@ -225,9 +255,19 @@ export default function VoiceAssistant() {
 
   const executeIntent = (result: any, originalTranscript: string) => {
     const { intent, target, feedback } = result;
+    const matchingProducts = findMatchingProducts(originalTranscript);
 
     switch (intent) {
       case 'NAVIGATE':
+        if (matchingProducts.length > 0 && /show|find|search|looking|browse/i.test(originalTranscript)) {
+          if (matchingProducts.length === 1) {
+            navigate(`/product/${matchingProducts[0].id}`);
+          } else {
+            navigate(`/category/${matchingProducts[0].category}`);
+          }
+          break;
+        }
+
         if (target === 'home') navigate('/');
         else if (target === 'cart') navigate('/cart');
         else if (target === 'checkout') navigate('/checkout');
@@ -260,8 +300,21 @@ export default function VoiceAssistant() {
         break;
       
       default:
-        // Do nothing or generic feedback
+        if (matchingProducts.length > 0 && /show|find|search|looking|browse/i.test(originalTranscript)) {
+          if (matchingProducts.length === 1) {
+            navigate(`/product/${matchingProducts[0].id}`);
+          } else {
+            navigate(`/category/${matchingProducts[0].category}`);
+          }
+        }
         break;
+    }
+
+    if (matchingProducts.length > 0 && /show|find|search|looking|browse/i.test(originalTranscript)) {
+      const productNames = matchingProducts.slice(0, 3).map((product: any) => product.name).join(', ');
+      const extraCount = matchingProducts.length > 3 ? ` and ${matchingProducts.length - 3} more` : '';
+      setAssistantResponse(feedback || `Showing available products: ${productNames}${extraCount}.`);
+      return;
     }
 
     setAssistantResponse(feedback || `Processed: ${originalTranscript}`);

@@ -33,8 +33,8 @@ vnova:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
   elevenlabs:
-    api-key: "sk_6b7ee29a3337c659779769d38cb389a40576e3bc9582e663"
-    voice-id: "JBFqnCBsd6RMkjVDRZzb"
+    api-key: "${VNOVA_ELEVENLABS_API_KEY:}"
+    voice-id: "${VNOVA_ELEVENLABS_VOICE_ID:}"
   google:
     cloud:
       credentials-file: ""  # Set to path of service account JSON key file, or leave empty for ADC

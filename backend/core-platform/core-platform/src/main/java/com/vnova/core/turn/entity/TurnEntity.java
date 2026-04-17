@@ -21,13 +21,19 @@ public class TurnEntity implements Persistable<UUID> {
 
     @Id
     @Column("id")
-    private UUID turnId;
+    private UUID id;
 
     @Column("tenant_id")
     private UUID tenantId;
 
     @Column("session_id")
     private UUID sessionId;
+
+    @Column("turn_number")
+    private Integer turnNumber;
+
+    @Column("turn_id")
+    private String turnIdValue;
 
     @Transient
     private UUID correlationId;
@@ -62,7 +68,8 @@ public class TurnEntity implements Persistable<UUID> {
     public TurnEntity() {}
 
     public TurnEntity(UUID turnId, UUID sessionId, UUID correlationId, InputType inputType, String inputContent, Json metadata, OffsetDateTime createdAt) {
-        this.turnId = turnId;
+        this.id = turnId;
+        this.turnIdValue = turnId != null ? turnId.toString() : null;
         this.sessionId = sessionId;
         this.correlationId = correlationId;
         this.inputType = inputType;
@@ -78,16 +85,25 @@ public class TurnEntity implements Persistable<UUID> {
     }
 
     public UUID getTurnId() {
-        return turnId;
+        return id;
     }
 
     @Override
     public UUID getId() {
-        return turnId;
+        return id;
     }
 
     public void setTurnId(UUID turnId) {
-        this.turnId = turnId;
+        this.id = turnId;
+        this.turnIdValue = turnId != null ? turnId.toString() : null;
+    }
+
+    public String getTurnIdValue() {
+        return turnIdValue;
+    }
+
+    public void setTurnIdValue(String turnIdValue) {
+        this.turnIdValue = turnIdValue;
     }
 
     public UUID getTenantId() {
@@ -108,6 +124,14 @@ public class TurnEntity implements Persistable<UUID> {
 
     public UUID getCorrelationId() {
         return correlationId;
+    }
+
+    public Integer getTurnNumber() {
+        return turnNumber;
+    }
+
+    public void setTurnNumber(Integer turnNumber) {
+        this.turnNumber = turnNumber;
     }
 
     public void setCorrelationId(UUID correlationId) {
