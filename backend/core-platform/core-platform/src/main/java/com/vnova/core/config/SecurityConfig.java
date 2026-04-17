@@ -104,7 +104,13 @@ public class SecurityConfig {
                         // Public: OPTIONS for CORS preflight
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         
-                        // Everything else requires authentication (including /v1/sessions, /v1/turns)
+                        // TEST: temporary public turn endpoint for debugging
+                        .pathMatchers(HttpMethod.POST, "/v1/turns/test-public").permitAll()
+                        
+                        // SSE stream endpoint: public (EventSource cannot send custom headers)
+                        .pathMatchers(HttpMethod.GET, "/v1/turns/*/stream").permitAll()
+                        
+                        // Everything else requires authentication (including /v1/sessions, /v1/turns POST)
                         .anyExchange().authenticated()
                 )
 
