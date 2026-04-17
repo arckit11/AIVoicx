@@ -1,11 +1,7 @@
 package com.vnova.ai.config;
 
-import com.vnova.ai.client.FallbackLLMClient;
-import com.vnova.ai.client.LatencyAwareLLMClient;
-import com.vnova.ai.client.LLMClient;
-import com.vnova.ai.client.RetryableLLMClient;
-import com.vnova.ai.client.SafeLLMClient;
-import com.vnova.ai.client.TimeoutLLMClient;
+import java.time.Duration;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -14,9 +10,14 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import com.vnova.ai.metrics.LLMMetrics;
 
-import java.time.Duration;
+import com.vnova.ai.client.FallbackLLMClient;
+import com.vnova.ai.client.LLMClient;
+import com.vnova.ai.client.LatencyAwareLLMClient;
+import com.vnova.ai.client.RetryableLLMClient;
+import com.vnova.ai.client.SafeLLMClient;
+import com.vnova.ai.client.TimeoutLLMClient;
+import com.vnova.ai.metrics.LLMMetrics;
 
 /**
  * Auto-configuration that assembles the resilient LLM client stack.
@@ -70,13 +71,12 @@ public class LLMClientConfig {
      * Wraps the timeout-protected client with latency measurement.
      */
     @Bean
-    @Primary
-    public LLMClient latencyAwareLLMClient(LLMClient resilientLLMClient,
+    public LatencyAwareLLMClient latencyAwareLLMClient(TimeoutLLMClient timeoutClient,
             LLMPerformanceProperties performanceProperties,
             LLMMetrics metrics) {
-        log.info("Wrapping resilient LLM client with latency measurement (slow threshold = {} ms)",
+        log.info("Wrapping timeout-protected LLM client with latency measurement (slow threshold = {} ms)",
                 performanceProperties.getSlowResponseThresholdMillis());
-        return new LatencyAwareLLMClient(resilientLLMClient, performanceProperties, metrics);
+        return new LatencyAwareLLMClient(timeoutClient, performanceProperties, metrics);
     }
 
     /**

@@ -10,8 +10,13 @@ import java.time.Duration;
 public class CentralizedRestTemplateConfig {
 
     @Bean
-    public RestTemplate restTemplate() {
-        return new RestTemplateBuilder()
+    public RestTemplateBuilder restTemplateBuilder() {
+        return new RestTemplateBuilder();
+    }
+
+    @Bean
+    public RestTemplate restTemplate(RestTemplateBuilder builder) {
+        return builder
             .setConnectTimeout(Duration.ofSeconds(5))
             .setReadTimeout(Duration.ofSeconds(10))
             .build();

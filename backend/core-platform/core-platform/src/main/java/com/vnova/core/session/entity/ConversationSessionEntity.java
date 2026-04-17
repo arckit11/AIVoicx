@@ -1,11 +1,15 @@
 package com.vnova.core.session.entity;
 
+import java.time.Instant;
+import java.util.UUID;
+
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
-import java.time.Instant;
-import java.util.UUID;
+import io.r2dbc.postgresql.codec.Json;
 
 /**
  * R2DBC entity mapped to the {@code conversation_sessions} table.
@@ -15,7 +19,7 @@ import java.util.UUID;
  * metadata as a JSON string persisted to a JSONB column.</p>
  */
 @Table("conversation_sessions")
-public class ConversationSessionEntity {
+public class ConversationSessionEntity implements Persistable<UUID> {
 
     @Id
     @Column("session_id")
@@ -37,7 +41,7 @@ public class ConversationSessionEntity {
     private UUID correlationId;
 
     @Column("metadata")
-    private String metadata;
+    private Json metadata;
 
     @Column("closed_at")
     private Instant closedAt;
@@ -51,6 +55,9 @@ public class ConversationSessionEntity {
     @Column("updated_at")
     private Instant updatedAt;
 
+    @Transient
+    private boolean isNew;
+
     public ConversationSessionEntity() {
     }
 
@@ -63,7 +70,7 @@ public class ConversationSessionEntity {
             String channel,
             String status,
             UUID correlationId,
-            String metadata
+            Json metadata
     ) {
         ConversationSessionEntity entity = new ConversationSessionEntity();
         entity.sessionId = sessionId;
@@ -75,12 +82,18 @@ public class ConversationSessionEntity {
         entity.metadata = metadata;
         entity.createdAt = Instant.now();
         entity.updatedAt = Instant.now();
+        entity.isNew = true;
         return entity;
     }
 
     // ── Getters ──────────────────────────────────────────────────────────
 
     public UUID getSessionId() {
+        return sessionId;
+    }
+
+    @Override
+    public UUID getId() {
         return sessionId;
     }
 
@@ -104,7 +117,7 @@ public class ConversationSessionEntity {
         return correlationId;
     }
 
-    public String getMetadata() {
+    public Json getMetadata() {
         return metadata;
     }
 
@@ -122,6 +135,11 @@ public class ConversationSessionEntity {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
     }
 
     // ── Setters ──────────────────────────────────────────────────────────
@@ -150,7 +168,7 @@ public class ConversationSessionEntity {
         this.correlationId = correlationId;
     }
 
-    public void setMetadata(String metadata) {
+    public void setMetadata(Json metadata) {
         this.metadata = metadata;
     }
 

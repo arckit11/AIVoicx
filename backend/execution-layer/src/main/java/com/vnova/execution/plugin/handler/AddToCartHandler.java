@@ -1,0 +1,66 @@
+package com.vnova.execution.plugin.handler;
+
+import org.springframework.stereotype.Service;
+
+import com.vnova.execution.plugin.adapter.FakeCommerceAdapter;
+import com.vnova.execution.plugin.model.ActionExecutionRequest;
+import com.vnova.execution.plugin.model.ActionType;
+import com.vnova.execution.plugin.model.ExecutionResponse;
+
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Handler for ADD_TO_CART action.
+ *
+ * Responsible for processing add-to-cart requests:
+ * - Validates product ID and quantity
+ * - Adds item to cart in session
+ * - Returns updated cart state
+ *
+ * ISOLATION CHECKLIST:
+ * ✅ Single Responsibility: Handles ONLY ADD_TO_CART action
+ * ✅ No Cross-Handler Calls: Does NOT call other handlers
+ * ✅ No Shared State: Does NOT use static/global variables
+ * ✅ Constructor Injection: All dependencies via constructor only
+ * ✅ Stateless Instance: No request-specific data in fields
+ * ✅ Independent: Can be unit tested without Spring context
+ * ✅ Isolated Logging: Logs its own execution with handler name
+ *
+ * DEPENDENCIES:
+ * - FakeCommerceAdapter (adapter layer for commerce operations)
+ *
+ * DESIGN:
+ * - @Service: Spring component for dependency injection
+ * - @Slf4j: Lombok logging (one logger per handler)
+ * - implements ActionHandler: Part of plugin architecture
+ *
+ * FUTURE INTEGRATION:
+ * - Adapter can be swapped to call real commerce APIs
+ * - Handler remains unchanged and delegates to adapter
+ *
+ * @see ActionHandler Handler contract and isolation requirements
+ * @see com.vnova.execution.plugin.model.ActionType ADD_TO_CART action type
+ */
+@Slf4j
+@Service
+public class AddToCartHandler implements ActionHandler {
+
+    private final FakeCommerceAdapter adapter;
+
+    public AddToCartHandler(FakeCommerceAdapter adapter) {
+        this.adapter = adapter;
+    }
+
+    @Override
+    public ActionType getSupportedAction() {
+        return ActionType.ADD_TO_CART;
+    }
+
+    @Override
+    public ExecutionResponse handle(ActionExecutionRequest request) {
+        log.info("AddToCartHandler: Processing ADD_TO_CART action for session: {}", request.getSessionId());
+
+        return adapter.addToCart(request.getPayload(), request.getSessionId());
+    }
+
+}

@@ -43,12 +43,12 @@ public class LLMResponseValidator {
 
         // 3. Schema checks (basic parameter type/existence checks could go here
         // depending on the ActionType)
-        // For example, if action is SEARCH_PRODUCT, maybe a "query" param is required.
+        // For example, if action is CATALOG_SEARCH, maybe a "query" param is required.
         // This is a placeholder for more advanced schema validation logic.
-        if (response.getAction().equalsIgnoreCase(ActionType.ADD_TO_CART.name())) {
-            if (!response.getParameters().containsKey("productId")) {
+        if (response.getAction().equalsIgnoreCase(ActionType.CART_ADD.name())) {
+            if (!response.getParameters().containsKey("sku_id")) {
                 throw new LLMResponseValidationException(
-                        "Validation failed: ADD_TO_CART requires a 'productId' parameter");
+                        "Validation failed: CART_ADD requires a 'sku_id' parameter");
             }
         }
     }

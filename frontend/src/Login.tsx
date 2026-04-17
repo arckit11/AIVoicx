@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Phone, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { authService } from './services/authService';
+import { sessionService } from './services/sessionService';
 import { useCartStore } from './store';
 
 export default function Login() {
@@ -48,6 +49,22 @@ export default function Login() {
           email: claims.email,
           roles: claims.roles || []
         });
+
+        // Initialize session
+        try {
+          console.log('Initiating session creation with tenant_id:', claims.tenant_id, 'user_id:', claims.user_id);
+          const session = await sessionService.createSession(claims.tenant_id, claims.user_id);
+          console.log('Session created successfully:', session.session_id);
+          useCartStore.getState().setSessionId(session.session_id);
+        } catch (sessionErr: any) {
+          const errorMsg = sessionErr?.message || String(sessionErr);
+          console.error("Session initialization failed - Voice Assistant might be restricted:", errorMsg);
+          // Don't block login, but show the error in UI
+          setError(`Session initialization failed: ${errorMsg}. Voice features may be limited.`);
+          // Still navigate, but keep the error visible
+          setTimeout(() => navigate('/'), 2000);
+          return;
+        }
         
         setSuccess(true);
         setTimeout(() => navigate('/'), 1000);
@@ -62,6 +79,22 @@ export default function Login() {
           email: claims.email,
           roles: claims.roles || []
         });
+
+        // Initialize session
+        try {
+          console.log('Initiating session creation with tenant_id:', claims.tenant_id, 'user_id:', claims.user_id);
+          const session = await sessionService.createSession(claims.tenant_id, claims.user_id);
+          console.log('Session created successfully:', session.session_id);
+          useCartStore.getState().setSessionId(session.session_id);
+        } catch (sessionErr: any) {
+          const errorMsg = sessionErr?.message || String(sessionErr);
+          console.error("Session initialization failed - Voice Assistant might be restricted:", errorMsg);
+          // Don't block login, but show the error in UI
+          setError(`Session initialization failed: ${errorMsg}. Voice features may be limited.`);
+          // Still navigate, but keep the error visible
+          setTimeout(() => navigate('/'), 2000);
+          return;
+        }
 
         setSuccess(true);
         setTimeout(() => navigate('/'), 1000);

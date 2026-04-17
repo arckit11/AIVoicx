@@ -1,0 +1,198 @@
+package com.vnova.execution.plugin.adapter;
+
+import java.util.Map;
+import java.util.function.Supplier;
+
+import org.springframework.stereotype.Service;
+
+import com.vnova.execution.plugin.adapter.dto.AddToCartRequest;
+import com.vnova.execution.plugin.adapter.dto.CheckoutRequest;
+import com.vnova.execution.plugin.adapter.dto.RemoveFromCartRequest;
+import com.vnova.execution.plugin.adapter.dto.SearchProductsRequest;
+import com.vnova.execution.plugin.formatter.ExecutionResponseFormatter;
+import com.vnova.execution.plugin.model.ExecutionErrorCode;
+import com.vnova.execution.plugin.model.ExecutionResponse;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Service
+public class FakeCommerceAdapterImpl implements FakeCommerceAdapter {
+
+    private final ExecutionResponseFormatter formatter;
+
+    public FakeCommerceAdapterImpl(ExecutionResponseFormatter formatter) {
+        this.formatter = formatter;
+    }
+
+    @Override
+    public ExecutionResponse searchProducts(Map<String, Object> payload, String sessionId) {
+        return executeSafely("SEARCH_PRODUCTS", sessionId, () -> {
+            log.info("Transforming SEARCH_PRODUCTS payload for session {}", sessionId);
+            SearchProductsRequest request = toSearchProductsRequest(payload, sessionId);
+
+            log.info("Calling Fake Commerce SEARCH_PRODUCTS for session {}", sessionId);
+            return Map.of(
+                "status", "SUCCESS",
+                "message", "Fake search products executed",
+                "session_id", request.getSessionId()
+            );
+        });
+    }
+
+    @Override
+    public ExecutionResponse addToCart(Map<String, Object> payload, String sessionId) {
+        return executeSafely("ADD_TO_CART", sessionId, () -> {
+            log.info("Transforming ADD_TO_CART payload for session {}", sessionId);
+            AddToCartRequest request = toAddToCartRequest(payload, sessionId);
+
+            log.info("Calling Fake Commerce ADD_TO_CART for session {}", sessionId);
+            return Map.of(
+                "status", "SUCCESS",
+                "message", "Fake add to cart executed",
+                "session_id", request.getSessionId()
+            );
+        });
+    }
+
+    @Override
+    public ExecutionResponse removeFromCart(Map<String, Object> payload, String sessionId) {
+        return executeSafely("REMOVE_FROM_CART", sessionId, () -> {
+            log.info("Transforming REMOVE_FROM_CART payload for session {}", sessionId);
+            RemoveFromCartRequest request = toRemoveFromCartRequest(payload, sessionId);
+
+            log.info("Calling Fake Commerce REMOVE_FROM_CART for session {}", sessionId);
+            return Map.of(
+                "status", "SUCCESS",
+                "message", "Fake remove from cart executed",
+                "session_id", request.getSessionId()
+            );
+        });
+    }
+
+    @Override
+    public ExecutionResponse checkout(Map<String, Object> payload, String sessionId) {
+        return executeSafely("CHECKOUT", sessionId, () -> {
+            log.info("Transforming CHECKOUT payload for session {}", sessionId);
+            CheckoutRequest request = toCheckoutRequest(sessionId);
+
+            log.info("Calling Fake Commerce CHECKOUT for session {}", sessionId);
+            return Map.of(
+                "status", "SUCCESS",
+                "message", "Fake checkout executed",
+                "session_id", request.getSessionId()
+            );
+        });
+    }
+
+    private ExecutionResponse executeSafely(String operation, String sessionId, Supplier<Object> action) {
+        try {
+            Object data = action.get();
+            return formatter.success(data, operation + " executed successfully", sessionId);
+        } catch (IllegalArgumentException ex) {
+            log.error("Error in {} for session {}: {}", operation, sessionId, ex.getMessage());
+            return formatter.error(ExecutionErrorCode.INVALID_PAYLOAD, ex.getMessage(), sessionId);
+        } catch (Exception ex) {
+            log.error("Unexpected error in {} for session {}", operation, sessionId, ex);
+            return formatter.error(ExecutionErrorCode.EXECUTION_FAILED, "Something went wrong during execution", sessionId);
+        }
+    }
+
+    private AddToCartRequest toAddToCartRequest(Map<String, Object> payload, String sessionId) {
+        requirePayload(payload);
+
+        AddToCartRequest request = new AddToCartRequest();
+        request.setProductId(requireString(payload, "productId"));
+        request.setQuantity(requireInteger(payload, "quantity"));
+        request.setSessionId(sessionId);
+        return request;
+    }
+
+    private RemoveFromCartRequest toRemoveFromCartRequest(Map<String, Object> payload, String sessionId) {
+        requirePayload(payload);
+
+        RemoveFromCartRequest request = new RemoveFromCartRequest();
+        request.setProductId(requireString(payload, "productId"));
+        request.setSessionId(sessionId);
+        return request;
+    }
+
+    private CheckoutRequest toCheckoutRequest(String sessionId) {
+        CheckoutRequest request = new CheckoutRequest();
+        request.setSessionId(sessionId);
+        return request;
+    }
+
+    private SearchProductsRequest toSearchProductsRequest(Map<String, Object> payload, String sessionId) {
+        SearchProductsRequest request = new SearchProductsRequest();
+        request.setQuery(getOptionalString(payload, "query"));
+        request.setCategory(getOptionalString(payload, "category"));
+        request.setLimit(getOptionalInteger(payload, "limit"));
+        request.setSessionId(sessionId);
+        return request;
+    }
+
+    private void requirePayload(Map<String, Object> payload) {
+        if (payload == null) {
+            throw new IllegalArgumentException("payload is required");
+        }
+    }
+
+    private String requireString(Map<String, Object> payload, String fieldName) {
+        Object value = payload.get(fieldName);
+        if (value == null) {
+            throw new IllegalArgumentException(fieldName + " is required");
+        }
+        if (!(value instanceof String)) {
+            throw new IllegalArgumentException(fieldName + " must be a string");
+        }
+        return (String) value;
+    }
+
+    private Integer requireInteger(Map<String, Object> payload, String fieldName) {
+        Object value = payload.get(fieldName);
+        if (value == null) {
+            throw new IllegalArgumentException(fieldName + " is required");
+        }
+        return toInteger(value, fieldName);
+    }
+
+    private String getOptionalString(Map<String, Object> payload, String fieldName) {
+        if (payload == null) {
+            return null;
+        }
+        Object value = payload.get(fieldName);
+        if (value == null) {
+            return null;
+        }
+        if (!(value instanceof String)) {
+            throw new IllegalArgumentException(fieldName + " must be a string");
+        }
+        return (String) value;
+    }
+
+    private Integer getOptionalInteger(Map<String, Object> payload, String fieldName) {
+        if (payload == null) {
+            return null;
+        }
+        Object value = payload.get(fieldName);
+        if (value == null) {
+            return null;
+        }
+        return toInteger(value, fieldName);
+    }
+
+    private Integer toInteger(Object value, String fieldName) {
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        if (value instanceof String text) {
+            try {
+                return Integer.valueOf(text);
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException(fieldName + " must be a number", ex);
+            }
+        }
+        throw new IllegalArgumentException(fieldName + " must be a number");
+    }
+}

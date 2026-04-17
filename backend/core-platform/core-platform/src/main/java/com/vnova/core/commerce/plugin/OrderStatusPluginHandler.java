@@ -1,35 +1,23 @@
 package com.vnova.core.commerce.plugin;
 
-import com.vnova.core.agent.AgentIdentifier;
-import com.vnova.contracts.plugin.PluginAction;
-import com.vnova.contracts.plugin.PluginCommand;
-import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
-import com.vnova.execution.plugin.PluginResponseBuilder;
-import com.vnova.execution.commerce.model.OrderStatusRequest;
-import com.vnova.execution.commerce.model.OrderStatusResponse;
-import com.vnova.execution.commerce.plugin.OrderPlugin;
-import com.vnova.execution.commerce.plugin.OrderPluginManager;
-import org.springframework.stereotype.Component;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * ⚠️ DEPRECATED: This handler is deprecated and should not be used.
- * 
- * Use: com.vnova.execution.commerce.handlers.OrderStatusHandler (in Execution Layer)
- * 
- * This remains only for backward compatibility during migration.
- * It is NOT registered as a @Component and will not be discovered by Spring.
- * 
- * Commerce handler for {@link PluginAction#ORDER_STATUS}.
- *
- * <p>Delegates to the {@link OrderPluginManager} interface (not fake implementation).
- * Plugin routing is managed by configuration.</p>
- */
+import org.springframework.stereotype.Component;
+
+import com.vnova.contracts.plugin.PluginAction;
+import com.vnova.contracts.plugin.PluginActionHandler;
+import com.vnova.contracts.plugin.PluginCommand;
+import com.vnova.contracts.plugin.PluginResponse;
+import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.execution.commerce.model.OrderStatusRequest;
+import com.vnova.execution.commerce.model.OrderStatusResponse;
+import com.vnova.execution.commerce.plugin.OrderPlugin;
+import com.vnova.execution.commerce.plugin.OrderPluginManager;
+import com.vnova.execution.plugin.PluginResponseBuilder;
+
 @Component
 @AgentIdentifier("commerce.order-status-plugin")
 public class OrderStatusPluginHandler implements PluginActionHandler {

@@ -1,6 +1,7 @@
 server:
   port: 3000
 
+
 vnova:
   security:
     jwt-secret: "dev-secret-key-12345678901234567890"
@@ -11,25 +12,44 @@ vnova:
     validation-enabled: false
   stt:
     provider: stub
-    openai:
-      api-key: ${OPENAI_API_KEY:}
-      model: whisper-1
-    google:
-      api-key: ${GOOGLE_STT_API_KEY:}
-      language-code: en-US
+  tts:
+    provider: stub
+    voice-name: default
+    sample-rate: 16000
+    audio-format: mp3
+    language-code: en-US
+    speaking-rate: 1.0
+    pitch: 0.0
+    rate-limit:
+      max-calls-per-minute: 60
+      refill-interval-ms: 1000
+    retry:
+      enabled: true
+      max-attempts: 3
+      initial-backoff-ms: 100
+      max-backoff-ms: 5000
+      backoff-multiplier: 2.0
   rest:
     base-url: "http://localhost:3000"
     execution-layer-url: "http://localhost:3000/execution"
+  elevenlabs:
+    api-key: "sk_6b7ee29a3337c659779769d38cb389a40576e3bc9582e663"
+    voice-id: "JBFqnCBsd6RMkjVDRZzb"
+  google:
+    cloud:
+      credentials-file: ""  # Set to path of service account JSON key file, or leave empty for ADC
+      project-id: ""  # Optional: Google Cloud project ID
   llm:
-    api-key: "sk-dev-stub-key"
-    model: "gemini-1.5-flash"
+    api-key: "AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg"
+    model: "gemini-2.5-flash"
     max-tokens: 2048
     temperature: 0.1
     deterministic: true
     request-timeout-ms: 30000
     base-url: "https://generativelanguage.googleapis.com"
     gemini:
-      api-key: "sk-dev-stub-key"
+      api-key: "AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg"
+      endpoint: "https://generativelanguage.googleapis.com/v1/models"
 
 commerce:
   order-mode: FAKE
@@ -48,10 +68,8 @@ memory:
 
 spring:
   main:
+    web-application-type: reactive
     allow-bean-definition-overriding: true
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.actuate.autoconfigure.security.reactive.ReactiveManagementWebSecurityAutoConfiguration
   datasource:
     url: jdbc:postgresql://103.86.177.181:5435/voixdb
     username: voixuser
@@ -91,3 +109,9 @@ logging:
 data:
   protection:
     encryption-key: "TXlFc1NlY3JldEtleUZvcjMyQnl0ZXNFbmNyeXB0czI="
+
+cors:
+  allowed-origins: "http://localhost:3000"
+  allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
+  allowed-headers: "*"
+  allow-credentials: true

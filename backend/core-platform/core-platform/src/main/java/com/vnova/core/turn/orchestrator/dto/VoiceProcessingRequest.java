@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
+import com.vnova.core.turn.dto.TranscriptResult;
+
 /**
  * Context payload traveling through the Voice Orchestration Pipeline.
  */
@@ -15,6 +17,8 @@ public class VoiceProcessingRequest {
     private String audioFilePath;
     private Map<String, Object> metadata;
     private Instant receivedAt;
+    private TranscriptResult transcript;
+    private String synthesizedAudioPath;
 
     public VoiceProcessingRequest(UUID turnId, UUID sessionId, UUID correlationId, String audioFilePath, Map<String, Object> metadata, Instant receivedAt) {
         this.turnId = turnId;
@@ -71,5 +75,21 @@ public class VoiceProcessingRequest {
 
     public void setReceivedAt(Instant receivedAt) {
         this.receivedAt = receivedAt;
+    }
+
+    public TranscriptResult getTranscript() {
+        return transcript;
+    }
+
+    public void setTranscript(TranscriptResult transcript) {
+        this.transcript = transcript;
+    }
+
+    public String getSynthesizedAudioPath() {
+        return synthesizedAudioPath;
+    }
+
+    public void setSynthesizedAudioPath(String synthesizedAudioPath) {
+        this.synthesizedAudioPath = synthesizedAudioPath;
     }
 }

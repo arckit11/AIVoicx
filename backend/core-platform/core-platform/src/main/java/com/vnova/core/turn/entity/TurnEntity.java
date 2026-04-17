@@ -1,35 +1,45 @@
 package com.vnova.core.turn.entity;
 
-import com.vnova.core.turn.dto.InputType;
-import io.r2dbc.postgresql.codec.Json;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
-import java.time.OffsetDateTime;
-import java.util.UUID;
+import com.vnova.core.turn.dto.InputType;
+
+import io.r2dbc.postgresql.codec.Json;
 
 /**
  * Persistence entity mapping to the 'conversation_turns' table.
  */
 @Table("conversation_turns")
-public class TurnEntity {
+public class TurnEntity implements Persistable<UUID> {
 
     @Id
-    @Column("turn_id")
+    @Column("id")
     private UUID turnId;
+
+    @Column("tenant_id")
+    private UUID tenantId;
 
     @Column("session_id")
     private UUID sessionId;
 
-    @Column("correlation_id")
+    @Transient
     private UUID correlationId;
 
-    @Column("input_type")
+    @Column("turn_type")
     private InputType inputType;
 
-    @Column("input_content")
+    @Column("content")
     private String inputContent;
+
+    @Column("role")
+    private String role;
 
     @Column("metadata")
     private Json metadata;
@@ -37,14 +47,17 @@ public class TurnEntity {
     @Column("created_at")
     private OffsetDateTime createdAt;
 
-    @Column("response_text")
+    @Transient
     private String responseText;
 
-    @Column("response_audio_path")
+    @Transient
     private String responseAudioPath;
 
-    @Column("response_generated_at")
+    @Transient
     private OffsetDateTime responseGeneratedAt;
+
+    @Transient
+    private boolean isNew;
 
     public TurnEntity() {}
 
@@ -58,12 +71,31 @@ public class TurnEntity {
         this.createdAt = createdAt;
     }
 
+    public static TurnEntity create(UUID turnId, UUID sessionId, UUID correlationId, InputType inputType, String inputContent, Json metadata, OffsetDateTime createdAt) {
+        TurnEntity entity = new TurnEntity(turnId, sessionId, correlationId, inputType, inputContent, metadata, createdAt);
+        entity.isNew = true;
+        return entity;
+    }
+
     public UUID getTurnId() {
+        return turnId;
+    }
+
+    @Override
+    public UUID getId() {
         return turnId;
     }
 
     public void setTurnId(UUID turnId) {
         this.turnId = turnId;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(UUID tenantId) {
+        this.tenantId = tenantId;
     }
 
     public UUID getSessionId() {
@@ -96,6 +128,14 @@ public class TurnEntity {
 
     public void setInputContent(String inputContent) {
         this.inputContent = inputContent;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 
     public Json getMetadata() {
@@ -136,5 +176,10 @@ public class TurnEntity {
 
     public void setResponseGeneratedAt(OffsetDateTime responseGeneratedAt) {
         this.responseGeneratedAt = responseGeneratedAt;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
     }
 }

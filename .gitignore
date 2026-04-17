@@ -1,54 +1,70 @@
-target/
-.mvn-repo/
-!.mvn/wrapper/maven-wrapper.jar
-.mvn-repo/
+# Build artifacts
+**/target/
 **/.mvn-repo/
-.m2-codex/
-.m2-mergefix/
-log/
-logs/
+!**/.mvn/wrapper/maven-wrapper.jar
+**/.m2-codex/
+**/.m2-mergefix/
+
+# Logs
+**/log/
+**/logs/
 **/*.log
+
+# Node.js
+**/node_modules/
+**/dist/
+**/build/
+**/.next/
+**/.vercel/
+**/.turbo/
 
 # Environment variables (sensitive credentials)
 .env
 .env.local
+**/.env.development.local
+**/.env.test.local
+**/.env.production.local
+**/.env.local
 
-### IntelliJ IDEA ###
-.idea
+# IDEs and Editors
+.idea/
 *.iws
 *.iml
 *.ipr
-
-### Eclipse ###
+.vscode/
 .apt_generated
 .classpath
 .factorypath
 .project
-.settings
+.settings/
 .springBeans
 .sts4-cache
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
-### VS Code ###
-.vscode/
-
-### macOS ###
+# OS generated files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
 
-### Maven & Local Repositories ###
-.mvn-repo/
-.m2/
-.mvn/wrapper/maven-wrapper.jar
-
-### Deployment & Artifacts ###
-dist/
-build/
-bin/
+# Archives
 temp.zip
 *.zip
 *.tar.gz
 *.rar
 
-### Others ###
+# Bytecode
 *.class
-*.txt
-*.lst
+
+# Temporary and Agent files
+**/.gemini/
+**/CORTEX_**
+**/cortex_**
+**/vnova-temp/

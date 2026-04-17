@@ -37,6 +37,7 @@
     </properties>
 
     <dependencies>
+        <!-- Internal shared modules -->
         <dependency>
             <groupId>com.vnova</groupId>
             <artifactId>shared-contracts</artifactId>
@@ -50,10 +51,12 @@
         <dependency>
             <groupId>com.vnova</groupId>
             <artifactId>shared-observability</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.vnova</groupId>
             <artifactId>execution-layer</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.vnova</groupId>
@@ -61,6 +64,7 @@
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
 
+        <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webflux</artifactId>
@@ -75,10 +79,12 @@
             <artifactId>spring-boot-starter-data-jpa</artifactId>
             <version>${spring.boot.version}</version>
         </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
@@ -95,6 +101,7 @@
             <version>${spring.boot.version}</version>
         </dependency>
 
+        <!-- Jakarta Persistence & Validation -->
         <dependency>
             <groupId>jakarta.persistence</groupId>
             <artifactId>jakarta.persistence-api</artifactId>
@@ -110,15 +117,19 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- Database -->
+        
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>r2dbc-postgresql</artifactId>
         </dependency>
+
         <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
         </dependency>
 
+        <!-- Database Migration -->
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
@@ -128,6 +139,8 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
+
+        <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -146,17 +159,27 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Tomcat (for HttpToHttpsRedirectConfig) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-tomcat</artifactId>
         </dependency>
 
+        <!-- DotEnv for .env file loading -->
         <dependency>
             <groupId>io.github.cdimascio</groupId>
             <artifactId>dotenv-java</artifactId>
             <version>3.0.0</version>
         </dependency>
 
+        <!-- Google Cloud Text-to-Speech (Phase 3 TTS Provider) -->
+        <dependency>
+            <groupId>com.google.cloud</groupId>
+            <artifactId>google-cloud-texttospeech</artifactId>
+            <version>2.19.0</version>
+        </dependency>
+
+        <!-- Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -179,6 +202,7 @@
 
     <build>
         <plugins>
+            <!-- Temporarily exclude FeatureConfigurationBootstrapTest — references classes not yet implemented -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
@@ -189,6 +213,7 @@
                 </configuration>
             </plugin>
 
+            <!-- Maven Compiler Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -205,15 +230,13 @@
                 </configuration>
             </plugin>
 
+            <!-- Maven Surefire Plugin for tests -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
                 <configuration>
                     <skipTests>${skipTests}</skipTests>
-                    <systemPropertyVariables>
-                        <user.timezone>UTC</user.timezone>
-                    </systemPropertyVariables>
                 </configuration>
             </plugin>
         </plugins>

@@ -10,20 +10,32 @@ package com.vnova.contracts.action;
 public enum ActionType {
 
     /** Search for products in the catalog. */
-    SEARCH_PRODUCT,
+    CATALOG_SEARCH,
 
     /** Add an item to the shopping cart. */
-    ADD_TO_CART,
+    CART_ADD,
 
     /** Remove an item from the shopping cart. */
-    REMOVE_FROM_CART,
+    CART_REMOVE,
 
     /** View the current shopping cart. */
-    VIEW_CART,
+    CART_VIEW,
 
-    /** Initiate a secure checkout session — payment is handled client-side. */
+    /** Retrieve the status of an existing order. */
+    ORDER_STATUS,
+
+    /** Admin: Force override an order status. */
+    ADMIN_OVERRIDE_ORDER_STATUS,
+
+    /** Admin: Clear an order override. */
+    ADMIN_CLEAR_ORDER_OVERRIDE,
+
+    /** Initiate a secure checkout session. */
     INITIATE_CHECKOUT,
 
-    /** General conversational response — no side-effect action. */
+    /** Create an order after payment. */
+    ORDER_CREATE,
+
+    /** General conversational response. */
     GENERAL
 }

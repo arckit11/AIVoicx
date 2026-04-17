@@ -5,8 +5,9 @@ services:
     container_name: vnova-postgres
     environment:
       POSTGRES_DB: vnova
-      POSTGRES_USER: vnova_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vnova_pass}
+      POSTGRES_USER: voixuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voixpass123}
+
     ports:
       - "5432:5432"
     volumes:
@@ -28,11 +29,11 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "8080:3000"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vnova
-      SPRING_DATASOURCE_USERNAME: vnova_user
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-vnova_pass}
+      SPRING_DATASOURCE_USERNAME: voixuser
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-voixpass123}
 
   # AI Platform
   ai-platform:
@@ -44,6 +45,11 @@ services:
       - "8082:8082"
     environment:
       VNOVA_LLM_API_KEY: ${LLM_API_KEY:-dev-placeholder}
+      VNOVA_LLM_GEMINI_API_KEY: ${LLM_API_KEY:-dev-placeholder}
+      VNOVA_LLM_MODEL: ${LLM_MODEL:-gemini-1.5-flash}
+      VNOVA_LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
+      VNOVA_LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
+      VNOVA_LLM_DETERMINISTIC: ${LLM_DETERMINISTIC:-true}
 
   # Execution Layer
   execution-layer:
@@ -53,6 +59,19 @@ services:
     container_name: vnova-execution
     ports:
       - "8083:8083"
+
+  # Frontend
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: vnova-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - core-platform
+      - ai-platform
+      - execution-layer
 
 volumes:
   pgdata:
