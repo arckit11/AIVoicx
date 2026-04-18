@@ -1,0 +1,441 @@
+{
+  "info": {
+    "name": "VNova Agent Versioning Tests",
+    "_postman_id": "52f44f3a-29f9-42de-8b24-0e8538159f9d",
+    "description": "Postman flow for validating agent version discovery and traceability over time. It registers or logs in a user, creates a session, discovers the agent version, executes the agent, and polls execution status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Register Test User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"register returns 200 or 409\", function () {",
+              "    pm.expect([200, 409]).to.include(pm.response.code);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    var json = pm.response.json();",
+              "    pm.collectionVariables.set(\"token\", json.access_token);",
+              "",
+              "    var tokenParts = json.access_token.split('.');",
+              "    var payload = JSON.parse(atob(tokenParts[1].replace(/-/g, '+').replace(/_/g, '/')));",
+              "    pm.collectionVariables.set(\"tenantId\", payload.tenant_id);",
+              "    pm.collectionVariables.set(\"userId\", payload.user_id);",
+              "}",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"phone\": \"{{phone}}\",\n  \"password\": \"{{password}}\",\n  \"tenantId\": \"{{tenantId}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Login Test User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"login returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var json = pm.response.json();",
+              "pm.collectionVariables.set(\"token\", json.access_token);",
+              "",
+              "var tokenParts = json.access_token.split('.');",
+              "var payload = JSON.parse(atob(tokenParts[1].replace(/-/g, '+').replace(/_/g, '/')));",
+              "pm.collectionVariables.set(\"tenantId\", payload.tenant_id);",
+              "pm.collectionVariables.set(\"userId\", payload.user_id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create Session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"create session returns 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "var json = pm.response.json();",
+              "pm.collectionVariables.set(\"sessionId\", json.session_id);",
+              "pm.collectionVariables.set(\"correlationId\", json.correlation_id);",
+              "",
+              "pm.test(\"session belongs to authenticated tenant\", function () {",
+              "    pm.expect(json.tenant_id).to.eql(pm.collectionVariables.get(\"tenantId\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{correlationId}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenantId\": \"{{tenantId}}\",\n  \"userId\": \"{{userId}}\",\n  \"channel\": \"text\",\n  \"metadata\": {\n    \"purpose\": \"agent-versioning-postman-test\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/sessions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "sessions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "List Agents",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"list agents returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var json = pm.response.json();",
+              "pm.test(\"response status is SUCCESS\", function () {",
+              "    pm.expect(json.status).to.eql(\"SUCCESS\");",
+              "});",
+              "",
+              "var agents = json.data || [];",
+              "var selected = agents.find(function (agent) {",
+              "    return agent.agentId === pm.collectionVariables.get(\"agentId\");",
+              "});",
+              "",
+              "pm.test(\"target agent is registered\", function () {",
+              "    pm.expect(selected, \"agent not found in /v1/agents response\").to.exist;",
+              "});",
+              "",
+              "if (selected) {",
+              "    pm.collectionVariables.set(\"agentVersion\", selected.version);",
+              "    pm.collectionVariables.set(\"agentName\", selected.name);",
+              "}",
+              "",
+              "pm.test(\"target agent exposes a version\", function () {",
+              "    pm.expect(pm.collectionVariables.get(\"agentVersion\")).to.match(/^.+$/);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/agents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "agents"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Execute Agent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"execute agent returns 202\", function () {",
+              "    pm.response.to.have.status(202);",
+              "});",
+              "",
+              "var json = pm.response.json();",
+              "pm.test(\"execution response status is SUCCESS\", function () {",
+              "    pm.expect(json.status).to.eql(\"SUCCESS\");",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"executionId\", json.data.executionId);",
+              "pm.collectionVariables.set(\"pollCount\", \"0\");",
+              "",
+              "pm.test(\"execution id is captured\", function () {",
+              "    pm.expect(json.data.executionId).to.match(/^[0-9a-fA-F-]{36}$/);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Session-ID",
+            "value": "{{sessionId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{correlationId}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"parameters\": {\n    \"traceabilityTest\": true,\n    \"expectedAgentVersion\": \"{{agentVersion}}\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/v1/agents/{{agentId}}/execute",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "agents",
+            "{{agentId}}",
+            "execute"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Poll Execution Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"get execution status returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var json = pm.response.json();",
+              "pm.test(\"status envelope is SUCCESS\", function () {",
+              "    pm.expect(json.status).to.eql(\"SUCCESS\");",
+              "});",
+              "",
+              "var trace = json.data;",
+              "pm.collectionVariables.set(\"executionStatus\", trace.status);",
+              "",
+              "pm.test(\"execution id matches requested execution\", function () {",
+              "    pm.expect(trace.executionId).to.eql(pm.collectionVariables.get(\"executionId\"));",
+              "});",
+              "",
+              "pm.test(\"execution trace is bound to the same session\", function () {",
+              "    pm.expect(trace.sessionId).to.eql(pm.collectionVariables.get(\"sessionId\"));",
+              "});",
+              "",
+              "var currentPoll = parseInt(pm.collectionVariables.get(\"pollCount\") || \"0\", 10) + 1;",
+              "pm.collectionVariables.set(\"pollCount\", String(currentPoll));",
+              "",
+              "if (trace.status !== \"COMPLETED\" && currentPoll < 10) {",
+              "    postman.setNextRequest(\"Poll Execution Status\");",
+              "} else {",
+              "    postman.setNextRequest(null);",
+              "}",
+              "",
+              "if (trace.status === \"COMPLETED\") {",
+              "    pm.test(\"completed execution recorded 2 successful steps\", function () {",
+              "        pm.expect(trace.totalSteps).to.eql(2);",
+              "        pm.expect(trace.completedSteps).to.eql(2);",
+              "        pm.expect(trace.failedSteps).to.eql(0);",
+              "    });",
+              "} else if (currentPoll >= 10) {",
+              "    pm.test(\"execution completed before poll limit\", function () {",
+              "        pm.expect.fail(\"Execution did not reach COMPLETED within 10 polls\");",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Session-ID",
+            "value": "{{sessionId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Correlation-ID",
+            "value": "{{correlationId}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/v1/executions/{{executionId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "v1",
+            "executions",
+            "{{executionId}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "email",
+      "value": "agent-versioning-test@example.com"
+    },
+    {
+      "key": "phone",
+      "value": "9999999999"
+    },
+    {
+      "key": "password",
+      "value": "Password123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tenantId",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "agentId",
+      "value": "commerce.order-status-action"
+    },
+    {
+      "key": "agentName",
+      "value": ""
+    },
+    {
+      "key": "agentVersion",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "correlationId",
+      "value": ""
+    },
+    {
+      "key": "executionId",
+      "value": ""
+    },
+    {
+      "key": "executionStatus",
+      "value": ""
+    },
+    {
+      "key": "pollCount",
+      "value": "0"
+    }
+  ]
+}

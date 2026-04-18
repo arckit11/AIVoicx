@@ -5,7 +5,11 @@
  * For protected endpoints (sessions, turns, voice), use these helpers.
  */
 
+<<<<<<< HEAD
+const API_BASE_URL = 'http://localhost:8081';
+=======
 const API_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
 
 function getAuthToken(): string | null {
   return localStorage.getItem('vnova_auth_token');

@@ -115,3 +115,4 @@ cors:
   allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
   allowed-headers: "*"
   allow-credentials: true
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d

@@ -441,6 +441,20 @@ public class VoiceInputService {
         );
 
         return orchestrator.processVoiceInput(request)
+<<<<<<< HEAD
+            .map(completedRequest -> {
+                String resultJson = "{}";
+                if (completedRequest.getMetadata() != null && completedRequest.getMetadata().containsKey("intent_json")) {
+                    resultJson = (String) completedRequest.getMetadata().get("intent_json");
+                }
+                return new TurnResponse(
+                    completedRequest.getTurnId(),
+                    completedRequest.getSessionId(),
+                    com.vnova.core.turn.dto.ProcessingState.COMPLETED,
+                    resultJson
+                );
+            });
+=======
                 .flatMap(completedRequest ->
                         // Fetch tenantId from session for observability
                         sessionRepository.findById(completedRequest.getSessionId())
@@ -457,6 +471,7 @@ public class VoiceInputService {
                                         ProcessingState.QUEUED,
                                         "Voice turn processing initiated"))
                 );
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
     }
 
     private static final class ChunkUploadState {

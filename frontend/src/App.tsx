@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Link, BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ShoppingBag, Search, User, Menu, Mic } from 'lucide-react';
 import { useCartStore } from './store';
 import { fetchProducts } from './services/productService';
@@ -14,13 +14,6 @@ import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
 import Login from './Login';
 
-const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
-
-const buildAuthHeaders = (): HeadersInit => {
-  const token = localStorage.getItem('vnova_auth_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
 // Embedded Original Dashboard as Tracking Page
 function Tracking() {
   const [orderQuery, setOrderQuery] = useState('')
@@ -33,9 +26,7 @@ function Tracking() {
     setError(null)
     setOrder(null)
     try {
-      const res = await fetch(`${CORE_BASE_URL}/api/fake-orders/${queryId}`, {
-        headers: buildAuthHeaders(),
-      });
+      const res = await fetch(`http://localhost:8081/api/fake-orders/${queryId}`);
       if (!res.ok) {
         if (res.status === 404) throw new Error('Order not found or invalid format.')
         throw new Error('Failed to fetch order status.')
@@ -57,9 +48,9 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${CORE_BASE_URL}/api/fake-orders/${order.orderId}/override`, {
+      const res = await fetch(`http://localhost:8081/api/fake-orders/${order.orderId}/override`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...buildAuthHeaders() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: overrideStatus })
       });
       if (!res.ok) throw new Error('Failed to set override.');
@@ -76,10 +67,7 @@ function Tracking() {
     setOverrideLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${CORE_BASE_URL}/api/fake-orders/${order.orderId}/override`, {
-        method: 'DELETE',
-        headers: buildAuthHeaders(),
-      });
+      const res = await fetch(`http://localhost:8081/api/fake-orders/${order.orderId}/override`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to clear override.');
       await fetchOrder(order.orderId);
     } catch (err: any) {
@@ -186,6 +174,17 @@ function Tracking() {
       )}
     </div>
   )
+}
+
+function RequireAuth() {
+  const { isAuthenticated } = useCartStore();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <Outlet />;
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
@@ -349,9 +348,11 @@ function App() {
           <Route path="/category/:id" element={<Category />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />
+          </Route>
           <Route path="/tracking" element={<Tracking />} />
         </Routes>
       </Layout>

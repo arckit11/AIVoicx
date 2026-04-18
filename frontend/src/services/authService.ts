@@ -1,5 +1,4 @@
-const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
-const API_URL = `${CORE_BASE_URL}/auth`;
+const API_URL = 'http://localhost:8081/auth';
 
 export const authService = {
   login: async (email: string, password: string) => {

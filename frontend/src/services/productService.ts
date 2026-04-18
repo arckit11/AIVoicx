@@ -1,3 +1,11 @@
+<<<<<<< HEAD
+import { PRODUCTS } from '../data';
+
+const API_BASE_URL = 'http://localhost:8081/api/v1';
+
+// Map category to Unsplash search term
+function getImageUrlForProduct(_productName: string, category: string): string {
+=======
 import { PRODUCTS } from '../data';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/execution';
@@ -12,6 +20,7 @@ function getImageUrlForProduct(_productName: string, category: string): string {
   const categoryImageMap: Record<string, string> = {
     'electronics': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=800',
     'fashion': 'https://images.unsplash.com/photo-1505857336902-78a63ab60908?auto=format&fit=crop&q=80&w=800',
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
     'home': 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=800',
     'beauty': 'https://images.unsplash.com/photo-1596462502278-af242a95ab23?auto=format&fit=crop&q=80&w=800',
     'sports': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=800',
@@ -48,33 +57,10 @@ export interface Product {
   stockState?: string;
 }
 
-function mapLocalProduct(product: Product): Product {
-  return {
-    ...product,
-    category: product.category.toLowerCase(),
-    availability: true,
-    stockState: 'IN_STOCK',
-  };
-}
-
-function fallbackProducts(): Product[] {
-  return PRODUCTS.map((product) => mapLocalProduct({
-    id: product.id,
-    name: product.name,
-    price: product.price,
-    image: product.image,
-    category: product.category,
-    description: product.description,
-    availability: true,
-  }));
-}
-
 export async function fetchProducts(): Promise<Product[]> {
   try {
-    console.log('Fetching products from:', API_BASE_URL + '/products');
-    const response = await fetch(`${API_BASE_URL}/products`, {
-      headers: buildAuthHeaders(),
-    });
+    console.log('Fetching products from:', API_V1_BASE_URL + '/products');
+    const response = await fetch(`${API_V1_BASE_URL}/products`);
     if (!response.ok) {
       throw new Error(`Failed to fetch products: ${response.statusText}`);
     }
@@ -85,9 +71,6 @@ export async function fetchProducts(): Promise<Product[]> {
     // Backend returns array directly: [...] or wrapped in object { value: [...] }
     const products = Array.isArray(data) ? data : (data.value || data.products || []);
     console.log('Mapped products:', products.length, 'items');
-    if (products.length === 0) {
-      return fallbackProducts();
-    }
     return products.map((p: BackendProduct) => ({
       id: p.id,
       name: p.name,
@@ -100,15 +83,13 @@ export async function fetchProducts(): Promise<Product[]> {
     }));
   } catch (error) {
     console.error('Error fetching products:', error);
-    return fallbackProducts();
+    return [];
   }
 }
 
 export async function fetchProductById(id: string): Promise<Product | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/${id}`, {
-      headers: buildAuthHeaders(),
-    });
+    const response = await fetch(`${API_V1_BASE_URL}/products/${id}`);
     if (!response.ok) {
       if (response.status === 404) return null;
       throw new Error(`Failed to fetch product: ${response.statusText}`);
@@ -133,9 +114,7 @@ export async function fetchProductById(id: string): Promise<Product | null> {
 
 export async function fetchProductsByCategory(category: string): Promise<Product[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/category/${category}`, {
-      headers: buildAuthHeaders(),
-    });
+    const response = await fetch(`${API_V1_BASE_URL}/products/category/${category}`);
     if (!response.ok) {
       throw new Error(`Failed to fetch category products: ${response.statusText}`);
     }
@@ -143,9 +122,6 @@ export async function fetchProductsByCategory(category: string): Promise<Product
     
     // Backend returns array directly: [...] or wrapped in object { value: [...] }
     const products = Array.isArray(data) ? data : (data.value || data.products || []);
-    if (products.length === 0) {
-      return fallbackProducts().filter((product) => product.category === category.toLowerCase());
-    }
     return products.map((p: BackendProduct) => ({
       id: p.id,
       name: p.name,
@@ -158,6 +134,6 @@ export async function fetchProductsByCategory(category: string): Promise<Product
     }));
   } catch (error) {
     console.error('Error fetching category products:', error);
-    return fallbackProducts().filter((product) => product.category === category.toLowerCase());
+    return [];
   }
 }

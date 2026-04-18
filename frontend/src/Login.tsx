@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Phone, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { authService } from './services/authService';
 import { sessionService } from './services/sessionService';
@@ -12,7 +12,7 @@ export default function Login() {
   const [success, setSuccess] = useState(false);
 
   const navigate = useNavigate();
-  const { login } = useCartStore();
+  const { login, isAuthenticated } = useCartStore();
 
   const [formData, setFormData] = useState({
     email: '',
@@ -29,6 +29,23 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const trimmedEmail = formData.email.trim();
+    const trimmedPhone = formData.phone.trim();
+
+    if (!trimmedEmail) {
+      setError('Email is required');
+      return;
+    }
+
+    if (!isLogin && !trimmedPhone) {
+      setError('Phone number is required');
+      return;
+    }
+
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
 
     if (!isLogin && formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
@@ -40,9 +57,12 @@ export default function Login() {
     try {
       if (isLogin) {
         // Login Flow
-        const response = await authService.login(formData.email, formData.password);
+        const response = await authService.login(trimmedEmail, formData.password);
         const claims = authService.parseJwt(response.access_token);
-        
+        if (!claims) {
+          throw new Error('Received an invalid login token from the server');
+        }
+
         login(response.access_token, {
           userId: claims.user_id,
           tenantId: claims.tenant_id,
@@ -70,9 +90,12 @@ export default function Login() {
         setTimeout(() => navigate('/'), 1000);
       } else {
         // Register Flow
-        const response = await authService.register(formData.email, formData.phone, formData.password);
+        const response = await authService.register(trimmedEmail, trimmedPhone, formData.password);
         const claims = authService.parseJwt(response.access_token);
-        
+        if (!claims) {
+          throw new Error('Received an invalid signup token from the server');
+        }
+
         login(response.access_token, {
           userId: claims.user_id,
           tenantId: claims.tenant_id,
@@ -99,12 +122,17 @@ export default function Login() {
         setSuccess(true);
         setTimeout(() => navigate('/'), 1000);
       }
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'An unexpected error occurred';
+      setError(message);
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
 
   if (success) {
     return (
@@ -193,6 +221,7 @@ export default function Login() {
                   <input
                     type="tel"
                     name="phone"
+                    required
                     value={formData.phone}
                     onChange={handleChange}
                     className="block w-full pl-11 pr-4 py-3.5 bg-gray-50/50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all font-medium placeholder:text-gray-400"

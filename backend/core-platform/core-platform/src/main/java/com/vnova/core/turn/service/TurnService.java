@@ -44,13 +44,56 @@ public class TurnService {
     private final TurnRepository turnRepository;
     private final ConversationSessionRepository sessionRepository;
     private final ObjectMapper objectMapper;
+<<<<<<< HEAD
+    private final LLMService llmService;
+<<<<<<< HEAD
+    private final com.vnova.core.turn.pipeline.providers.ElevenLabsTtsProvider ttsProvider;
+
+    public TurnService(TurnRepository turnRepository, ConversationSessionRepository sessionRepository, ObjectMapper objectMapper, LLMService llmService, com.vnova.core.turn.pipeline.providers.ElevenLabsTtsProvider ttsProvider) {
+=======
+    private final ContextAwarenessService contextAwarenessService;
+    private final LatencyTracker latencyTracker;
+    private final TurnSequencer turnSequencer;
+    private final VoiceMetricsCollector metricsCollector;
+=======
     private final EventPublisher eventPublisher;
     private final QueueService queueService;
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
 
     public TurnService(
             TurnRepository turnRepository,
             ConversationSessionRepository sessionRepository,
             ObjectMapper objectMapper,
+<<<<<<< HEAD
+            LLMService llmService,
+            ContextAwarenessService contextAwarenessService,
+            LatencyTracker latencyTracker,
+            TurnSequencer turnSequencer,
+            VoiceMetricsCollector metricsCollector) {
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
+        this.turnRepository = turnRepository;
+        this.sessionRepository = sessionRepository;
+        this.objectMapper = objectMapper;
+        this.llmService = llmService;
+<<<<<<< HEAD
+        this.ttsProvider = ttsProvider;
+    }
+
+    public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
+        return processTurn(request, correlationId, null);
+    }
+
+    /**
+     * Accepts a turn request with an optional pre-assigned turnId.
+     */
+    public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId, UUID turnId) {
+        final UUID activeTurnId = turnId != null ? turnId : UUID.randomUUID();
+=======
+        this.contextAwarenessService = contextAwarenessService;
+        this.latencyTracker = latencyTracker;
+        this.turnSequencer = turnSequencer;
+        this.metricsCollector = metricsCollector;
+=======
             EventPublisher eventPublisher,
             QueueService queueService) {
         this.turnRepository = turnRepository;
@@ -58,6 +101,7 @@ public class TurnService {
         this.objectMapper = objectMapper;
         this.eventPublisher = eventPublisher;
         this.queueService = queueService;
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
     }
 
     /**
@@ -68,6 +112,11 @@ public class TurnService {
      * @return Mono emitting the queued turn response
      */
     public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
+<<<<<<< HEAD
+        // Record turn start for latency measurement
+        latencyTracker.recordTurnStart(correlationId);
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
+=======
         // Step 1: Validate early, before any async operations
         try {
             log.debug("Step 1: Validating turn request | correlation_id={}", correlationId);
@@ -77,6 +126,7 @@ public class TurnService {
             log.error("Step 1 failed: Request validation | error={}", e.getMessage());
             return Mono.error(e);
         }
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
         
         // Step 2: Parse session_id safely
         UUID sessionId;
@@ -152,12 +202,91 @@ public class TurnService {
             throw new BadRequestException("INVALID_SESSION_ID", "session_id cannot be blank");
         }
         
+<<<<<<< HEAD
+        // Current user input
+        promptBuilder.append("CURRENT REQUEST:\n");
+        promptBuilder.append(currentInput);
+        
+        return promptBuilder.toString();
+    }
+
+    /**
+     * Get system message for LLM.
+     */
+    private String getSystemMessage() {
+        return """
+            You are an AI assistant for "Voix Nova", a premium e-commerce site.
+            Use conversation history to provide context-aware responses.
+            Avoid repeating information already mentioned.
+            Categorize the user's intent and return ONLY a JSON object with this schema:
+            {
+              "intent": "NAVIGATE" | "ADD_TO_CART" | "REMOVE_FROM_CART" | "PROCEED" | "UNKNOWN",
+              "target": "page_name" | "product_name" | "item_reference",
+              "feedback": "A short, friendly confirmation message",
+              "context_used": true|false
+            }
+            Available Pages: home, electronics, apparel, accessories, cart, checkout, tracking
+            """;
+<<<<<<< HEAD
+        
+        LLMRequest llmRequest = LLMRequest.of(request.inputContent(), systemMessage);
+        llmRequest.setSessionId(request.sessionId().toString());
+        
+        return createTurnInternal(request.sessionId(), correlationId, activeTurnId, request.inputType(), request.inputContent(), request.metadata())
+            .flatMap(initialResponse -> 
+                Mono.fromFuture(llmService.generateAsync(llmRequest))
+                    .flatMap(llmResponse -> {
+                        String rawText = llmResponse.getContent();
+                        String cleanJson = rawText.replace("```json", "").replace("```", "").trim();
+                        
+                        String feedback = "Done.";
+                        try {
+                            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(cleanJson);
+                            if (root.has("feedback")) {
+                                feedback = root.get("feedback").asText();
+                            }
+                        } catch (Exception e) {
+                            log.warn("Could not parse LLM JSON for feedback extraction: {}", e.getMessage());
+                        }
+                        
+                        final String finalJson = cleanJson;
+                        // Use the TTS provider to synthesize, then update DB
+                        return ttsProvider.synthesize(feedback)
+                                .flatMap(audioPath -> turnRepository.findById(activeTurnId)
+                                        .flatMap(entity -> {
+                                            entity.setResponseAudioPath(audioPath);
+                                            return turnRepository.save(entity);
+                                        })
+                                        .thenReturn(audioPath))
+                                .thenReturn(new TurnResponse(
+                                    initialResponse.turnId(),
+                                    initialResponse.sessionId(),
+                                    ProcessingState.COMPLETED,
+                                    finalJson
+                                ));
+                    })
+                    .onErrorResume(e -> {
+                        log.error("LLM or TTS processing failed for turn={}", activeTurnId, e);
+                        return Mono.just(new TurnResponse(
+                            initialResponse.turnId(),
+                            initialResponse.sessionId(),
+                            ProcessingState.FAILED,
+                            "Turn accepted but processing failed: " + e.getMessage()
+                        ));
+                    })
+            )
+            .doOnSuccess(res -> log.info("Turn processed | session={} | turn={} | correlation={} | state={}", 
+                request.sessionId(), activeTurnId, correlationId, res.processingState()));
+=======
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
+=======
         try {
             UUID.fromString(request.sessionId());
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("INVALID_SESSION_ID", 
                 String.format("session_id '%s' is not a valid UUID", request.sessionId()));
         }
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
     }
 
     /**
