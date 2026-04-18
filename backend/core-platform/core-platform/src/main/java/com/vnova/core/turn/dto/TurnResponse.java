@@ -1,7 +1,8 @@
 package com.vnova.core.turn.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Clean data payload returned representing a successful Turn ingestion.
@@ -12,6 +13,9 @@ public record TurnResponse(
 
     @JsonProperty("session_id")
     UUID sessionId,
+
+    @JsonProperty("tenant_id")
+    UUID tenantId,
 
     @JsonProperty("processing_state")
     ProcessingState processingState,

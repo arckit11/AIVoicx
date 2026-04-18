@@ -15,6 +15,7 @@ import { useCartStore } from './store';
 import { Mic, Volume2, Loader2, Sparkles, X } from 'lucide-react';
 import { assistantService } from './services/assistantService';
 import { commerceService } from './services/commerceService';
+<<<<<<< HEAD
 
 // ─── VAD Tuning constants ──────────────────────────────────────────────────
 const SILENCE_THRESHOLD = 18;      // RMS below this = silence  (0-255 scale)
@@ -37,6 +38,31 @@ export default function VoiceAssistant() {
   } = useCartStore();
   
   const navigate = useNavigate();
+=======
+import { Mic, MessageSquare, Sparkles, X, AlertCircle, Loader } from 'lucide-react';
+
+interface UIState {
+  isListening: boolean;
+  isProcessing: boolean;
+  hasError: boolean;
+  errorMessage?: string;
+}
+
+export default function VoiceAssistant() {
+  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products } = useCartStore();
+  const navigate = useNavigate();
+  const recognitionRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  
+  const [showTranscript, setShowTranscript] = useState(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [currentTurnId, setCurrentTurnId] = useState<string | null>(null);
+  const [uiState, setUiState] = useState<UIState>({
+    isListening: false,
+    isProcessing: false,
+    hasError: false,
+  });
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
 
   // ── refs (don't need re-render) ─────────────────────────────────────────
   const audioCtxRef    = useRef<AudioContext | null>(null);
@@ -202,16 +228,75 @@ export default function VoiceAssistant() {
       return;
     }
 
+<<<<<<< HEAD
     setPhase('transcribing');
     recorderRef.current.onstop = async () => {
       const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
       chunksRef.current = [];
       recorderRef.current = null;
       await processAudio(blob);
+=======
+    try {
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
+
+      // Detect barge-in: user started speaking
+      recognitionRef.current.onstart = () => {
+        console.log('Speech recognition started successfully');
+        if (isPlayingAudio) {
+          handleBargein();
+        }
+      };
+
+      recognitionRef.current.onresult = (event: any) => {
+        if (event.results && event.results.length > 0) {
+          const transcript = event.results[event.results.length - 1][0].transcript;
+          console.log('Transcript received:', transcript);
+          processCommand(transcript);
+        }
+      };
+
+      recognitionRef.current.onend = () => {
+        console.log('Speech recognition ended');
+        setListening(false);
+        setUiState(prev => ({ ...prev, isListening: false }));
+      };
+
+      recognitionRef.current.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        const errorMessage = getErrorMessage(event.error);
+        setAssistantResponse(`Microphone Error: ${errorMessage}`);
+        setListening(false);
+        setUiState(prev => ({ ...prev, isListening: false }));
+      };
+    } catch (error) {
+      console.error('Failed to initialize Speech Recognition:', error);
+      setAssistantResponse('Failed to initialize microphone');
+    }
+
+    // Initialize audio element
+    if (audioRef.current) {
+      audioRef.current.onplay = () => setIsPlayingAudio(true);
+      audioRef.current.onended = () => setIsPlayingAudio(false);
+      audioRef.current.onpause = () => setIsPlayingAudio(false);
+    }
+  }, []);
+
+  const getErrorMessage = (error: string): string => {
+    const errorMap: { [key: string]: string } = {
+      'no-speech': 'No speech detected. Please try again.',
+      'audio-capture': 'Microphone not found or not working. Check your microphone connection.',
+      'not-allowed': 'Microphone permission denied. Please enable microphone access in browser settings.',
+      'network': 'Network error occurred. Please check your connection.',
+      'aborted': 'Microphone access was interrupted.',
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
     };
     recorderRef.current.stop();
   };
 
+<<<<<<< HEAD
   // ── Full processing pipeline (Backend Integrated) ──────────────────────
   const processAudio = async (blob: Blob) => {
     try {
@@ -288,14 +373,210 @@ export default function VoiceAssistant() {
         setTimeout(() => {
           if (mountedRef.current) setPhase('listening');
         }, 800);
+=======
+  const handleBargein = () => {
+    if (isPlayingAudio && audioRef.current) {
+      console.log('User barge-in detected, stopping audio...');
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      setIsPlayingAudio(false);
+      
+      // Register interruption with backend
+      if (currentTurnId) {
+        const activeSessionId = getActiveSessionId();
+        if (activeSessionId) {
+          assistantService.registerInterruption(activeSessionId, currentTurnId)
+          .catch(err => console.error('Failed to register interruption:', err));
+        }
+      }
+      
+      // Start listening for new input
+      toggleListening();
+    }
+  };
+
+  /**
+   * Process command: Use helper to initiate turn + subscribe to SSE + handle completion.
+   */
+  const processCommand = async (transcript: string) => {
+    setAssistantResponse('Sending request...');
+    setUiState(prev => ({ ...prev, isProcessing: true, hasError: false }));
+    
+    // Store transcript locally for display
+    useCartStore.getState().setTranscript(transcript);
+
+    try {
+      // Step 1: Ensure active session (create if needed)
+      const activeSessionId = await assistantService.ensureSession();
+      
+      console.info(`[VoiceAssistant] Processing command | session_id=${activeSessionId}`);
+
+      // Use the service helper for the complete async flow
+      // The helper handles: send turn → subscribe SSE → wait for completion
+      const completionEvent = await assistantService.processTurnAsync(
+        transcript,
+        activeSessionId,
+        () => {
+          // onProcessing callback - called when TURN_PROCESSING event arrives
+          setAssistantResponse('Processing your request...');
+        }
+      );
+
+      // Extract turn_id for audio playback
+      const turnId = completionEvent.streamEvent.turn_id;
+      setCurrentTurnId(turnId);
+
+      if (completionEvent.event === 'completed') {
+        // Success: Display response and play audio if available
+        console.info(`[VoiceAssistant] Turn completed | turn_id=${turnId}`);
+        
+        setAssistantResponse(`Response ready: ${completionEvent.streamEvent.message}`);
+        
+        // Play audio if available
+        try {
+          await playAudioResponse(turnId);
+        } catch (error) {
+          console.warn('[VoiceAssistant] Audio playback skipped or failed:', error);
+        } finally {
+          setUiState(prev => ({
+            ...prev,
+            isProcessing: false,
+            hasError: false,
+          }));
+        }
+
+        // Execute intent if available
+        if (completionEvent.completionData?.intent && completionEvent.completionData?.action) {
+          executeIntent({
+            intent: completionEvent.completionData.intent,
+            target: completionEvent.completionData.action,
+            feedback: completionEvent.streamEvent.message,
+          });
+        }
+      } else {
+        // Failure: Show error
+        console.error(`[VoiceAssistant] Turn failed | error=${completionEvent.failureData?.failureReason}`);
+        
+        const errorMsg = `${completionEvent.failureData?.failureReason}: ${completionEvent.failureData?.errorMessage}`;
+        setAssistantResponse(`Error: ${errorMsg}`);
+        setUiState(prev => ({
+          ...prev,
+          isProcessing: false,
+          hasError: true,
+          errorMessage: errorMsg,
+        }));
+      }
+    } catch (error: any) {
+      console.error('[VoiceAssistant] Unexpected error:', error);
+      const errorMsg = error.message || "Sorry, I couldn't process that. Please try again.";
+      setAssistantResponse(errorMsg);
+      setUiState(prev => ({
+        ...prev,
+        isProcessing: false,
+        hasError: true,
+        errorMessage: errorMsg,
+      }));
+    }
+  };
+
+  /**
+   * Toggle microphone listening.
+   */
+  const toggleListening = async () => {
+    if (uiState.isListening) {
+      // Stop listening
+      recognitionRef.current?.stop();
+    } else {
+      // Start listening
+      // Request microphone permission first
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop());
+      } catch (error: any) {
+        console.error('Microphone permission denied:', error);
+        setAssistantResponse('Microphone permission denied. Please enable microphone access in browser settings.');
+        return;
+      }
+
+      if (!recognitionRef.current) {
+        setAssistantResponse('Speech Recognition not available. Please try a different browser.');
+        return;
+      }
+
+      setShowTranscript(true);
+      setAssistantResponse(null);
+      setListening(true);
+      setUiState(prev => ({ ...prev, isListening: true }));
+
+      try {
+        console.log('Starting speech recognition...');
+        recognitionRef.current.start();
+      } catch (error: any) {
+        console.error('Failed to start speech recognition:', error);
+        setAssistantResponse(`Failed to start microphone: ${error.message}`);
+        setListening(false);
+        setUiState(prev => ({ ...prev, isListening: false }));
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
       }
     }
   };
 
+<<<<<<< HEAD
   // ── Intent execution ─────────────────────────────────────────────────────
   const executeIntent = async (result: any) => {
     const { intent, target } = result;
     const t = (target ?? '').toLowerCase();
+=======
+  /**
+   * Play audio response from TTS synthesis.
+   */
+  const playAudioResponse = async (turnId: string): Promise<void> => {
+    try {
+      console.log(`Playing audio response | turn_id=${turnId}`);
+      setIsPlayingAudio(true);
+      
+      // Fetch audio from backend
+      const audioUrl = await assistantService.getAudioUrl(turnId);
+      
+      if (audioRef.current) {
+        audioRef.current.src = audioUrl;
+        return new Promise((resolve, reject) => {
+          const onPlayEnd = () => {
+            console.log('Audio playback completed');
+            setIsPlayingAudio(false);
+            audioRef.current?.removeEventListener('ended', onPlayEnd);
+            audioRef.current?.removeEventListener('error', onPlayError);
+            resolve();
+          };
+
+          const onPlayError = (error: any) => {
+            console.warn('Audio playback error:', error);
+            setIsPlayingAudio(false);
+            audioRef.current?.removeEventListener('ended', onPlayEnd);
+            audioRef.current?.removeEventListener('error', onPlayError);
+            reject(error);
+          };
+
+          audioRef.current?.addEventListener('ended', onPlayEnd);
+          audioRef.current?.addEventListener('error', onPlayError);
+
+          audioRef.current?.play().catch(err => {
+            console.warn('Audio play() failed:', err);
+            setIsPlayingAudio(false);
+            reject(err);
+          });
+        });
+      }
+    } catch (error) {
+      console.error('Failed to play audio response:', error);
+      setIsPlayingAudio(false);
+      throw error;
+    }
+  };
+
+  const executeIntent = (result: any, originalTranscript: string = '') => {
+    const { intent, target, feedback } = result;
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
 
     switch (intent) {
       case 'NAVIGATE':
@@ -341,6 +622,7 @@ export default function VoiceAssistant() {
     }
   };
 
+<<<<<<< HEAD
   // ── UI helpers ────────────────────────────────────────────────────────────
   const phaseColor: Record<Phase, string> = {
     idle:        'bg-gray-800',
@@ -351,6 +633,27 @@ export default function VoiceAssistant() {
     speaking:    'bg-emerald-500',
     error:       'bg-red-700',
   };
+=======
+  /**
+   * Retry turn processing on error.
+   */
+  const handleRetry = () => {
+    setUiState(prev => ({ ...prev, hasError: false, errorMessage: undefined }));
+    const transcript = useCartStore.getState().assistant.transcript;
+    if (transcript) {
+      processCommand(transcript);
+    }
+  };
+
+  // Hidden audio element for playing TTS responses
+  React.useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.onplay = () => setIsPlayingAudio(true);
+      audioRef.current.onended = () => setIsPlayingAudio(false);
+      audioRef.current.onpause = () => setIsPlayingAudio(false);
+    }
+  }, []);
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
 
   const phaseLabel: Record<Phase, string> = {
     idle:        'Tap to activate',
@@ -367,6 +670,7 @@ export default function VoiceAssistant() {
   return (
     <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end gap-3 select-none">
       
+<<<<<<< HEAD
       {/* ── Conversation bubble ─────────────────────────────────── */}
       {(transcript || reply) && phase !== 'idle' && (
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 w-72 max-w-[88vw] animate-in fade-in slide-in-from-bottom-3 duration-200">
@@ -450,5 +754,108 @@ export default function VoiceAssistant() {
         }
       `}</style>
     </div>
+=======
+      {/* Transcript Pop-up */}
+      <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 w-72 max-w-[90vw] overflow-hidden">
+        <div className="flex justify-between items-center mb-4">
+          <div className="flex items-center gap-2 text-indigo-600">
+            <Sparkles className="w-4 h-4" />
+            <span className="text-xs font-bold uppercase tracking-wider">Voice Assistant</span>
+          </div>
+          <button onClick={() => setShowTranscript(false)} className="text-gray-400 hover:text-gray-600">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {uiState.isListening ? (
+             <div className="flex flex-col items-center gap-4 py-4">
+               <div className="relative">
+                 <div className="absolute inset-0 bg-indigo-500 rounded-full animate-ping opacity-20"></div>
+                 <div className="w-12 h-12 bg-indigo-600 rounded-full flex items-center justify-center relative">
+                   <Mic className="w-5 h-5 text-white" />
+                 </div>
+               </div>
+               <p className="text-sm font-medium text-gray-500 italic">Listening to you...</p>
+             </div>
+          ) : uiState.isProcessing ? (
+             // Processing state: show spinner and "Processing..." message
+             <div className="flex flex-col items-center gap-4 py-4">
+               <div className="w-12 h-12 bg-indigo-600 rounded-full flex items-center justify-center animate-pulse">
+                 <Loader className="w-5 h-5 text-white animate-spin" />
+               </div>
+               <p className="text-sm font-medium text-gray-500 italic">Processing your request...</p>
+             </div>
+          ) : uiState.hasError ? (
+             // Error state: show error message and retry button
+             <div className="space-y-3">
+               <div className="bg-gray-50 p-3 rounded-xl">
+                 <p className="text-xs text-gray-400 font-bold uppercase mb-1 flex items-center gap-1">
+                   <MessageSquare className="w-3 h-3" /> You said
+                 </p>
+                 <p className="text-sm text-gray-700 font-medium">"{assistant.transcript || '...'}"</p>
+               </div>
+               <div className="bg-red-50 p-3 rounded-xl border border-red-200">
+                 <p className="text-xs text-red-500 font-bold uppercase mb-1 flex items-center gap-1">
+                   <AlertCircle className="w-3 h-3" /> Error
+                 </p>
+                 <p className="text-sm text-red-900 font-medium">
+                   {uiState.errorMessage || 'An error occurred. Please try again.'}
+                 </p>
+               </div>
+             </div>
+          ) : (
+             // Normal state: show transcript and response
+             <div className="space-y-3">
+               <div className="bg-gray-50 p-3 rounded-xl">
+                 <p className="text-xs text-gray-400 font-bold uppercase mb-1 flex items-center gap-1">
+                   <MessageSquare className="w-3 h-3" /> You said
+                 </p>
+                 <p className="text-sm text-gray-700 font-medium">"{assistant.transcript || '...'}"</p>
+               </div>
+              
+               {assistant.response && (
+                 <div className="bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+                   <p className="text-xs text-indigo-400 font-bold uppercase mb-1 flex items-center gap-1">
+                     <Sparkles className="w-3 h-3" /> Assistant
+                   </p>
+                   <p className="text-sm text-indigo-900 font-medium">
+                     {assistant.response}
+                   </p>
+                 </div>
+               )}
+             </div>
+          )}
+        </div>
+        
+        <div className="flex gap-2 mt-6">
+          {uiState.hasError ? (
+            <>
+              <button 
+                onClick={handleRetry}
+                className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors"
+              >
+                Retry
+              </button>
+              <button 
+                onClick={toggleListening}
+                className="flex-1 py-3 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors flex items-center justify-center gap-2"
+              >
+                <Mic className="w-4 h-4" /> New command
+              </button>
+            </>
+          ) : !uiState.isListening && !uiState.isProcessing ? (
+            <button 
+              onClick={toggleListening}
+              className="w-full py-3 bg-gray-900 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:bg-indigo-600 transition-colors"
+            >
+              <Mic className="w-4 h-4" /> Try another command
+            </button>
+          ) : null}
+        </div>
+      </div>
+      </div>
+    </>
+>>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
   );
 }
