@@ -23,6 +23,12 @@ import reactor.core.publisher.Mono;
 @RequestMapping({"/auth", "/api/v1/auth"})
 public class AuthController {
 
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
     /**
      * Authenticates a user and returns a signed JWT token.
      *

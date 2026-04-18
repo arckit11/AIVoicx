@@ -1,19 +1,23 @@
 package com.vnova.core.turn.entity;
 
-import com.vnova.core.turn.dto.InputType;
-import io.r2dbc.postgresql.codec.Json;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
-import java.time.OffsetDateTime;
-import java.util.UUID;
+import com.vnova.core.turn.dto.InputType;
+
+import io.r2dbc.postgresql.codec.Json;
 
 /**
  * Persistence entity mapping to the 'conversation_turns' table.
  */
 @Table("conversation_turns")
-public class TurnEntity {
+public class TurnEntity implements Persistable<UUID> {
 
     @Id
     @Column("turn_id")
@@ -46,6 +50,9 @@ public class TurnEntity {
     @Column("response_generated_at")
     private OffsetDateTime responseGeneratedAt;
 
+    @Transient
+    private boolean isNew;
+
     public TurnEntity() {}
 
     public TurnEntity(UUID turnId, UUID sessionId, UUID correlationId, InputType inputType, String inputContent, Json metadata, OffsetDateTime createdAt) {
@@ -58,7 +65,18 @@ public class TurnEntity {
         this.createdAt = createdAt;
     }
 
+    public static TurnEntity create(UUID turnId, UUID sessionId, UUID correlationId, InputType inputType, String inputContent, Json metadata, OffsetDateTime createdAt) {
+        TurnEntity entity = new TurnEntity(turnId, sessionId, correlationId, inputType, inputContent, metadata, createdAt);
+        entity.isNew = true;
+        return entity;
+    }
+
     public UUID getTurnId() {
+        return turnId;
+    }
+
+    @Override
+    public UUID getId() {
         return turnId;
     }
 
@@ -136,5 +154,10 @@ public class TurnEntity {
 
     public void setResponseGeneratedAt(OffsetDateTime responseGeneratedAt) {
         this.responseGeneratedAt = responseGeneratedAt;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
     }
 }

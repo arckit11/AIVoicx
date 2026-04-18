@@ -1,9 +1,12 @@
 package com.vnova.core.config;
 
-import com.vnova.core.authorization.JwtAuthenticationFilter;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -11,16 +14,20 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
-import reactor.core.publisher.Mono;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
-import java.nio.charset.StandardCharsets;
+import com.vnova.core.authorization.JwtAuthenticationFilter;
+
+import reactor.core.publisher.Mono;
 
 /**
  * Centralized WebFlux security configuration for core-platform.
  */
 @Configuration
 @EnableWebFluxSecurity
-@EnableMethodSecurity
+@EnableReactiveMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -35,18 +42,41 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration corsConfig = new CorsConfiguration();
+        corsConfig.setAllowedOrigins(Arrays.asList(
+            "http://localhost:5173",
+            "http://localhost:5174",
+            "http://localhost:5175",
+            "http://localhost:5176",
+            "http://localhost:5177",
+            "http://localhost:3000",
+            "http://localhost:8080",
+            "http://localhost:8081"
+        ));
+        corsConfig.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        corsConfig.setAllowedHeaders(Arrays.asList("*"));
+        corsConfig.setAllowCredentials(true);
+        corsConfig.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", corsConfig);
+        return source;
+    }
+
+    @Bean
+    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http, CorsConfigurationSource corsConfigurationSource) {
         return http
-                .csrf(ServerHttpSecurity.CsrfSpec::disable)
-                .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
-                .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
+                .csrf(csrf -> csrf.disable())
+                .formLogin(form -> form.disable())
+                .httpBasic(basic -> basic.disable())
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 
                 // ── Endpoint access rules ──────────────────────────────
                 .authorizeExchange(exchanges -> exchanges
                         // Public: auth endpoints
                         .pathMatchers("/auth/**").permitAll()
-<<<<<<< HEAD
                         .pathMatchers("/api/v1/auth/**").permitAll()
                         // Public: product catalog
                         .pathMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
@@ -54,6 +84,8 @@ public class SecurityConfig {
                         .pathMatchers("/api/fake-orders/**").permitAll()
                         // Public: health/readiness
                         .pathMatchers("/health", "/internal/**").permitAll()
+                        // Public: system version
+                        .pathMatchers("/api/system/**").permitAll()
                         // Public: session creation & metadata
                         .pathMatchers("/v1/sessions/**").permitAll()
                         // Public: plugins
@@ -64,24 +96,10 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/**").permitAll()
                         // Public: OPTIONS for CORS preflights
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
-=======
-                        // Public: demo storefront endpoints
-                        .pathMatchers("/api/v1/products/**").permitAll()
-                        .pathMatchers("/api/fake-orders/**").permitAll()
-                        // Public: internal health/readiness
-                        .pathMatchers("/internal/**").permitAll()
-                        // Public: system version
-                        .pathMatchers("/api/system/**").permitAll()
-                        // Public: Spring Boot actuators
-                        .pathMatchers("/actuator/**").permitAll()
-                        // Public: OPTIONS for CORS preflight
-                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
->>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
                         
-                        // Everything else requires authentication
+                        // Everything else requires authentication (including /v1/turns)
                         .anyExchange().authenticated()
                 )
-                .cors(Customizer.withDefaults())
 
                 // ── Custom JWT filter ──────────────────────────────────
                 .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)

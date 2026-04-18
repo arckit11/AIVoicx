@@ -1,9 +1,10 @@
 package com.vnova.core.authorization;
 
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import reactor.core.publisher.Mono;
 
 /**
@@ -16,10 +17,15 @@ public final class ReactiveTenantContext {
     }
 
     /**
-     * Extracts the tenantId from the authenticated principal in the
-     * reactive security context.
-     * 
-     * @return Mono<String> containing the tenantId
+     * Extracts the entire RequestContext from the Reactor context.
+     * This is the preferred method for internal platform components.
+     */
+    public static Mono<RequestContext> getRequestContext() {
+        return ReactiveRequestContext.get();
+    }
+
+    /**
+     * Extracts the tenantId from the RequestContext or the authenticated principal.
      */
     public static Mono<String> getTenantId() {
         return ReactiveSecurityContextHolder.getContext()
