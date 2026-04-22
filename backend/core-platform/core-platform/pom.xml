@@ -159,17 +159,6 @@
             <version>3.0.0</version>
         </dependency>
 
-<<<<<<< HEAD
-=======
-        <!-- Google Cloud Text-to-Speech (Phase 3 TTS Provider) -->
-        <dependency>
-            <groupId>com.google.cloud</groupId>
-            <artifactId>google-cloud-texttospeech</artifactId>
-            <version>2.19.0</version>
-        </dependency>
-
-        <!-- Test -->
->>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

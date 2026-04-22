@@ -4,10 +4,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
-<<<<<<< HEAD
-
-=======
->>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
 
 /**
  * Utility to generate a unique identifier for the current boot session

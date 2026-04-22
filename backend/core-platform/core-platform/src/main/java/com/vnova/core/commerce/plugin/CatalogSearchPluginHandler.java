@@ -6,7 +6,7 @@ import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.execution.plugin.PluginResponseBuilder;
+import com.vnova.core.plugin.PluginResponseBuilder;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
