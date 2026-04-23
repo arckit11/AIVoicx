@@ -1,7 +1,7 @@
 package com.vnova.core.context;
 
 /**
- * Thread-local holder for tenant and session context.
+ * Static holder for {@link TenantContext} using ThreadLocal.
  */
 public final class TenantContextHolder {
 
@@ -18,17 +18,17 @@ public final class TenantContextHolder {
         return CONTEXT.get();
     }
 
+    public static void clear() {
+        CONTEXT.remove();
+    }
+
     public static String getTenantId() {
-        TenantContext context = CONTEXT.get();
-        return context == null ? null : context.getTenantId();
+        TenantContext context = get();
+        return context != null ? context.getTenantId() : null;
     }
 
     public static String getSessionId() {
-        TenantContext context = CONTEXT.get();
-        return context == null ? null : context.getSessionId();
-    }
-
-    public static void clear() {
-        CONTEXT.remove();
+        TenantContext context = get();
+        return context != null ? context.getSessionId() : null;
     }
 }

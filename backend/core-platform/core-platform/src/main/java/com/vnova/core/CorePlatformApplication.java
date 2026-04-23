@@ -30,8 +30,6 @@ import jakarta.annotation.PostConstruct;
 public class CorePlatformApplication {
 
     static {
-        // Flyway/JDBC connects during Spring bootstrap, so timezone must be set
-        // before the application context starts creating datasource beans.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
     }
 
@@ -43,5 +41,4 @@ public class CorePlatformApplication {
     public static void main(String[] args) {
         SpringApplication.run(CorePlatformApplication.class, args);
     }
-
 }

@@ -1,8 +1,5 @@
 /**
- * Centralized API helper that attaches JWT bearer tokens for authenticated requests.
- * 
- * For public endpoints (products, orders), use plain fetch.
- * For protected endpoints (sessions, turns, voice), use these helpers.
+ * Shared fetch helpers for protected core-platform endpoints.
  */
 
 const API_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:3000';
@@ -11,103 +8,38 @@ function getAuthToken(): string | null {
   return localStorage.getItem('vnova_auth_token');
 }
 
-function authHeaders(): Record<string, string> {
-  const token = getAuthToken();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return headers;
-}
-
-/**
- * Make an authenticated GET request.
- */
-export async function authGet<T>(path: string): Promise<T> {
+export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'GET',
-    headers: authHeaders(),
+    headers: buildHeaders(),
   });
-
-  if (response.status === 401) {
-    // Token expired or invalid — clear auth state
-    localStorage.removeItem('vnova_auth_token');
-    localStorage.removeItem('vnova_auth_user');
-    throw new Error('Session expired. Please log in again.');
-  }
-
-  if (!response.ok) {
-    let errorDetail = '';
-    try {
-      const errorBody = await response.json();
-      errorDetail = JSON.stringify(errorBody);
-    } catch (e) {
-      errorDetail = response.statusText;
-    }
-    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorDetail}`);
-  }
-
-  return response.json();
+  return handleResponse<T>(response);
 }
 
-/**
- * Make an authenticated POST request.
- */
+export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  return handleResponse<T>(response);
+}
+
 export async function authPost<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'POST',
-    headers: authHeaders(),
-    body: body ? JSON.stringify(body) : undefined,
-  });
-
-  if (response.status === 401) {
-    localStorage.removeItem('vnova_auth_token');
-    localStorage.removeItem('vnova_auth_user');
-    throw new Error('Session expired. Please log in again.');
-  }
-
-  if (!response.ok) {
-    let errorDetail = '';
-    try {
-      const errorBody = await response.json();
-      errorDetail = JSON.stringify(errorBody);
-    } catch (e) {
-      errorDetail = response.statusText;
-    }
-    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorDetail}`);
-  }
-
-  return response.json();
+  return apiPost<T>(path, body);
 }
 
-/**
- * Make an authenticated multipart POST request (for voice/file uploads).
- */
-export async function authPostMultipart<T>(path: string, formData: FormData): Promise<T> {
+function buildHeaders(): HeadersInit {
   const token = getAuthToken();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  // Don't set Content-Type — browser sets it with boundary for multipart
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'POST',
-    headers,
-    body: formData,
-  });
-
-  if (response.status === 401) {
-    localStorage.removeItem('vnova_auth_token');
-    localStorage.removeItem('vnova_auth_user');
-    throw new Error('Session expired. Please log in again.');
-  }
-
+async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`);
+    const text = await response.text();
+    throw new Error(text || response.statusText);
   }
-
-  return response.json();
+  return response.json() as Promise<T>;
 }

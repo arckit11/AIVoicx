@@ -1,6 +1,14 @@
 const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:3000';
 const API_URL = `${CORE_BASE_URL}/auth`;
 
+function parseJwt(token: string) {
+  try {
+    return JSON.parse(atob(token.split('.')[1]));
+  } catch {
+    return null;
+  }
+}
+
 export const authService = {
   login: async (email: string, password: string) => {
     const response = await fetch(`${API_URL}/login`, {
@@ -31,7 +39,7 @@ export const authService = {
         },
         body: JSON.stringify({ email, phone, password }),
       });
-    } catch (error) {
+    } catch {
       throw new Error(`Unable to reach the server at ${CORE_BASE_URL}. Check that the backend is running.`);
     }
 
@@ -48,11 +56,13 @@ export const authService = {
     return response.json();
   },
 
-  parseJwt: (token: string) => {
-    try {
-      return JSON.parse(atob(token.split('.')[1]));
-    } catch (e) {
-      return null;
+  parseJwt,
+
+  isTokenExpired: (token: string) => {
+    const claims = parseJwt(token);
+    if (!claims?.exp) {
+      return true;
     }
-  }
+    return Date.now() >= claims.exp * 1000;
+  },
 };

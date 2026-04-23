@@ -31,4 +31,22 @@ public final class LogConstants {
 
     /** MDC key for the LLM call latency in milliseconds. */
     public static final String LLM_LATENCY_MS = "llmLatencyMs";
+
+    /** MDC key for the turn identifier. */
+    public static final String TURN_ID = "turnId";
+
+    /** MDC key for the operation stage name (e.g., TURN_REQUESTED, TURN_PROCESSING). */
+    public static final String STAGE_NAME = "stageName";
+
+    /** MDC key for operation latency in milliseconds. */
+    public static final String LATENCY_MS = "latencyMs";
+
+    /** MDC key for failure reason. */
+    public static final String FAILURE_REASON = "failureReason";
+
+    /** MDC key for error details. */
+    public static final String ERROR_MESSAGE = "errorMessage";
+
+    /** MDC key for retry attempt number. */
+    public static final String RETRY_COUNT = "retryCount";
 }

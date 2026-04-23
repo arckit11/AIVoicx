@@ -16,6 +16,20 @@ public interface PlatformAgent<C, R> {
     }
 
     /**
+     * Discoverable metadata for platform-level agent catalogs.
+     */
+    default AgentDescriptor descriptor() {
+        return AgentMetadataResolver.resolve(this);
+    }
+
+    /**
+     * Declared implementation version for this platform agent.
+     */
+    default String agentVersion() {
+        return descriptor().version();
+    }
+
+    /**
      * Whether the agent can handle the supplied request.
      */
     boolean supports(C command);

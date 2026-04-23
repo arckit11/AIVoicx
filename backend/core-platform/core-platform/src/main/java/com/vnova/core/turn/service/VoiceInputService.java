@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vnova.core.session.repository.ConversationSessionRepository;
 import com.vnova.core.turn.dto.ProcessingState;
 import com.vnova.core.turn.dto.TurnResponse;
 import com.vnova.core.turn.orchestrator.dto.VoiceProcessingRequest;
@@ -39,19 +40,24 @@ public class VoiceInputService {
 
     private static final Logger log = LoggerFactory.getLogger(VoiceInputService.class);
     private static final String STORAGE_DIR = "/tmp/voice-inputs";
-    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-    private static final long MAX_CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB
+    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
+    private static final long MAX_CHUNK_SIZE = 2 * 1024 * 1024;
     private static final int MAX_TOTAL_CHUNKS = 2000;
     private static final Duration MAX_UPLOAD_AGE = Duration.ofMinutes(15);
     private static final List<String> ALLOWED_EXTENSIONS = List.of(".wav", ".mp3", ".m4a", ".pcm");
 
     private final VoiceOrchestratorService orchestrator;
     private final ObjectMapper objectMapper;
+    private final ConversationSessionRepository sessionRepository;
     private final ConcurrentMap<String, ChunkUploadState> uploads = new ConcurrentHashMap<>();
 
-    public VoiceInputService(VoiceOrchestratorService orchestrator, ObjectMapper objectMapper) {
+    public VoiceInputService(
+            VoiceOrchestratorService orchestrator,
+            ObjectMapper objectMapper,
+            ConversationSessionRepository sessionRepository) {
         this.orchestrator = orchestrator;
         this.objectMapper = objectMapper;
+        this.sessionRepository = sessionRepository;
     }
 
     public Mono<TurnResponse> processVoiceFile(
@@ -152,7 +158,19 @@ public class VoiceInputService {
                     log.info("Voice chunk received | upload={} | session={} | turn={} | chunk={}/{} | size={}KB",
                             uploadId, sessionId, state.turnId, chunkIndex, totalChunks, String.format("%.2f", chunkSize / 1024.0));
                     if (chunkIndex < totalChunks) {
-                        return Mono.just(new TurnResponse(state.turnId, sessionId, ProcessingState.QUEUED, "Chunk " + chunkIndex + " of " + totalChunks + " received"));
+                        return sessionRepository.findById(sessionId)
+                                .map(session -> new TurnResponse(
+                                        state.turnId,
+                                        sessionId,
+                                        session.getTenantId(),
+                                        ProcessingState.QUEUED,
+                                        "Chunk " + chunkIndex + " of " + totalChunks + " received"))
+                                .defaultIfEmpty(new TurnResponse(
+                                        state.turnId,
+                                        sessionId,
+                                        UUID.randomUUID(),
+                                        ProcessingState.QUEUED,
+                                        "Chunk " + chunkIndex + " of " + totalChunks + " received"));
                     }
                     return assembleAndProcessUpload(state);
                 })
@@ -422,12 +440,20 @@ public class VoiceInputService {
         );
 
         return orchestrator.processVoiceInput(request)
-                .map(completedRequest -> new TurnResponse(
-                        completedRequest.getTurnId(),
-                        completedRequest.getSessionId(),
-                        ProcessingState.QUEUED,
-                        "Voice turn processing initiated"
-                ));
+                .flatMap(completedRequest ->
+                        sessionRepository.findById(completedRequest.getSessionId())
+                                .map(session -> new TurnResponse(
+                                        completedRequest.getTurnId(),
+                                        completedRequest.getSessionId(),
+                                        session.getTenantId(),
+                                        ProcessingState.QUEUED,
+                                        "Voice turn processing initiated"))
+                                .defaultIfEmpty(new TurnResponse(
+                                        completedRequest.getTurnId(),
+                                        completedRequest.getSessionId(),
+                                        UUID.randomUUID(),
+                                        ProcessingState.QUEUED,
+                                        "Voice turn processing initiated")));
     }
 
     private static final class ChunkUploadState {

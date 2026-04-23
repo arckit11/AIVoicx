@@ -17,4 +17,9 @@ public interface UserCredentialRepository extends R2dbcRepository<UserCredential
      * Finds a user credential by email address.
      */
     Mono<UserCredentialEntity> findByEmail(String email);
+
+    /**
+     * Finds a user credential by email address without case sensitivity.
+     */
+    Mono<UserCredentialEntity> findByEmailIgnoreCase(String email);
 }

@@ -32,6 +32,9 @@ public class AuditEvent implements Persistable<String> {
     @Column("agent_id")
     private final String agentId;
 
+    @Column("agent_version")
+    private final String agentVersion;
+
     @Column("event_category")
     private final String eventCategory;
 
@@ -61,6 +64,7 @@ public class AuditEvent implements Persistable<String> {
             String sessionId,
             String tenantId,
             String agentId,
+            String agentVersion,
             String eventCategory,
             String eventType,
             String stepName,
@@ -74,6 +78,7 @@ public class AuditEvent implements Persistable<String> {
                 sessionId,
                 tenantId,
                 agentId,
+                agentVersion,
                 eventCategory,
                 eventType,
                 stepName,
@@ -92,6 +97,7 @@ public class AuditEvent implements Persistable<String> {
             String sessionId,
             String tenantId,
             String agentId,
+            String agentVersion,
             String eventCategory,
             String eventType,
             String stepName,
@@ -106,6 +112,7 @@ public class AuditEvent implements Persistable<String> {
                 sessionId,
                 tenantId,
                 agentId,
+                agentVersion,
                 eventCategory,
                 eventType,
                 stepName,
@@ -123,6 +130,7 @@ public class AuditEvent implements Persistable<String> {
             String sessionId,
             String tenantId,
             String agentId,
+            String agentVersion,
             String eventCategory,
             String eventType,
             String stepName,
@@ -137,6 +145,7 @@ public class AuditEvent implements Persistable<String> {
         this.sessionId = sessionId;
         this.tenantId = tenantId;
         this.agentId = agentId;
+        this.agentVersion = agentVersion;
         this.eventCategory = eventCategory;
         this.eventType = eventType;
         this.stepName = stepName;
@@ -172,6 +181,10 @@ public class AuditEvent implements Persistable<String> {
 
     public String getAgentId() {
         return agentId;
+    }
+
+    public String getAgentVersion() {
+        return agentVersion;
     }
 
     public String getEventCategory() {

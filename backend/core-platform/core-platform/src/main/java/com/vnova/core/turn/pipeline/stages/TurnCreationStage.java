@@ -31,7 +31,12 @@ public class TurnCreationStage implements VoicePipelineStage {
     public Mono<VoiceProcessingRequest> execute(VoiceProcessingRequest request) {
         TurnMetadata parsedMetadata = null;
         if (request.getMetadata() != null) {
-            parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
+          parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
+        }
+
+        String inputContent = request.getAudioFilePath();
+        if (request.getMetadata() != null && request.getMetadata().containsKey("transcript")) {
+            inputContent = (String) request.getMetadata().get("transcript");
         }
 
         return turnService.createTurnInternal(
@@ -39,9 +44,9 @@ public class TurnCreationStage implements VoicePipelineStage {
                 request.getCorrelationId(),
                 request.getTurnId(),
                 InputType.VOICE,
-                request.getAudioFilePath(),
+                inputContent,
                 parsedMetadata,
-                request.getSynthesizedAudioPath()
-        ).thenReturn(request);
+                request.getSynthesizedAudioPath())
+                .thenReturn(request);
     }
 }

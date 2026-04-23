@@ -44,10 +44,58 @@ public class ExecutionStepLogger {
                 errorMessage).block();
     }
 
+    public ExecutionStepLog logStep(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String agentVersion,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        return logStepReactive(
+                executionId,
+                sessionId,
+                agentId,
+                agentVersion,
+                stepNumber,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                errorMessage).block();
+    }
+
     public Mono<ExecutionStepLog> logStepReactive(
             String executionId,
             String sessionId,
             String agentId,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        return logStepReactive(
+                executionId,
+                sessionId,
+                agentId,
+                null,
+                stepNumber,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                errorMessage);
+    }
+
+    public Mono<ExecutionStepLog> logStepReactive(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String agentVersion,
             int stepNumber,
             String stepName,
             String status,
@@ -62,6 +110,7 @@ public class ExecutionStepLogger {
                 executionId,
                 sessionId,
                 agentId,
+                agentVersion,
                 stepNumber,
                 stepName,
                 status,

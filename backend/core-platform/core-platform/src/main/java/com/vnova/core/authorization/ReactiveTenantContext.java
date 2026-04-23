@@ -3,14 +3,12 @@ package com.vnova.core.authorization;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import reactor.core.publisher.Mono;
 
 /**
- * Utility to retrieve tenant and request information from the Reactive context.
- * 
- * Supports both SecurityContext-based retrieval and direct RequestContext retrieval
- * from the Reactor Context.
+ * Utility to retrieve tenant information from the Reactive security context.
  */
 public final class ReactiveTenantContext {
 
@@ -30,32 +28,28 @@ public final class ReactiveTenantContext {
      * Extracts the tenantId from the RequestContext or the authenticated principal.
      */
     public static Mono<String> getTenantId() {
-        return getRequestContext()
-                .map(RequestContext::tenantId)
-                .switchIfEmpty(
-                    ReactiveSecurityContextHolder.getContext()
-                        .map(SecurityContext::getAuthentication)
-                        .filter(Authentication::isAuthenticated)
-                        .map(auth -> (String) auth.getPrincipal()) // Assumes login/principals are tenant-aware or use userId
-                )
+        return ReactiveSecurityContextHolder.getContext()
+                .map(SecurityContext::getAuthentication)
+                .filter(Authentication::isAuthenticated)
+                .map(ReactiveTenantContext::resolveTenantId)
+                .switchIfEmpty(fallbackTenantId())
+                .filter(tenantId -> tenantId != null && !tenantId.isBlank())
                 .switchIfEmpty(Mono.error(new RuntimeException("Tenant authentication missing from context")));
     }
 
-    /**
-     * Extracts the sessionId from the RequestContext.
-     */
-    public static Mono<String> getSessionId() {
-        return getRequestContext()
-                .map(RequestContext::sessionId)
-                .switchIfEmpty(Mono.error(new RuntimeException("Session information missing from context")));
+    private static Mono<String> fallbackTenantId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return Mono.empty();
+        }
+        return Mono.justOrEmpty(resolveTenantId(authentication));
     }
 
-    /**
-     * Extracts the correlationId from the RequestContext.
-     */
-    public static Mono<String> getCorrelationId() {
-        return getRequestContext()
-                .map(RequestContext::correlationId)
-                .defaultIfEmpty("none");
+    private static String resolveTenantId(Authentication authentication) {
+        if (authentication.getDetails() instanceof RequestContext requestContext) {
+            return requestContext.tenantId();
+        }
+        Object principal = authentication.getPrincipal();
+        return principal != null ? principal.toString() : null;
     }
 }

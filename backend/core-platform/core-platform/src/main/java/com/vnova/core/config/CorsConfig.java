@@ -5,8 +5,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Placeholder CORS configuration class.
  * 
- * <p>CORS is now configured directly in SecurityConfig to ensure
- * it integrates properly with Spring Security's filter chain.</p>
+ * <p>CORS is now configured directly in SecurityConfig.java to ensure
+ * it integrates properly with Spring Security's Reactive filter chain.</p>
  */
 @Configuration
 public class CorsConfig {

@@ -8,6 +8,7 @@ import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,7 +38,7 @@ public class VoiceInputController {
     @PostMapping(value = "/input", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Mono<ResponseEntity<ApiResponse<TurnResponse>>> receiveVoiceInput(
             @RequestHeader(value = "X-Correlation-ID", required = false) UUID correlationIdHeader,
-            @RequestPart("session_id") String sessionIdStr,
+            @RequestParam("session_id") String sessionIdStr,
             @RequestPart("audio_file") FilePart audioFile,
             @RequestPart(value = "metadata", required = false) String metadata,
             @RequestPart(value = "upload_id", required = false) String uploadId,
