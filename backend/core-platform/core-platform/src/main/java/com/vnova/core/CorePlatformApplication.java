@@ -1,7 +1,11 @@
 package com.vnova.core;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.TimeZone;
 
+import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -31,6 +35,7 @@ public class CorePlatformApplication {
 
     static {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        loadEnvIntoSystemProperties();
     }
 
     @PostConstruct
@@ -40,5 +45,34 @@ public class CorePlatformApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(CorePlatformApplication.class, args);
+    }
+
+    private static void loadEnvIntoSystemProperties() {
+        Dotenv dotenv = Dotenv.configure()
+            .directory(resolveEnvDirectory())
+            .ignoreIfMissing()
+            .load();
+
+        dotenv.entries().forEach(entry -> {
+            System.setProperty(entry.getKey(), entry.getValue());
+            System.setProperty(normalizeKey(entry.getKey()), entry.getValue());
+        });
+    }
+
+    private static String normalizeKey(String key) {
+        return key.toLowerCase().replace('_', '.');
+    }
+
+    private static String resolveEnvDirectory() {
+        Path current = Paths.get("").toAbsolutePath();
+
+        while (current != null) {
+            if (Files.exists(current.resolve(".env"))) {
+                return current.toString();
+            }
+            current = current.getParent();
+        }
+
+        return Paths.get("").toAbsolutePath().toString();
     }
 }

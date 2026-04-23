@@ -1,30 +1,29 @@
 services:
-  # PostgreSQL
   postgres:
     image: postgres:16-alpine
     container_name: vnova-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: vnova
       POSTGRES_USER: voixuser
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voixpass123}
-
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vnova_user -d vnova"]
+      test: ["CMD-SHELL", "pg_isready -U voixuser -d vnova"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
 
-  # Core Platform
   core-platform:
     build:
       context: ..
       dockerfile: infra/docker/core.Dockerfile
     container_name: vnova-core
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
@@ -32,40 +31,64 @@ services:
       - "8080:3000"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vnova
+      SPRING_R2DBC_URL: r2dbc:postgresql://postgres:5432/vnova
       SPRING_DATASOURCE_USERNAME: voixuser
+      SPRING_R2DBC_USERNAME: voixuser
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-voixpass123}
+      SPRING_R2DBC_PASSWORD: ${POSTGRES_PASSWORD:-voixpass123}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      VNOVA_REST_BASE_URL: ${VNOVA_REST_BASE_URL:-http://localhost:8080}
+      VNOVA_REST_EXECUTION_LAYER_URL: ${VNOVA_REST_EXECUTION_LAYER_URL:-http://execution-layer:8083}
+      VNOVA_JWT_SECRET: ${VNOVA_JWT_SECRET:-dev-secret-key-12345678901234567890}
+      DATA_PROTECTION_ENCRYPTION_KEY: ${DATA_PROTECTION_ENCRYPTION_KEY:-TXlFc1NlY3JldEtleUZvcjMyQnl0ZXNFbmNyeXB0czI=}
+      VNOVA_LLM_API_KEY: ${VNOVA_LLM_API_KEY:-}
+      VNOVA_LLM_GEMINI_API_KEY: ${VNOVA_LLM_GEMINI_API_KEY:-}
+      VNOVA_LLM_MODEL: ${VNOVA_LLM_MODEL:-gemini-2.5-flash}
+      VNOVA_LLM_MAX_TOKENS: ${VNOVA_LLM_MAX_TOKENS:-2048}
+      VNOVA_LLM_TEMPERATURE: ${VNOVA_LLM_TEMPERATURE:-0.1}
+      VNOVA_LLM_DETERMINISTIC: ${VNOVA_LLM_DETERMINISTIC:-true}
 
-  # AI Platform
   ai-platform:
     build:
       context: ..
       dockerfile: infra/docker/ai.Dockerfile
     container_name: vnova-ai
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8082:8082"
     environment:
-      VNOVA_LLM_API_KEY: ${LLM_API_KEY:-dev-placeholder}
-      VNOVA_LLM_GEMINI_API_KEY: ${LLM_API_KEY:-dev-placeholder}
-      VNOVA_LLM_MODEL: ${LLM_MODEL:-gemini-1.5-flash}
-      VNOVA_LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
-      VNOVA_LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
-      VNOVA_LLM_DETERMINISTIC: ${LLM_DETERMINISTIC:-true}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vnova
+      SPRING_DATASOURCE_USERNAME: voixuser
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-voixpass123}
+      VNOVA_LLM_API_KEY: ${VNOVA_LLM_API_KEY:-}
+      VNOVA_LLM_GEMINI_API_KEY: ${VNOVA_LLM_GEMINI_API_KEY:-}
+      VNOVA_LLM_MODEL: ${VNOVA_LLM_MODEL:-gemini-2.5-flash}
+      VNOVA_LLM_MAX_TOKENS: ${VNOVA_LLM_MAX_TOKENS:-1024}
+      VNOVA_LLM_TEMPERATURE: ${VNOVA_LLM_TEMPERATURE:-0.2}
+      VNOVA_LLM_DETERMINISTIC: ${VNOVA_LLM_DETERMINISTIC:-true}
 
-  # Execution Layer
   execution-layer:
     build:
       context: ..
       dockerfile: infra/docker/execution.Dockerfile
     container_name: vnova-execution
+    restart: unless-stopped
     ports:
       - "8083:8083"
 
-  # Frontend
   frontend:
     build:
       context: ../frontend
       dockerfile: Dockerfile
+      args:
+        VITE_CORE_BASE_URL: ${VITE_CORE_BASE_URL:-http://localhost:8080}
+        VITE_EXECUTION_BASE_URL: ${VITE_EXECUTION_BASE_URL:-http://localhost:8083/api/execution/commerce}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8083/api/execution}
     container_name: vnova-frontend
+    restart: unless-stopped
     ports:
       - "5173:80"
     depends_on:

@@ -28,10 +28,101 @@ export default function VoiceAssistant() {
     sunglasses: ['sunglasses', 'glasses', 'aviator'],
   };
 
+  const categoryAliases: Record<string, string[]> = {
+    electronics: ['electronics', 'gadgets', 'tech'],
+    fashion: ['fashion', 'apparel', 'clothing'],
+    accessories: ['accessories', 'accessory'],
+    home: ['home', 'furniture', 'kitchen', 'decor'],
+    beauty: ['beauty', 'skincare', 'makeup', 'personal-care'],
+    sports: ['sports', 'fitness', 'outdoors'],
+    books: ['books', 'book'],
+    stationery: ['stationery', 'office-supplies'],
+  };
+
+  const normalizeCategory = (value: string) => {
+    const normalized = value.trim().toLowerCase();
+
+    for (const [canonicalCategory, aliases] of Object.entries(categoryAliases)) {
+      if (aliases.includes(normalized)) {
+        return canonicalCategory;
+      }
+    }
+
+    return normalized;
+  };
+
+  const parseFilters = (query: string) => {
+    const normalizedQuery = query.toLowerCase();
+    const maxPriceMatch = normalizedQuery.match(/(?:under|below|less than|max(?:imum)?(?: price)?(?: of)?|up to)\s*(?:rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)/i);
+    const minPriceMatch = normalizedQuery.match(/(?:above|over|more than|min(?:imum)?(?: price)?(?: of)?|starting from)\s*(?:rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)/i);
+    const betweenPriceMatch = normalizedQuery.match(/between\s*(?:rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)\s*(?:and|to)\s*(?:rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)/i);
+
+    const category = Object.entries(categoryAliases).find(([, aliases]) =>
+      aliases.some((alias) => normalizedQuery.includes(alias))
+    )?.[0];
+
+    let stock: string | undefined;
+    if (/out of stock|unavailable|sold out/i.test(normalizedQuery)) {
+      stock = 'OUT_OF_STOCK';
+    } else if (/low stock|few left|almost gone/i.test(normalizedQuery)) {
+      stock = 'LOW_STOCK';
+    } else if (/in stock|available|available now|ready to ship/i.test(normalizedQuery)) {
+      stock = 'IN_STOCK';
+    }
+
+    const ignoredTerms = new Set([
+      'show', 'find', 'search', 'browse', 'looking', 'look', 'for', 'me', 'products', 'product',
+      'items', 'item', 'with', 'that', 'are', 'is', 'the', 'a', 'an', 'in', 'on', 'under', 'below',
+      'above', 'over', 'between', 'and', 'to', 'of', 'available', 'stock', 'price', 'category',
+      'less', 'more', 'than', 'up', 'all',
+    ]);
+
+    const searchQuery = normalizedQuery
+      .replace(/(?:under|below|less than|max(?:imum)?(?: price)?(?: of)?|up to)\s*(?:rs\.?|inr|\$)?\s*\d+(?:\.\d+)?/gi, ' ')
+      .replace(/(?:above|over|more than|min(?:imum)?(?: price)?(?: of)?|starting from)\s*(?:rs\.?|inr|\$)?\s*\d+(?:\.\d+)?/gi, ' ')
+      .replace(/between\s*(?:rs\.?|inr|\$)?\s*\d+(?:\.\d+)?\s*(?:and|to)\s*(?:rs\.?|inr|\$)?\s*\d+(?:\.\d+)?/gi, ' ')
+      .split(/[^a-z0-9-]+/)
+      .filter(Boolean)
+      .filter((term) => !ignoredTerms.has(term))
+      .filter((term) => !Object.values(categoryAliases).flat().includes(term))
+      .join(' ');
+
+    const filters: {
+      category?: string;
+      q?: string;
+      minPrice?: number;
+      maxPrice?: number;
+      stock?: string;
+    } = {};
+
+    if (category) {
+      filters.category = category;
+    }
+    if (betweenPriceMatch) {
+      filters.minPrice = Number(betweenPriceMatch[1]);
+      filters.maxPrice = Number(betweenPriceMatch[2]);
+    } else {
+      if (minPriceMatch) {
+        filters.minPrice = Number(minPriceMatch[1]);
+      }
+      if (maxPriceMatch) {
+        filters.maxPrice = Number(maxPriceMatch[1]);
+      }
+    }
+    if (stock) {
+      filters.stock = stock;
+    }
+    if (searchQuery) {
+      filters.q = searchQuery;
+    }
+
+    return filters;
+  };
+
   const findMatchingProducts = (query: string) => {
     const normalizedQuery = query.toLowerCase();
     const aliasTerms = Object.entries(productSearchAliases)
-      .filter(([key, aliases]) => normalizedQuery.includes(key) || aliases.some(alias => normalizedQuery.includes(alias)))
+      .filter(([key, aliases]) => normalizedQuery.includes(key) || aliases.some((alias) => normalizedQuery.includes(alias)))
       .flatMap(([, aliases]) => aliases);
 
     const searchTerms = Array.from(new Set([
@@ -40,8 +131,15 @@ export default function VoiceAssistant() {
     ]));
 
     return products.filter((product: any) => {
-      const haystack = [product.name, product.category, product.description].join(' ').toLowerCase();
-      return searchTerms.some(term => haystack.includes(term));
+      const haystack = [
+        product.name,
+        product.category,
+        ...(product.categories || []),
+        product.description,
+        product.stockState,
+      ].join(' ').toLowerCase();
+
+      return searchTerms.some((term) => haystack.includes(term));
     });
   };
 
@@ -93,8 +191,8 @@ export default function VoiceAssistant() {
       'no-speech': 'No speech detected. Please try again.',
       'audio-capture': 'Microphone not found or not working. Check your microphone connection.',
       'not-allowed': 'Microphone permission denied. Please enable microphone access in browser settings.',
-      'network': 'Network error occurred. Please check your connection.',
-      'aborted': 'Microphone access was interrupted.',
+      network: 'Network error occurred. Please check your connection.',
+      aborted: 'Microphone access was interrupted.',
     };
     return errorMap[error] || `Error: ${error}`;
   };
@@ -102,7 +200,7 @@ export default function VoiceAssistant() {
   const requestMicrophonePermission = async (): Promise<boolean> => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
+      stream.getTracks().forEach((track) => track.stop());
       return true;
     } catch (error: any) {
       if (error.name === 'NotAllowedError') {
@@ -138,7 +236,9 @@ export default function VoiceAssistant() {
     }
 
     const hasPermission = await requestMicrophonePermission();
-    if (!hasPermission) return;
+    if (!hasPermission) {
+      return;
+    }
 
     if (!recognitionRef.current) {
       setAssistantResponse('Speech Recognition not available. Please try a different browser.');
@@ -198,7 +298,9 @@ export default function VoiceAssistant() {
 
   const playAudioResponse = async (turnId: string): Promise<void> => {
     const audioUrl = await assistantService.getAudioUrl(turnId);
-    if (!audioRef.current) return;
+    if (!audioRef.current) {
+      return;
+    }
 
     audioRef.current.src = audioUrl;
     return new Promise((resolve, reject) => {
@@ -221,23 +323,71 @@ export default function VoiceAssistant() {
     });
   };
 
+  const navigateToFilteredResults = (matchingProducts: any[], parsedFilters: ReturnType<typeof parseFilters>, target: unknown) => {
+    const categoryTarget = parsedFilters.category
+      || (matchingProducts.length > 0 ? normalizeCategory(matchingProducts[0].category) : undefined)
+      || (typeof target === 'string' ? normalizeCategory(target) : undefined)
+      || 'all';
+    const params = new URLSearchParams();
+
+    if (parsedFilters.q) {
+      params.set('q', parsedFilters.q);
+    }
+    if (parsedFilters.minPrice !== undefined) {
+      params.set('minPrice', String(parsedFilters.minPrice));
+    }
+    if (parsedFilters.maxPrice !== undefined) {
+      params.set('maxPrice', String(parsedFilters.maxPrice));
+    }
+    if (parsedFilters.stock) {
+      params.set('stock', parsedFilters.stock);
+    }
+
+    if (matchingProducts.length === 1) {
+      navigate(`/product/${matchingProducts[0].id}`);
+      return;
+    }
+
+    navigate(`/category/${categoryTarget}${params.toString() ? `?${params.toString()}` : ''}`);
+  };
+
   const executeIntent = (result: any, originalTranscript: string) => {
     const { intent, target, feedback } = result;
-    const matchingProducts = findMatchingProducts(originalTranscript);
+    const parsedFilters = parseFilters(originalTranscript);
+    const matchingProducts = findMatchingProducts(originalTranscript).filter((product: any) => {
+      const normalizedCategory = normalizeCategory(product.category);
+      const normalizedCategories = (product.categories || []).map(normalizeCategory);
+      const matchesCategory = !parsedFilters.category
+        || normalizedCategory === parsedFilters.category
+        || normalizedCategories.includes(parsedFilters.category);
+      const matchesMinPrice = parsedFilters.minPrice === undefined || product.price >= parsedFilters.minPrice;
+      const matchesMaxPrice = parsedFilters.maxPrice === undefined || product.price <= parsedFilters.maxPrice;
+      const matchesStock = !parsedFilters.stock
+        || (parsedFilters.stock === 'IN_STOCK' && product.stockState !== 'OUT_OF_STOCK')
+        || product.stockState === parsedFilters.stock;
+
+      return matchesCategory && matchesMinPrice && matchesMaxPrice && matchesStock;
+    });
+    const isFilterRequest = /show|find|search|looking|browse|under|below|above|over|between|available|stock/i.test(originalTranscript);
 
     switch (intent) {
       case 'NAVIGATE':
-        if (matchingProducts.length > 0 && /show|find|search|looking|browse/i.test(originalTranscript)) {
-          if (matchingProducts.length === 1) navigate(`/product/${matchingProducts[0].id}`);
-          else navigate(`/category/${matchingProducts[0].category}`);
+        if (isFilterRequest) {
+          navigateToFilteredResults(matchingProducts, parsedFilters, target);
           break;
         }
 
-        if (target === 'home') navigate('/');
-        else if (target === 'cart') navigate('/cart');
-        else if (target === 'checkout') navigate('/checkout');
-        else if (target === 'tracking') navigate('/tracking');
-        else if (target) navigate(`/category/${target}`);
+        if (target === 'home') {
+          navigate('/');
+        } else if (target === 'cart') {
+          navigate('/cart');
+        } else if (target === 'checkout') {
+          navigate('/checkout');
+        } else if (target === 'tracking') {
+          navigate('/tracking');
+        } else if (target) {
+          navigate(`/category/${target}`);
+        }
         break;
 
       case 'ADD_TO_CART': {
@@ -250,7 +400,7 @@ export default function VoiceAssistant() {
       }
 
       case 'REMOVE_FROM_CART': {
-        const cartItem = items.find((i: any) => i.product.name.toLowerCase().includes(String(target || '').toLowerCase()));
+        const cartItem = items.find((item: any) => item.product.name.toLowerCase().includes(String(target || '').toLowerCase()));
         if (cartItem) {
           removeItem(cartItem.product.id, cartItem.selectedSize);
           commerceService.removeFromCart(cartItem.product.id).catch(() => undefined);
@@ -259,18 +409,19 @@ export default function VoiceAssistant() {
       }
 
       case 'PROCEED':
-        if (window.location.pathname === '/cart') navigate('/checkout');
+        if (window.location.pathname === '/cart') {
+          navigate('/checkout');
+        }
         break;
 
       default:
-        if (matchingProducts.length > 0 && /show|find|search|looking|browse/i.test(originalTranscript)) {
-          if (matchingProducts.length === 1) navigate(`/product/${matchingProducts[0].id}`);
-          else navigate(`/category/${matchingProducts[0].category}`);
+        if (matchingProducts.length > 0 && isFilterRequest) {
+          navigateToFilteredResults(matchingProducts, parsedFilters, target);
         }
         break;
     }
 
-    if (matchingProducts.length > 0 && /show|find|search|looking|browse/i.test(originalTranscript)) {
+    if (matchingProducts.length > 0 && isFilterRequest) {
       const productNames = matchingProducts.slice(0, 3).map((product: any) => product.name).join(', ');
       const extraCount = matchingProducts.length > 3 ? ` and ${matchingProducts.length - 3} more` : '';
       setAssistantResponse(feedback || `Showing available products: ${productNames}${extraCount}.`);
@@ -295,7 +446,7 @@ export default function VoiceAssistant() {
           onClick={toggleListening}
           className="fixed bottom-8 right-8 w-16 h-16 bg-gray-900 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50 group overflow-hidden"
         >
-          <div className="absolute inset-0 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+          <div className="absolute inset-0 bg-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity" />
           <Mic className="w-7 h-7 relative z-10" />
         </button>
       </>
@@ -321,7 +472,7 @@ export default function VoiceAssistant() {
             {assistant.isListening ? (
               <div className="flex flex-col items-center gap-4 py-4">
                 <div className="relative">
-                  <div className="absolute inset-0 bg-indigo-500 rounded-full animate-ping opacity-20"></div>
+                  <div className="absolute inset-0 bg-indigo-500 rounded-full animate-ping opacity-20" />
                   <div className="w-12 h-12 bg-indigo-600 rounded-full flex items-center justify-center relative">
                     <Mic className="w-5 h-5 text-white" />
                   </div>

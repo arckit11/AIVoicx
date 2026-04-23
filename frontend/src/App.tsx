@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ShoppingBag, Search, User, Menu, Mic } from 'lucide-react';
 import { useCartStore } from './store';
@@ -38,7 +38,9 @@ function Tracking() {
         headers: buildAuthHeaders(),
       });
       if (!res.ok) {
-        if (res.status === 404) throw new Error('Order not found or invalid format.');
+        if (res.status === 404) {
+          throw new Error('Order not found or invalid format.');
+        }
         throw new Error('Failed to fetch order status.');
       }
       const data: FakeOrderModel = await res.json();
@@ -51,7 +53,9 @@ function Tracking() {
   };
 
   const handleOverride = async () => {
-    if (!order) return;
+    if (!order) {
+      return;
+    }
     setOverrideLoading(true);
     setError(null);
     try {
@@ -60,7 +64,9 @@ function Tracking() {
         headers: { 'Content-Type': 'application/json', ...buildAuthHeaders() },
         body: JSON.stringify({ status: overrideStatus }),
       });
-      if (!res.ok) throw new Error('Failed to set override.');
+      if (!res.ok) {
+        throw new Error('Failed to set override.');
+      }
       await fetchOrder(order.orderId);
     } catch (err: any) {
       setError(err.message || 'Error setting override.');
@@ -70,7 +76,9 @@ function Tracking() {
   };
 
   const handleClearOverride = async () => {
-    if (!order) return;
+    if (!order) {
+      return;
+    }
     setOverrideLoading(true);
     setError(null);
     try {
@@ -78,7 +86,9 @@ function Tracking() {
         method: 'DELETE',
         headers: buildAuthHeaders(),
       });
-      if (!res.ok) throw new Error('Failed to clear override.');
+      if (!res.ok) {
+        throw new Error('Failed to clear override.');
+      }
       await fetchOrder(order.orderId);
     } catch (err: any) {
       setError(err.message || 'Error clearing override.');
@@ -89,12 +99,20 @@ function Tracking() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (orderQuery.trim()) fetchOrder(orderQuery.trim().toUpperCase());
+    if (orderQuery.trim()) {
+      fetchOrder(orderQuery.trim().toUpperCase());
+    }
   };
 
   const allStatuses: OrderStatus[] = [
-    'CREATED', 'PAYMENT_PENDING', 'PAYMENT_FAILED', 'CONFIRMED',
-    'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED',
+    'CREATED',
+    'PAYMENT_PENDING',
+    'PAYMENT_FAILED',
+    'CONFIRMED',
+    'SHIPPED',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+    'CANCELLED',
   ];
 
   return (
@@ -124,7 +142,9 @@ function Tracking() {
       {order && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-            <h3 className="text-lg font-bold text-gray-900 mb-8">Status Timeline: <span className="font-mono text-indigo-600 ml-2">{order.orderId}</span></h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-8">
+              Status Timeline: <span className="font-mono text-indigo-600 ml-2">{order.orderId}</span>
+            </h3>
             <div className="flow-root">
               <ul role="list" className="-mb-8">
                 {order.timeline.map((event: any, eventIdx: number) => (
@@ -140,8 +160,10 @@ function Tracking() {
                           </span>
                         </div>
                         <div className="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5 border border-transparent hover:border-gray-100 hover:bg-gray-50 p-2 rounded-lg transition-colors -m-2">
-                          <div><p className="text-sm font-bold text-gray-900">{event.status.replace(/_/g, ' ')}</p></div>
-                          <div className="whitespace-nowrap text-right text-sm text-gray-500 font-medium whitespace-nowrap overflow-hidden text-clip ml-2">
+                          <div>
+                            <p className="text-sm font-bold text-gray-900">{event.status.replace(/_/g, ' ')}</p>
+                          </div>
+                          <div className="whitespace-nowrap text-right text-sm text-gray-500 font-medium overflow-hidden text-clip ml-2">
                             <time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString()}</time>
                           </div>
                         </div>
@@ -154,7 +176,7 @@ function Tracking() {
           </div>
 
           <div className="bg-white p-8 rounded-2xl shadow-xl border border-indigo-100 flex flex-col h-fit relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-indigo-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1 bg-indigo-500" />
             <h3 className="text-lg font-bold text-gray-900 mb-2">Simulated Testing Controls</h3>
             <p className="text-sm text-gray-500 mb-8 leading-relaxed">
               For developer verification: forcefully pin the backend deterministic state cache to a chosen payload response.
@@ -167,14 +189,26 @@ function Tracking() {
                   value={overrideStatus}
                   onChange={(e) => setOverrideStatus(e.target.value as OrderStatus)}
                 >
-                  {allStatuses.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                  {allStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status.replace(/_/g, ' ')}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="flex space-x-4 pt-4 border-t border-gray-100">
-                <button onClick={handleOverride} disabled={overrideLoading} className="flex-1 rounded-xl bg-gray-900 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-600 transition-colors disabled:opacity-50">
+                <button
+                  onClick={handleOverride}
+                  disabled={overrideLoading}
+                  className="flex-1 rounded-xl bg-gray-900 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-600 transition-colors disabled:opacity-50"
+                >
                   {overrideLoading ? 'Applying...' : 'Apply Force'}
                 </button>
-                <button onClick={handleClearOverride} disabled={overrideLoading} className="flex-1 rounded-xl border border-gray-200 bg-white py-3 text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-red-600 transition-colors disabled:opacity-50">
+                <button
+                  onClick={handleClearOverride}
+                  disabled={overrideLoading}
+                  className="flex-1 rounded-xl border border-gray-200 bg-white py-3 text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-red-600 transition-colors disabled:opacity-50"
+                >
                   Revert Base
                 </button>
               </div>
@@ -198,7 +232,17 @@ function RequireAuth() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
-  const { items, products, setProducts, setProductsLoading, setProductsError, isAuthenticated, user, logout } = useCartStore();
+  const {
+    items,
+    products,
+    productsError,
+    setProducts,
+    setProductsLoading,
+    setProductsError,
+    isAuthenticated,
+    user,
+    logout,
+  } = useCartStore();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -210,6 +254,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         setProducts(fetchedProducts);
         setProductsError(null);
       } catch (error) {
+        console.error('Failed to load products:', error);
         setProductsError('Failed to load products');
       } finally {
         setProductsLoading(false);
@@ -219,7 +264,7 @@ function Layout({ children }: { children: React.ReactNode }) {
     if (products.length === 0) {
       initializeProducts();
     }
-  }, []);
+  }, [products.length, setProducts, setProductsError, setProductsLoading]);
 
   return (
     <div className="min-h-screen bg-white font-sans flex flex-col relative selection:bg-indigo-100 selection:text-indigo-900">
@@ -277,7 +322,10 @@ function Layout({ children }: { children: React.ReactNode }) {
                       My Orders
                     </Link>
                     <button
-                      onClick={() => { logout(); setShowUserMenu(false); }}
+                      onClick={() => {
+                        logout();
+                        setShowUserMenu(false);
+                      }}
                       className="w-full text-left px-4 py-2 text-sm font-bold text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors"
                     >
                       Sign Out
@@ -302,7 +350,17 @@ function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      <main className="flex-grow">{children}</main>
+      <main className="flex-grow">
+        {productsError && (
+          <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8">
+            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              Product catalog could not be loaded from the backend. Check that the execution-layer API is running and that `VITE_API_BASE_URL` points to the correct server.
+            </div>
+          </div>
+        )}
+        {children}
+      </main>
+
       <VoiceAssistant />
 
       <footer className="bg-gray-50 border-t border-gray-100 py-20">

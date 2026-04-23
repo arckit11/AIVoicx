@@ -42,11 +42,7 @@ public class JdbcDataSourceConfig {
         config.setPassword(password);
         config.setMaximumPoolSize(10);
         config.setMinimumIdle(5);
-        
-        // PostgreSQL-specific: don't set serverTimezone, as it's MySQL-specific
-        // PostgreSQL uses server-side timezone handling
-        config.addDataSourceProperty("sslmode", "disable");
-        
+
         return new HikariDataSource(config);
     }
 }

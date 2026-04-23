@@ -1,13 +1,13 @@
 server:
-  port: 8082
+  port: ${SERVER_PORT:8082}
 
 spring:
   application:
     name: ai-platform
   datasource:
-    url: jdbc:postgresql://103.86.177.181:5435/voixdb
-    username: voixuser
-    password: voixpass123
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/vnova}
+    username: ${SPRING_DATASOURCE_USERNAME:voixuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:voixpass123}
 
   jpa:
     hibernate:

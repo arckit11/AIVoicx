@@ -41,35 +41,56 @@ export interface Product {
   price: number;
   image: string;
   category: string;
+  categories?: string[];
   description: string;
   availability: boolean;
   stockState?: string;
 }
 
-function mapFallbackProduct(p: any): Product {
+function mapFallbackProduct(product: any): Product {
   return {
-    id: p.id,
-    name: p.name,
-    price: p.price,
-    image: p.image,
-    category: p.category,
-    description: p.description,
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    image: product.image,
+    category: product.category,
+    categories: product.categories || [product.category],
+    description: product.description,
     availability: true,
     stockState: 'IN_STOCK',
   };
 }
 
-function mapProduct(p: BackendProduct, categoryFallback = 'electronics'): Product {
+function mapBackendProduct(product: BackendProduct, fallbackCategory = 'electronics'): Product {
   return {
-    id: p.id,
-    name: p.name,
-    price: p.price,
-    image: getImageUrlForProduct(p.name, p.category),
-    category: (p.category || categoryFallback).toLowerCase(),
-    description: p.description,
-    availability: p.stockState === 'IN_STOCK' || p.stockState === 'LOW_STOCK',
-    stockState: p.stockState,
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    image: getImageUrlForProduct(product.name, product.category),
+    category: (product.category || fallbackCategory).toLowerCase(),
+    categories: (product.categories || []).map((category) => category.toLowerCase()),
+    description: product.description,
+    availability: product.stockState === 'IN_STOCK' || product.stockState === 'LOW_STOCK',
+    stockState: product.stockState,
   };
+}
+
+function extractProducts(data: unknown): BackendProduct[] {
+  if (Array.isArray(data)) {
+    return data as BackendProduct[];
+  }
+
+  if (data && typeof data === 'object') {
+    const payload = data as { value?: unknown; products?: unknown };
+    if (Array.isArray(payload.value)) {
+      return payload.value as BackendProduct[];
+    }
+    if (Array.isArray(payload.products)) {
+      return payload.products as BackendProduct[];
+    }
+  }
+
+  return [];
 }
 
 export async function fetchProducts(): Promise<Product[]> {
@@ -78,11 +99,10 @@ export async function fetchProducts(): Promise<Product[]> {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
-      throw new Error(`Failed to fetch products: ${response.statusText}`);
+      throw new Error(`Failed to fetch products from ${API_BASE_URL}/products: ${response.status} ${response.statusText}`);
     }
     const data = await response.json();
-    const products = Array.isArray(data) ? data : (data.value || data.products || []);
-    return products.map((p: BackendProduct) => mapProduct(p));
+    return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product));
   } catch (error) {
     console.error('Error fetching products:', error);
     return PRODUCTS.map(mapFallbackProduct);
@@ -95,13 +115,16 @@ export async function fetchProductById(id: string): Promise<Product | null> {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
-      if (response.status === 404) return null;
+      if (response.status === 404) {
+        return null;
+      }
       throw new Error(`Failed to fetch product: ${response.statusText}`);
     }
-    return mapProduct(await response.json());
+    const product = await response.json();
+    return mapBackendProduct(product);
   } catch (error) {
     console.error('Error fetching product:', error);
-    const fallback = PRODUCTS.find((p) => p.id === id);
+    const fallback = PRODUCTS.find((product) => product.id === id);
     return fallback ? mapFallbackProduct(fallback) : null;
   }
 }
@@ -112,15 +135,14 @@ export async function fetchProductsByCategory(category: string): Promise<Product
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
-      throw new Error(`Failed to fetch category products: ${response.statusText}`);
+      throw new Error(`Failed to fetch category products from ${API_BASE_URL}/products/category/${category}: ${response.status} ${response.statusText}`);
     }
     const data = await response.json();
-    const products = Array.isArray(data) ? data : (data.value || data.products || []);
-    return products.map((p: BackendProduct) => mapProduct(p, category));
+    return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product, category));
   } catch (error) {
     console.error('Error fetching category products:', error);
     return PRODUCTS
-      .filter((p) => p.category.toLowerCase() === category.toLowerCase())
+      .filter((product) => product.category.toLowerCase() === category.toLowerCase())
       .map(mapFallbackProduct);
   }
 }
