@@ -9,6 +9,8 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -30,6 +32,8 @@ import reactor.core.publisher.Mono;
 
 @Component
 public class GeminiAdapter implements LLMAdapter {
+
+    private static final Logger log = LoggerFactory.getLogger(GeminiAdapter.class);
 
     private final WebClient webClient;
     private final LlmProperties llmProperties;
@@ -246,21 +250,23 @@ public class GeminiAdapter implements LLMAdapter {
         }
         if (unwrapped instanceof WebClientResponseException responseException) {
             int status = responseException.getStatusCode().value();
+            String responseBody = responseException.getResponseBodyAsString();
+            log.error("Gemini provider error. status={} body={}", status, truncate(responseBody), responseException);
             if (status == 401 || status == 403) {
                 return new LLMException(
                         LLMException.ErrorCode.LLM_AUTH_ERROR,
-                        "Gemini authentication failed",
+                        "Gemini authentication failed. Response: " + truncate(responseBody),
                         responseException);
             }
             if (status == 429) {
                 return new LLMException(
                         LLMException.ErrorCode.LLM_RATE_LIMIT,
-                        "Gemini rate limit exceeded",
+                        "Gemini rate limit exceeded. Response: " + truncate(responseBody),
                         responseException);
             }
             return new LLMException(
                     LLMException.ErrorCode.LLM_PROVIDER_ERROR,
-                    "Gemini provider returned HTTP " + status,
+                    "Gemini provider returned HTTP " + status + ". Response: " + truncate(responseBody),
                     responseException);
         }
         if (unwrapped instanceof java.util.concurrent.TimeoutException) {
@@ -288,6 +294,14 @@ public class GeminiAdapter implements LLMAdapter {
 
     private int defaultInt(Integer value) {
         return value != null ? value : 0;
+    }
+
+    private String truncate(String value) {
+        if (value == null || value.isBlank()) {
+            return "<empty>";
+        }
+        String normalized = value.replaceAll("\\s+", " ").trim();
+        return normalized.length() > 500 ? normalized.substring(0, 500) + "..." : normalized;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

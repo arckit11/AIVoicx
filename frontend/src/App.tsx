@@ -189,7 +189,17 @@ function Tracking() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
-  const { items, products, setProducts, setProductsLoading, setProductsError, isAuthenticated, user, logout } = useCartStore();
+  const {
+    items,
+    products,
+    productsError,
+    setProducts,
+    setProductsLoading,
+    setProductsError,
+    isAuthenticated,
+    user,
+    logout,
+  } = useCartStore();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -303,6 +313,13 @@ function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       <main className="flex-grow">
+        {productsError && (
+          <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8">
+            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              Product catalog could not be loaded from the backend. Check that the execution-layer API is running and that `VITE_API_BASE_URL` points to the correct server.
+            </div>
+          </div>
+        )}
         {children}
       </main>
 

@@ -6,7 +6,10 @@ export interface Product {
   price: number;
   image: string;
   category: string;
+  categories?: string[];
   description: string;
+  availability?: boolean;
+  stockState?: string;
   sizes?: string[];
 }
 
