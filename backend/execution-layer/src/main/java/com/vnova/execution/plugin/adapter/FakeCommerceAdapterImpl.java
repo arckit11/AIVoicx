@@ -13,13 +13,15 @@ import com.vnova.execution.plugin.formatter.ExecutionResponseFormatter;
 import com.vnova.execution.plugin.model.ExecutionErrorCode;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-@Slf4j
 @Service
 public class FakeCommerceAdapterImpl implements FakeCommerceAdapter {
 
-    private final ExecutionResponseFormatter formatter;
+    
+    private static final Logger log = LoggerFactory.getLogger(FakeCommerceAdapterImpl.class);
+private final ExecutionResponseFormatter formatter;
 
     public FakeCommerceAdapterImpl(ExecutionResponseFormatter formatter) {
         this.formatter = formatter;

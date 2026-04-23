@@ -7,7 +7,8 @@ import org.springframework.stereotype.Service;
 import com.vnova.execution.plugin.ProductExecutionGateway;
 import com.vnova.execution.plugin.model.Product;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Execution Layer service for CATALOG_SEARCH operations.
@@ -19,11 +20,12 @@ import lombok.extern.slf4j.Slf4j;
  * Refactored from PluginActionHandler pattern to pure service component
  * to eliminate dependency on Core Platform's handler interfaces.
  */
-@Slf4j
 @Service
 public class CatalogSearchHandler {
 
-    private final ProductExecutionGateway productGateway;
+    
+    private static final Logger log = LoggerFactory.getLogger(CatalogSearchHandler.class);
+private final ProductExecutionGateway productGateway;
 
     public CatalogSearchHandler(ProductExecutionGateway productGateway) {
         this.productGateway = productGateway;

@@ -40,9 +40,8 @@ public class TurnCreationStage implements VoicePipelineStage {
         }
 
         com.vnova.core.turn.dto.CreateTurnRequest createReq = new com.vnova.core.turn.dto.CreateTurnRequest(
-                request.getSessionId(),
-                InputType.VOICE,
-<<<<<<< HEAD
+                request.getSessionId().toString(),
+                com.vnova.core.turn.dto.InputType.VOICE,
                 inputContent,
                 parsedMetadata
         );
@@ -56,11 +55,5 @@ public class TurnCreationStage implements VoicePipelineStage {
                     request.getMetadata().put("intent_json", response.message());
                     return request;
                 });
-=======
-                request.getAudioFilePath(),
-                parsedMetadata,
-                request.getSynthesizedAudioPath()
-        ).thenReturn(request);
->>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
     }
 }

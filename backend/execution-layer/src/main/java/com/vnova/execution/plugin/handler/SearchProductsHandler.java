@@ -7,7 +7,8 @@ import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handler for SEARCH_PRODUCTS action.
@@ -47,11 +48,12 @@ import lombok.extern.slf4j.Slf4j;
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType SEARCH_PRODUCTS action type
  */
-@Slf4j
 @Service
 public class SearchProductsHandler implements ActionHandler {
 
-    private final FakeCommerceAdapter adapter;
+    
+    private static final Logger log = LoggerFactory.getLogger(SearchProductsHandler.class);
+private final FakeCommerceAdapter adapter;
 
     public SearchProductsHandler(FakeCommerceAdapter adapter) {
         this.adapter = adapter;

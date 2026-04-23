@@ -4,7 +4,8 @@ import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,11 +18,12 @@ import org.springframework.stereotype.Service;
  * Refactored from PluginActionHandler pattern to pure service component
  * to eliminate dependency on Core Platform's handler interfaces.
  */
-@Slf4j
 @Service
 public class OrderStatusHandler {
 
-    private final OrderPluginManager orderPluginManager;
+    
+    private static final Logger log = LoggerFactory.getLogger(OrderStatusHandler.class);
+private final OrderPluginManager orderPluginManager;
 
     public OrderStatusHandler(OrderPluginManager orderPluginManager) {
         this.orderPluginManager = orderPluginManager;
