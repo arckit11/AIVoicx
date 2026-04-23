@@ -39,14 +39,14 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration corsConfig = new CorsConfiguration();
         corsConfig.setAllowedOrigins(Arrays.asList(
-            "http://localhost:5173",
-            "http://localhost:5174",
-            "http://localhost:5175",
-            "http://localhost:5176",
-            "http://localhost:5177",
-            "http://localhost:3000",
-            "http://localhost:8080"
-        ));
+                "http://localhost:5173",
+                "http://localhost:5174",
+                "http://localhost:5175",
+                "http://localhost:5176",
+                "http://localhost:5177",
+                "http://localhost:3000",
+                "http://localhost:8080",
+                "http://localhost:8081"));
         corsConfig.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         corsConfig.setAllowedHeaders(Arrays.asList("*"));
         corsConfig.setAllowCredentials(true);
@@ -73,10 +73,16 @@ public class SecurityConfig {
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/auth/**").permitAll()
+                        .pathMatchers("/api/v1/auth/**").permitAll()
                         .pathMatchers("/api/v1/products/**").permitAll()
                         .pathMatchers("/api/fake-orders/**").permitAll()
                         .pathMatchers("/internal/**").permitAll()
                         .pathMatchers("/api/system/**").permitAll()
+                        .pathMatchers("/v1/sessions/**").permitAll()
+                        .pathMatchers("/v1/plugins/**").permitAll()
+                        .pathMatchers("/v1/voice/**").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/v1/turns/test-public").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/v1/turns/*/stream").permitAll()
                         .pathMatchers("/actuator/**").permitAll()
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyExchange().authenticated())

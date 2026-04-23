@@ -8,18 +8,25 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import com.vnova.contracts.plugin.PluginAction;
-import com.vnova.contracts.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
+import com.vnova.core.plugin.PluginResponseBuilder;
 import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
-import com.vnova.execution.plugin.PluginResponseBuilder;
 
 @Component
 @AgentIdentifier("commerce.order-status-plugin")
+@AgentMetadata(
+        name = "Order Status Plugin Agent",
+        version = "1.0.0",
+        description = "Processes order status plugin commands and maps order plugin data into a structured response.",
+        goal = "Return a shopper-friendly order status timeline and delivery view."
+)
 public class OrderStatusPluginHandler implements PluginActionHandler {
 
     private final OrderPluginManager orderPluginManager;

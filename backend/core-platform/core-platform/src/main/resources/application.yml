@@ -1,7 +1,6 @@
 server:
   port: ${SERVER_PORT:3000}
 
-
 vnova:
   security:
     jwt-secret: "${VNOVA_JWT_SECRET:dev-secret-key-12345678901234567890}"
@@ -37,8 +36,8 @@ vnova:
     voice-id: "${VNOVA_ELEVENLABS_VOICE_ID:}"
   google:
     cloud:
-      credentials-file: ""  # Set to path of service account JSON key file, or leave empty for ADC
-      project-id: ""  # Optional: Google Cloud project ID
+      credentials-file: ""
+      project-id: ""
   llm:
     api-key: "${VNOVA_LLM_API_KEY:}"
     model: "${VNOVA_LLM_MODEL:gemini-2.5-flash}"

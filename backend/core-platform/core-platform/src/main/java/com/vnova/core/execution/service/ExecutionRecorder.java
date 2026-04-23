@@ -16,10 +16,6 @@ import com.vnova.core.logging.ExecutionStepLogger;
 
 import reactor.core.publisher.Mono;
 
-/**
- * Service for recording execution traces and steps.
- * Manages the lifecycle of execution recording from start to completion.
- */
 @Service
 public class ExecutionRecorder {
 
@@ -45,26 +41,16 @@ public class ExecutionRecorder {
         this.auditEventService = auditEventService;
     }
 
-    /**
-     * Creates a new execution trace record.
-     * Called at the start of execution to begin recording.
-     */
     public Mono<ExecutionTraceEntity> startRecording(
             String executionId,
             String sessionId,
             UUID tenantId,
             UUID userId) {
-
         logger.debug("Starting execution recording for executionId: {}", executionId);
-
         ExecutionTraceEntity trace = new ExecutionTraceEntity(executionId, sessionId, tenantId, userId);
         return traceRepository.save(trace);
     }
 
-    /**
-     * Records a single execution step.
-     * Steps are recorded sequentially as they execute.
-     */
     public ExecutionStepLog recordStep(
             String executionId,
             String sessionId,
@@ -87,6 +73,30 @@ public class ExecutionRecorder {
                 errorMessage).block();
     }
 
+    public ExecutionStepLog recordStep(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String agentVersion,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
+        return recordStepReactive(
+                executionId,
+                sessionId,
+                agentId,
+                agentVersion,
+                stepNumber,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                errorMessage).block();
+    }
+
     public Mono<ExecutionStepLog> recordStepReactive(
             String executionId,
             String sessionId,
@@ -97,7 +107,30 @@ public class ExecutionRecorder {
             String inputPayload,
             String outputPayload,
             String errorMessage) {
+        return recordStepReactive(
+                executionId,
+                sessionId,
+                agentId,
+                null,
+                stepNumber,
+                stepName,
+                status,
+                inputPayload,
+                outputPayload,
+                errorMessage);
+    }
 
+    public Mono<ExecutionStepLog> recordStepReactive(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String agentVersion,
+            int stepNumber,
+            String stepName,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String errorMessage) {
         logger.debug(
                 "Recording step {} ({}) for execution: {} with status: {}",
                 stepNumber,
@@ -109,6 +142,7 @@ public class ExecutionRecorder {
                 executionId,
                 sessionId,
                 agentId,
+                agentVersion,
                 stepNumber,
                 stepName,
                 status,
@@ -119,6 +153,7 @@ public class ExecutionRecorder {
                         executionId,
                         sessionId,
                         agentId,
+                        agentVersion,
                         stepName,
                         status,
                         inputPayload,
@@ -126,16 +161,11 @@ public class ExecutionRecorder {
                         errorMessage).thenReturn(stepLog));
     }
 
-    /**
-     * Marks an execution as completed.
-     * Aggregates step statistics and finalizes the trace.
-     */
     public Mono<ExecutionTraceEntity> completeRecording(
             String executionId,
             int totalSteps,
             int completedSteps,
             int failedSteps) {
-
         logger.debug(
                 "Completing execution recording for executionId: {} (total: {}, completed: {}, failed: {})",
                 executionId,
@@ -161,12 +191,7 @@ public class ExecutionRecorder {
                         error));
     }
 
-    /**
-     * Marks an execution as replayed during debugging.
-     * Tracks when executions are replayed for analysis.
-     */
     public Mono<ExecutionTraceEntity> markAsReplayed(String executionId) {
-
         logger.debug("Marking execution as replayed: {}", executionId);
 
         return traceRepository
@@ -178,20 +203,13 @@ public class ExecutionRecorder {
                     return traceRepository.save(trace);
                 })
                 .doOnNext(trace -> logger.info("Execution marked as replayed: {}", executionId))
-                .doOnError(
-                        error -> logger.error("Error marking execution as replayed: {}", executionId, error));
+                .doOnError(error -> logger.error("Error marking execution as replayed: {}", executionId, error));
     }
 
-    /**
-     * Retrieves the latest execution trace for a session.
-     */
     public Mono<ExecutionTraceEntity> getLatestTrace(String sessionId) {
         return traceRepository.findLatestCompletedTraceBySessionId(sessionId);
     }
 
-    /**
-     * Retrieves an execution trace by execution ID.
-     */
     public Mono<ExecutionTraceEntity> getTrace(String executionId) {
         return traceRepository.findByExecutionId(executionId);
     }
@@ -200,6 +218,7 @@ public class ExecutionRecorder {
             String executionId,
             String sessionId,
             String agentId,
+            String agentVersion,
             String stepName,
             String status,
             String inputPayload,
@@ -217,6 +236,7 @@ public class ExecutionRecorder {
                 executionId,
                 sessionId,
                 agentId,
+                agentVersion,
                 stepName,
                 status,
                 inputPayload,

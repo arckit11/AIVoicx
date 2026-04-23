@@ -1,11 +1,12 @@
 package com.vnova.core.commerce.plugin;
 
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
-import com.vnova.execution.plugin.PluginResponseBuilder;
+import com.vnova.core.plugin.PluginResponseBuilder;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -27,6 +28,12 @@ import java.util.Map;
  */
 @Component
 @AgentIdentifier("commerce.cart-view-plugin")
+@AgentMetadata(
+        name = "Cart View Plugin Agent",
+        version = "1.0.0",
+        description = "Builds a structured cart view response for the active shopping session.",
+        goal = "Show the shopper the current contents of their cart."
+)
 public class CartViewPluginHandler implements PluginActionHandler {
 
     private final PluginResponseBuilder responseBuilder;

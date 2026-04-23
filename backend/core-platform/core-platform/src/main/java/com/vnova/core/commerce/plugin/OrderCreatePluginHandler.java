@@ -1,11 +1,12 @@
 package com.vnova.core.commerce.plugin;
 
 import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
 import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.contracts.plugin.PluginActionHandler;
-import com.vnova.execution.plugin.PluginResponseBuilder;
+import com.vnova.core.plugin.PluginResponseBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,12 @@ import java.util.UUID;
  */
 @Component
 @AgentIdentifier("commerce.order-create-plugin")
+@AgentMetadata(
+        name = "Order Create Plugin Agent",
+        version = "1.0.0",
+        description = "Creates an order after checkout confirmation and returns the resulting order record details.",
+        goal = "Convert a successful checkout into a confirmed order."
+)
 public class OrderCreatePluginHandler implements PluginActionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreatePluginHandler.class);

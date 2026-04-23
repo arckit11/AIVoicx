@@ -29,9 +29,13 @@ public final class BootIdGenerator {
         LocalDateTime now = LocalDateTime.now();
         String timestamp = now.format(FORMATTER);
 
+<<<<<<< HEAD
+    String uuidSnippet = UUID.randomUUID().toString().substring(0, 8);
+=======
         long seed = now.toString().hashCode();
         UUID deterministic = UUID.nameUUIDFromBytes(Long.toString(seed).getBytes(StandardCharsets.UTF_8));
         String uuidSnippet = deterministic.toString().substring(0, 8);
+>>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
 
         return String.format("boot-%s-%s", timestamp, uuidSnippet);
     }

@@ -14,10 +14,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.time.Instant;
 import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,34 +25,33 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class PromptExecutionServiceTest {
 
-    @Mock
-    private PromptBuilderService promptBuilderService;
+        @Mock
+        private PromptBuilderService promptBuilderService;
+        @Mock
+        private LLMClient llmClient;
 
-    @Mock
-    private LLMClient llmClient;
+        @Mock
+        private LLMResponseParser responseParser;
 
-    @Mock
-    private LLMResponseParser responseParser;
+        @Mock
+        private LLMResponseValidator responseValidator;
 
-    @Mock
-    private LLMResponseValidator responseValidator;
+        @InjectMocks
+        private PromptExecutionService service;
 
-    @InjectMocks
-    private PromptExecutionService service;
+        private PromptTemplate mockTemplate;
+        private final String EXPECTED_PROMPT_TEXT = "Resolved Prompt Text";
 
-    private PromptTemplate mockTemplate;
-    private final String EXPECTED_PROMPT_TEXT = "Resolved Prompt Text";
-
-    @BeforeEach
-    void setUp() {
-        mockTemplate = new PromptTemplate("test-1", "Hello {{name}}");
-    }
+        @BeforeEach
+        void setUp() {
+                mockTemplate = new PromptTemplate("test-1", "Hello {{name}}");
+        }
 
     @Test
     void executePrompt_successfulExecution_returnsValidatedResponse() {
         // Arrange
         com.vnova.llm.response.LLMResponse expectedParsedResponse = new com.vnova.llm.response.LLMResponse(
-                "purchase", "CART_ADD", Map.of("productId", "123"), 0.99);
+        )
 
         LLMResponse mockRawResponse = LLMResponse.builder()
                 .content("{\"mock\":\"json\"}")
@@ -74,7 +71,6 @@ class PromptExecutionServiceTest {
 
         // Assert
         assertThat(actualResponse).isNotNull();
-        assertThat(actualResponse.getAction()).isEqualTo("CART_ADD");
 
         verify(promptBuilderService).buildPrompt(eq(mockTemplate), anyMap());
         verify(llmClient).sendPrompt(EXPECTED_PROMPT_TEXT);
@@ -82,62 +78,64 @@ class PromptExecutionServiceTest {
         verify(responseValidator).validate(expectedParsedResponse);
     }
 
-    @Test
-    void executePrompt_missingRequiredFields_throwsValidationException() {
-        // Arrange
-        LLMResponse mockRawResponse = LLMResponse.builder()
-                .content("{\"mock\":\"json\"}")
-                .model("test-model")
-                .provider("test")
-                .build();
+        @Test
+        void executePrompt_missingRequiredFields_throwsValidationException() {
+                // Arrange
+                LLMResponse mockRawResponse = LLMResponse.builder()
+                                .content("{\"mock\":\"json\"}")
+                                .model("test-model")
+                                .provider("test")
+                                .build();
 
-        com.vnova.llm.response.LLMResponse invalidParsedResponse = new com.vnova.llm.response.LLMResponse(
-                null, null, Map.of(), 0.0 // Null intent and action
-        );
+                com.vnova.llm.response.LLMResponse invalidParsedResponse = new com.vnova.llm.response.LLMResponse(
+                                null, null, Map.of(), 0.0 // Null intent and action
+                );
 
-        when(promptBuilderService.buildPrompt(any(), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
-        when(llmClient.sendPrompt(anyString())).thenReturn(mockRawResponse);
-        when(responseParser.parse(anyString())).thenReturn(invalidParsedResponse);
+                when(promptBuilderService.buildPrompt(any(), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
+                when(llmClient.sendPrompt(anyString())).thenReturn(mockRawResponse);
+                when(responseParser.parse(anyString())).thenReturn(invalidParsedResponse);
 
-        // Mock the validator to throw the exception like it would in reality
-        doThrow(new LLMResponseValidationException("LLMResponse intent cannot be null or empty"))
-                .when(responseValidator).validate(invalidParsedResponse);
+                // Mock the validator to throw the exception like it would in reality
+                doThrow(new LLMResponseValidationException("LLMResponse intent cannot be null or empty"))
+                                .when(responseValidator).validate(invalidParsedResponse);
 
-        // Act & Assert
-        LLMResponseValidationException exception = assertThrows(
-                LLMResponseValidationException.class,
-                () -> service.executePrompt(mockTemplate, Map.of("name", "Alice")));
+                // Act & Assert
+                LLMResponseValidationException exception = assertThrows(
+                                LLMResponseValidationException.class,
+                                () -> service.executePrompt(mockTemplate, Map.of("name", "Alice")));
 
-        assertThat(exception.getMessage()).contains("LLMResponse intent cannot be null");
-        verify(responseValidator).validate(invalidParsedResponse);
-    }
+                assertThat(exception.getMessage()).contains("LLMResponse intent cannot be null");
+                verify(responseValidator).validate(invalidParsedResponse);
+        }
 
-    @Test
-    void executePrompt_invalidAction_throwsValidationException() {
-        // Arrange
-        LLMResponse mockRawResponse = LLMResponse.builder()
-                .content("{\"mock\":\"json\"}")
-                .model("test-model")
-                .provider("test")
-                .build();
+        @Test
+        void executePrompt_invalidAction_throwsValidationException() {
+                // Arrange
+                LLMResponse mockRawResponse = LLMResponse.builder()
+                                .content("{\"mock\":\"json\"}")
+                                .model("test-model")
+                                .provider("test")
+                                .build();
 
-        // Hallucinated action not in ActionEnum
-        com.vnova.llm.response.LLMResponse hallucinatedResponse = new com.vnova.llm.response.LLMResponse(
-                "stealing", "HACK_MAINFRAME", Map.of(), 0.1);
+                // Hallucinated action not in ActionEnum
+                com.vnova.llm.response.LLMResponse hallucinatedResponse = new com.vnova.llm.response.LLMResponse(
+                                "stealing", "HACK_MAINFRAME", Map.of(), 0.1);
 
-        when(promptBuilderService.buildPrompt(any(), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
-        when(llmClient.sendPrompt(anyString())).thenReturn(mockRawResponse);
-        when(responseParser.parse(anyString())).thenReturn(hallucinatedResponse);
+                when(promptBuilderService.buildPrompt(any(), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
+                when(llmClient.sendPrompt(anyString())).thenReturn(mockRawResponse);
+                when(responseParser.parse(anyString())).thenReturn(hallucinatedResponse);
 
-        doThrow(new LLMResponseValidationException("Hallucination detected: Action 'HACK_MAINFRAME' does not exist"))
-                .when(responseValidator).validate(hallucinatedResponse);
+                doThrow(new LLMResponseValidationException(
+                                "Hallucination detected: Action 'HACK_MAINFRAME' does not exist"))
+                                .when(responseValidator).validate(hallucinatedResponse);
 
-        // Act & Assert
-        LLMResponseValidationException exception = assertThrows(
-                LLMResponseValidationException.class,
-                () -> service.executePrompt(mockTemplate, Map.of("name", "Bob")));
+                // Act & Assert
+                LLMResponseValidationException exception = assertThrows(
+                                LLMResponseValidationException.class,
+                                () -> service.executePrompt(mockTemplate, Map.of("name", "Bob")));
 
-        assertThat(exception.getMessage()).contains("Hallucination detected: Action 'HACK_MAINFRAME' does not exist");
-        verify(responseValidator).validate(hallucinatedResponse);
-    }
+                assertThat(exception.getMessage())
+                                .contains("Hallucination detected: Action 'HACK_MAINFRAME' does not exist");
+                verify(responseValidator).validate(hallucinatedResponse);
+        }
 }

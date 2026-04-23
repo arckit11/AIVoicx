@@ -1,5 +1,7 @@
 package com.vnova.core.agent.controller;
 
+import com.vnova.core.agent.AgentDescriptor;
+import com.vnova.core.agent.AgentRegistry;
 import com.vnova.core.agent.dto.AgentExecutionRequest;
 import com.vnova.core.agent.dto.AgentExecutionResponse;
 import com.vnova.core.agent.service.AgentExecutionService;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
+import java.util.List;
 import reactor.core.publisher.Mono;
 
 /**
@@ -25,9 +28,19 @@ import reactor.core.publisher.Mono;
 public class AgentExecutionController {
 
     private final AgentExecutionService agentExecutionService;
+    private final AgentRegistry agentRegistry;
 
-    public AgentExecutionController(AgentExecutionService agentExecutionService) {
+    public AgentExecutionController(AgentExecutionService agentExecutionService, AgentRegistry agentRegistry) {
         this.agentExecutionService = agentExecutionService;
+        this.agentRegistry = agentRegistry;
+    }
+
+    /**
+     * Lists centrally registered agent metadata for discovery.
+     */
+    @GetMapping("/agents")
+    public Mono<ResponseEntity<ApiResponse<List<AgentDescriptor>>>> listAgents() {
+        return Mono.just(ResponseEntity.ok(ApiResponse.success(agentRegistry.getRegisteredAgents(), UUID.randomUUID())));
     }
 
     /**

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { authService } from './services/authService';
 
 export interface Product {
   id: string;
@@ -21,6 +22,7 @@ export interface CartItem {
 
 export interface AssistantState {
   isListening: boolean;
+  isSpeaking: boolean;
   transcript: string;
   response: string | null;
 }
@@ -67,6 +69,7 @@ interface CartStore {
   // Voice Assistant
   assistant: AssistantState;
   setListening: (isListening: boolean) => void;
+  setSpeaking: (isSpeaking: boolean) => void;
   setTranscript: (transcript: string) => void;
   setAssistantResponse: (response: string | null) => void;
 
@@ -85,7 +88,15 @@ const storedToken = localStorage.getItem('vnova_auth_token');
 const storedUserStr = localStorage.getItem('vnova_auth_user');
 const storedSessionId = localStorage.getItem('vnova_active_session_id');
 let initialUser = null;
-if (storedUserStr) {
+let initialToken: string | null = storedToken;
+
+if (storedToken && authService.isTokenExpired(storedToken)) {
+  localStorage.removeItem('vnova_auth_token');
+  localStorage.removeItem('vnova_auth_user');
+  initialToken = null;
+}
+
+if (storedUserStr && initialToken) {
   try {
     initialUser = JSON.parse(storedUserStr);
   } catch (e) {
@@ -142,10 +153,12 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   // Assistant
   assistant: {
     isListening: false,
+    isSpeaking: false,
     transcript: '',
     response: null,
   },
   setListening: (isListening) => set((state) => ({ assistant: { ...state.assistant, isListening } })),
+  setSpeaking: (isSpeaking) => set((state) => ({ assistant: { ...state.assistant, isSpeaking } })),
   setTranscript: (transcript) => set((state) => ({ assistant: { ...state.assistant, transcript } })),
   setAssistantResponse: (response) => set((state) => ({ assistant: { ...state.assistant, response } })),
 
@@ -168,9 +181,9 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   },
 
   // Auth
-  token: storedToken,
+  token: initialToken,
   user: initialUser,
-  isAuthenticated: !!storedToken,
+  isAuthenticated: !!initialToken,
   login: (token, user) => {
     localStorage.setItem('vnova_auth_token', token);
     localStorage.setItem('vnova_auth_user', JSON.stringify(user));
