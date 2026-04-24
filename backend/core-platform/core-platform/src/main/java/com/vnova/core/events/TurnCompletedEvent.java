@@ -1,7 +1,9 @@
 package com.vnova.core.events;
 
+import com.vnova.core.authorization.RequestContext;
 import com.vnova.observability.event.BaseEvent;
 import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventNaming;
 import com.vnova.observability.event.EventTimeProvider;
 
 /**
@@ -9,19 +11,20 @@ import com.vnova.observability.event.EventTimeProvider;
  */
 public class TurnCompletedEvent extends BaseEvent {
 
-    private static final String EVENT_TYPE = "TURN_COMPLETED";
-    private static final String SOURCE = "TurnProcessingWorker";
-
     private final String turnId;
-    private final String sessionId;
     private final String intent;
     private final String action;
     private final double confidence;
 
-    public TurnCompletedEvent(String turnId, String sessionId, String intent, String action, double confidence) {
-        super(SOURCE, new EventIdGenerator(), new EventTimeProvider());
+    public TurnCompletedEvent(String turnId, RequestContext ctx, String intent, String action, double confidence,
+                            EventIdGenerator idGenerator, EventTimeProvider timeProvider) {
+        super("TurnProcessingWorker", 
+              ctx != null ? ctx.correlationId() : "unknown", 
+              ctx != null ? ctx.sessionId() : "unknown", 
+              ctx != null ? ctx.tenantId() : "unknown", 
+              idGenerator, 
+              timeProvider);
         this.turnId = turnId;
-        this.sessionId = sessionId;
         this.intent = intent;
         this.action = action;
         this.confidence = confidence;
@@ -29,15 +32,21 @@ public class TurnCompletedEvent extends BaseEvent {
 
     @Override
     public String getEventType() {
-        return EVENT_TYPE;
+        return EventNaming.USER_TURN_COMPLETED;
+    }
+
+    @Override
+    public String getCategory() {
+        return EventNaming.CATEGORY_USER;
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return true;
     }
 
     public String getTurnId() {
         return turnId;
-    }
-
-    public String getSessionId() {
-        return sessionId;
     }
 
     public String getIntent() {

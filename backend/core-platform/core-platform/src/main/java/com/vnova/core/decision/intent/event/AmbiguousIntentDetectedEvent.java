@@ -24,14 +24,17 @@ public final class AmbiguousIntentDetectedEvent extends BaseIntentEvent {
     private final Instant ambiguityDetectedAt;
 
     public AmbiguousIntentDetectedEvent(
+            String correlationId,
             String tenantId,
             String sessionId,
             SupportedIntent intent,
             double confidence,
             AmbiguityReason ambiguityReason,
             Set<AmbiguityReason> reasons,
-            Instant ambiguityDetectedAt) {
-        super(tenantId, sessionId);
+            Instant ambiguityDetectedAt,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.intent = Objects.requireNonNull(intent, "intent must not be null");
         this.ambiguityReason = Objects.requireNonNull(ambiguityReason, "ambiguityReason must not be null");
         this.ambiguityDetectedAt = Objects.requireNonNull(ambiguityDetectedAt, "ambiguityDetectedAt must not be null");

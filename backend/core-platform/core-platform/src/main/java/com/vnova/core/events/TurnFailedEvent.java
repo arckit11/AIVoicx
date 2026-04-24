@@ -1,7 +1,9 @@
 package com.vnova.core.events;
 
+import com.vnova.core.authorization.RequestContext;
 import com.vnova.observability.event.BaseEvent;
 import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventNaming;
 import com.vnova.observability.event.EventTimeProvider;
 
 /**
@@ -9,33 +11,40 @@ import com.vnova.observability.event.EventTimeProvider;
  */
 public class TurnFailedEvent extends BaseEvent {
 
-    private static final String EVENT_TYPE = "TURN_FAILED";
-    private static final String SOURCE = "TurnProcessingWorker";
-
     private final String turnId;
-    private final String sessionId;
     private final String failureReason;
     private final String errorMessage;
 
-    public TurnFailedEvent(String turnId, String sessionId, String failureReason, String errorMessage) {
-        super(SOURCE, new EventIdGenerator(), new EventTimeProvider());
+    public TurnFailedEvent(String turnId, RequestContext ctx, String failureReason, String errorMessage,
+                         EventIdGenerator idGenerator, EventTimeProvider timeProvider) {
+        super("TurnProcessingWorker", 
+              ctx != null ? ctx.correlationId() : "unknown", 
+              ctx != null ? ctx.sessionId() : "unknown", 
+              ctx != null ? ctx.tenantId() : "unknown", 
+              idGenerator, 
+              timeProvider);
         this.turnId = turnId;
-        this.sessionId = sessionId;
         this.failureReason = failureReason;
         this.errorMessage = errorMessage;
     }
 
     @Override
     public String getEventType() {
-        return EVENT_TYPE;
+        return EventNaming.USER_TURN_FAILED;
+    }
+
+    @Override
+    public String getCategory() {
+        return EventNaming.CATEGORY_USER;
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return true;
     }
 
     public String getTurnId() {
         return turnId;
-    }
-
-    public String getSessionId() {
-        return sessionId;
     }
 
     public String getFailureReason() {

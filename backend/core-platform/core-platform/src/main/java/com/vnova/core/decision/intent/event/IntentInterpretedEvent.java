@@ -19,12 +19,15 @@ public final class IntentInterpretedEvent extends BaseIntentEvent {
     private final Instant interpretedAt;
 
     public IntentInterpretedEvent(
+            String correlationId,
             String tenantId,
             String sessionId,
             SupportedIntent intent,
             double confidence,
-            Instant interpretedAt) {
-        super(tenantId, sessionId);
+            Instant interpretedAt,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.intent = Objects.requireNonNull(intent, "intent must not be null");
         this.interpretedAt = Objects.requireNonNull(interpretedAt, "interpretedAt must not be null");
         this.confidence = normalizeConfidence(confidence);

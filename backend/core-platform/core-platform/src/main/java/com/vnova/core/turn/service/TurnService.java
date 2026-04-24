@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.PlatformEventDispatcher;
 import com.vnova.core.events.TurnRequestedEvent;
 import com.vnova.core.exception.BadRequestException;
 import com.vnova.core.session.repository.ConversationSessionRepository;
@@ -23,6 +24,8 @@ import com.vnova.core.turn.dto.TurnStreamEvent;
 import com.vnova.core.turn.entity.TurnEntity;
 import com.vnova.core.turn.exception.SessionNotFoundException;
 import com.vnova.core.turn.exception.TurnNotFoundException;
+import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventTimeProvider;
 import com.vnova.core.turn.repository.TurnRepository;
 
 import io.r2dbc.postgresql.codec.Json;
@@ -45,19 +48,28 @@ public class TurnService {
     private final ConversationSessionRepository sessionRepository;
     private final ObjectMapper objectMapper;
     private final EventPublisher eventPublisher;
+    private final PlatformEventDispatcher eventDispatcher;
     private final QueueService queueService;
+    private final EventIdGenerator idGenerator;
+    private final EventTimeProvider timeProvider;
 
     public TurnService(
             TurnRepository turnRepository,
             ConversationSessionRepository sessionRepository,
             ObjectMapper objectMapper,
             EventPublisher eventPublisher,
-            QueueService queueService) {
+            PlatformEventDispatcher eventDispatcher,
+            QueueService queueService,
+            EventIdGenerator idGenerator,
+            EventTimeProvider timeProvider) {
         this.turnRepository = turnRepository;
         this.sessionRepository = sessionRepository;
         this.objectMapper = objectMapper;
         this.eventPublisher = eventPublisher;
+        this.eventDispatcher = eventDispatcher;
         this.queueService = queueService;
+        this.idGenerator = idGenerator;
+        this.timeProvider = timeProvider;
     }
 
     public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
@@ -111,33 +123,30 @@ public class TurnService {
                 .doOnNext(createdTurn -> log.debug("Step 3: Turn created in database | turn_id={} | session_id={}", 
                         createdTurn.turnId(), createdTurn.sessionId()))
                 .flatMap(createdTurn -> {
-                    // Step 4: Publish event (non-blocking, no error propagation to client)
-                    try {
-                        log.debug("Step 4: Publishing TurnRequestedEvent | turn_id={}", createdTurn.turnId());
-                        eventPublisher.publish(new TurnRequestedEvent(
-                                createdTurn.turnId().toString(),
-                                createdTurn.sessionId().toString(),
-                                correlationId != null ? correlationId.toString() : null));
-                        log.debug("Step 4: Event published successfully | turn_id={}", createdTurn.turnId());
-                    } catch (Exception e) {
-                        log.warn("Step 4 warning: Event publishing failed (not failing request) | turn_id={} | error={}", 
-                                createdTurn.turnId(), e.getMessage());
-                        // Intentionally swallow - event publishing should never fail the request
-                    }
-
-                    // Step 5: Enqueue turn (non-blocking)
-                    try {
-                        log.debug("Step 5: Enqueueing turn | turn_id={}", createdTurn.turnId());
-                        queueService.enqueueTurn(createdTurn.turnId());
-                        log.info("Step 5: Turn enqueued successfully | turn_id={} | session_id={} | tenant_id={} | correlation_id={}",
-                                createdTurn.turnId(), createdTurn.sessionId(), createdTurn.tenantId(), correlationId);
-                    } catch (Exception e) {
-                        log.error("Step 5 failed: Queueing failed | turn_id={} | error={}", createdTurn.turnId(), e.getMessage());
-                        // For now, propagate the error - queueing is critical
-                        return Mono.error(new RuntimeException("Failed to queue turn: " + e.getMessage(), e));
-                    }
-
-                    return Mono.just(createdTurn);
+                    // Step 4: Publish event (reactive, non-blocking)
+                    log.debug("Step 4: Publishing TurnRequestedEvent | turn_id={}", createdTurn.turnId());
+                    return eventDispatcher.publish(ctx -> new TurnRequestedEvent(
+                                    createdTurn.turnId().toString(),
+                                    ctx,
+                                    idGenerator,
+                                    timeProvider))
+                            .doOnSuccess(v -> log.debug("Step 4: Event published successfully | turn_id={}", createdTurn.turnId()))
+                            .doOnError(e -> log.warn("Step 4 warning: Event publishing failed | turn_id={} | error={}", 
+                                    createdTurn.turnId(), e.getMessage()))
+                            .onErrorResume(e -> Mono.empty()) // Don't fail the turn if eventing fails
+                            .then(Mono.defer(() -> {
+                                // Step 5: Enqueue turn (non-blocking)
+                                try {
+                                    log.debug("Step 5: Enqueueing turn | turn_id={}", createdTurn.turnId());
+                                    queueService.enqueueTurn(createdTurn.turnId());
+                                    log.info("Step 5: Turn enqueued successfully | turn_id={} | session_id={} | tenant_id={} | correlation_id={}",
+                                            createdTurn.turnId(), createdTurn.sessionId(), createdTurn.tenantId(), correlationId);
+                                } catch (Exception e) {
+                                    log.error("Step 5 failed: Queueing failed | turn_id={} | error={}", createdTurn.turnId(), e.getMessage());
+                                    return Mono.error(new RuntimeException("Failed to queue turn: " + e.getMessage(), e));
+                                }
+                                return Mono.just(createdTurn);
+                            }));
                 })
                 .doOnError(error -> log.error(
                         "Turn processing failed in service layer [correlationId={}] | turn_id={} | error_type={} | error_msg={}",
