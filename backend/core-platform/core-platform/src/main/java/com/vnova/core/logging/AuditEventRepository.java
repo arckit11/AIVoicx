@@ -13,4 +13,6 @@ public interface AuditEventRepository extends R2dbcRepository<AuditEvent, String
     Flux<AuditEvent> findBySessionIdOrderByTimestampAsc(String sessionId);
 
     Flux<AuditEvent> findByAgentIdOrderByTimestampAsc(String agentId);
+
+    reactor.core.publisher.Mono<Void> deleteByTimestampBefore(java.time.Instant cutoff);
 }

@@ -15,7 +15,8 @@ import com.vnova.execution.commerce.model.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Global exception handler for all commerce operations.
@@ -32,12 +33,13 @@ import lombok.extern.slf4j.Slf4j;
  * - INSUFFICIENT_STOCK: Out of stock (409)
  * - INTERNAL_ERROR: Unexpected server error (500)
  */
-@Slf4j
 @Component("executionCommerceGlobalExceptionHandler")
 @ControllerAdvice
-public class GlobalExceptionHandler {
+public class ExecutionGlobalExceptionHandler {
 
-    /**
+    
+    private static final Logger log = LoggerFactory.getLogger(ExecutionGlobalExceptionHandler.class);
+/**
      * Handle Bean Validation constraint violations.
      * E.g., @NotBlank, @Pattern, @Min, @Max violations
      */

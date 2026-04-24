@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.PlatformEventDispatcher;
 import com.vnova.core.events.TenantAccessViolationEvent;
 import com.vnova.core.exception.TenantAccessDeniedException;
 
@@ -23,10 +23,17 @@ public class MemoryAccessValidator {
 
     private static final Logger log = LoggerFactory.getLogger(MemoryAccessValidator.class);
     private static final String UNKNOWN_ENTITY_ID = "N/A";
-    private final EventPublisher eventPublisher;
+    private final PlatformEventDispatcher eventDispatcher;
+    private final com.vnova.observability.event.EventIdGenerator idGenerator;
+    private final com.vnova.observability.event.EventTimeProvider timeProvider;
 
-    public MemoryAccessValidator(EventPublisher eventPublisher) {
-        this.eventPublisher = eventPublisher;
+    public MemoryAccessValidator(
+            PlatformEventDispatcher eventDispatcher,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
+        this.eventDispatcher = eventDispatcher;
+        this.idGenerator = idGenerator;
+        this.timeProvider = timeProvider;
     }
 
     /**
@@ -46,12 +53,14 @@ public class MemoryAccessValidator {
         if (!authenticatedTenantId.equals(entityTenantId)) {
             log.warn("Security Alert: Tenant access violation. Current tenant: {}, Entity tenant: {}",
                     authenticatedTenantId, entityTenantId);
-            eventPublisher.publish(new TenantAccessViolationEvent(
+            eventDispatcher.publish(ctx -> new TenantAccessViolationEvent(
                     UNKNOWN_ENTITY_ID,
-                    authenticatedTenantId,
+                    ctx.withTenantId(authenticatedTenantId),
                     entityTenantId,
                     authenticatedTenantId,
-                    null));
+                    null,
+                    idGenerator,
+                    timeProvider)).block();
             throw new TenantAccessDeniedException(UNKNOWN_ENTITY_ID, authenticatedTenantId, entityTenantId);
         }
     }
@@ -74,12 +83,14 @@ public class MemoryAccessValidator {
         if (!authenticatedTenantId.equals(entityTenantId)) {
             log.warn("Security Alert: Tenant access violation for session {}. Current tenant: {}, Entity tenant: {}",
                     sessionId, authenticatedTenantId, entityTenantId);
-            eventPublisher.publish(new TenantAccessViolationEvent(
+            eventDispatcher.publish(ctx -> new TenantAccessViolationEvent(
                     sessionId,
-                    authenticatedTenantId,
+                    ctx.withSessionId(sessionId).withTenantId(authenticatedTenantId),
                     entityTenantId,
                     authenticatedTenantId,
-                    null));
+                    null,
+                    idGenerator,
+                    timeProvider)).block();
             throw new TenantAccessDeniedException(sessionId, authenticatedTenantId, entityTenantId);
         }
     }

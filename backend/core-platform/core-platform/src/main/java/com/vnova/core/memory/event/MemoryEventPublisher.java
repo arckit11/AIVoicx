@@ -1,6 +1,6 @@
 package com.vnova.core.memory.event;
 
-import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.PlatformEventDispatcher;
 import com.vnova.observability.logging.LogConstants;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
@@ -26,13 +26,21 @@ public class MemoryEventPublisher {
     private static final String CURRENT_CONTEXT_ENTRIES_METRIC = "vnova_memory_context_entries_current";
     private static final String EVENT_PUBLISH_FAILURE_METRIC = "vnova_memory_event_publish_failures_total";
 
-    private final EventPublisher eventPublisher;
+    private final PlatformEventDispatcher eventDispatcher;
     private final MeterRegistry meterRegistry;
     private final AtomicLong currentContextEntries;
+    private final com.vnova.observability.event.EventIdGenerator idGenerator;
+    private final com.vnova.observability.event.EventTimeProvider timeProvider;
 
-    public MemoryEventPublisher(EventPublisher eventPublisher, MeterRegistry meterRegistry) {
-        this.eventPublisher = eventPublisher;
+    public MemoryEventPublisher(
+            PlatformEventDispatcher eventDispatcher,
+            MeterRegistry meterRegistry,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
+        this.eventDispatcher = eventDispatcher;
         this.meterRegistry = meterRegistry;
+        this.idGenerator = idGenerator;
+        this.timeProvider = timeProvider;
         this.currentContextEntries = new AtomicLong(0L);
         Gauge.builder(CURRENT_CONTEXT_ENTRIES_METRIC, currentContextEntries, AtomicLong::doubleValue)
                 .description("Latest observed context map size in entries")
@@ -86,21 +94,23 @@ public class MemoryEventPublisher {
         MemoryOperationEvent event;
         try {
             event = new MemoryOperationEvent(
+                    correlationId,
                     tenantId,
                     sessionId,
-                    correlationId,
                     operation,
                     outcome,
                     contextEntries,
                     errorType,
-                    errorMessage);
+                    errorMessage,
+                    idGenerator,
+                    timeProvider);
         } catch (RuntimeException ex) {
             log.warn("Skipping invalid memory observability event for session {}", sessionId, ex);
             return;
         }
 
         try {
-            eventPublisher.publish(event);
+            eventDispatcher.publish(event);
         } catch (RuntimeException publishError) {
             Counter.builder(EVENT_PUBLISH_FAILURE_METRIC)
                     .description("Total memory event publish failures")

@@ -35,6 +35,22 @@ public record RequestContext(
      * Checks whether the user has the specified role.
      */
     public boolean hasRole(String role) {
-        return roles.contains(role);
+        return roles != null && roles.contains(role);
+    }
+
+    public RequestContext withCorrelationId(String correlationId) {
+        return new RequestContext(userId, tenantId, roles, sessionId, correlationId);
+    }
+
+    public RequestContext withTenantId(String tenantId) {
+        return new RequestContext(userId, tenantId, roles, sessionId, correlationId);
+    }
+
+    public RequestContext withSessionId(String sessionId) {
+        return new RequestContext(userId, tenantId, roles, sessionId, correlationId);
+    }
+
+    public RequestContext withUserId(String userId) {
+        return new RequestContext(userId, tenantId, roles, sessionId, correlationId);
     }
 }

@@ -7,7 +7,8 @@ import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handler for REMOVE_FROM_CART action.
@@ -42,11 +43,12 @@ import lombok.extern.slf4j.Slf4j;
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType REMOVE_FROM_CART action type
  */
-@Slf4j
 @Service
 public class RemoveFromCartHandler implements ActionHandler {
 
-    private final FakeCommerceAdapter adapter;
+    
+    private static final Logger log = LoggerFactory.getLogger(RemoveFromCartHandler.class);
+private final FakeCommerceAdapter adapter;
 
     public RemoveFromCartHandler(FakeCommerceAdapter adapter) {
         this.adapter = adapter;

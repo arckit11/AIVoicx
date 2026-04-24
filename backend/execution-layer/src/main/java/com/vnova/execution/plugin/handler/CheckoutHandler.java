@@ -7,7 +7,8 @@ import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ActionType;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Handler for CHECKOUT action.
@@ -48,11 +49,12 @@ import lombok.extern.slf4j.Slf4j;
  * @see ActionHandler Handler contract and isolation requirements
  * @see com.vnova.execution.plugin.model.ActionType CHECKOUT action type
  */
-@Slf4j
 @Service
 public class CheckoutHandler implements ActionHandler {
 
-    private final FakeCommerceAdapter adapter;
+    
+    private static final Logger log = LoggerFactory.getLogger(CheckoutHandler.class);
+private final FakeCommerceAdapter adapter;
 
     public CheckoutHandler(FakeCommerceAdapter adapter) {
         this.adapter = adapter;

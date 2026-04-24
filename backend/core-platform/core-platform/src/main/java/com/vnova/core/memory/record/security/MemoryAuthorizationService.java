@@ -1,6 +1,6 @@
 package com.vnova.core.memory.record.security;
 
-import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.PlatformEventDispatcher;
 import com.vnova.core.events.TenantAccessViolationEvent;
 import com.vnova.core.exception.CoreException;
 import com.vnova.core.exception.ErrorCodes;
@@ -29,11 +29,19 @@ public class MemoryAuthorizationService {
 
     private static final Logger log = LoggerFactory.getLogger(MemoryAuthorizationService.class);
     private final MemoryRecordProperties properties;
-    private final EventPublisher eventPublisher;
+    private final PlatformEventDispatcher eventDispatcher;
+    private final com.vnova.observability.event.EventIdGenerator idGenerator;
+    private final com.vnova.observability.event.EventTimeProvider timeProvider;
 
-    public MemoryAuthorizationService(MemoryRecordProperties properties, EventPublisher eventPublisher) {
+    public MemoryAuthorizationService(
+            MemoryRecordProperties properties,
+            PlatformEventDispatcher eventDispatcher,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
         this.properties = properties;
-        this.eventPublisher = eventPublisher;
+        this.eventDispatcher = eventDispatcher;
+        this.idGenerator = idGenerator;
+        this.timeProvider = timeProvider;
     }
 
     public Mono<String> assertReadAccess(MemoryNamespace namespace) {
@@ -52,13 +60,13 @@ public class MemoryAuthorizationService {
                         ErrorCodes.UNAUTHORIZED,
                         "Authentication is required",
                         HttpStatus.UNAUTHORIZED)))
-                .map(authentication -> {
+                .flatMap(authentication -> {
                     Set<String> roles = extractRoles(authentication);
                     if (roles.isEmpty()) {
-                        throw new CoreException(
+                        return Mono.error(new CoreException(
                                 ErrorCodes.UNAUTHORIZED,
                                 "Authentication authorities are required",
-                                HttpStatus.UNAUTHORIZED);
+                                HttpStatus.UNAUTHORIZED));
                     }
 
                     boolean allowed = false;
@@ -69,13 +77,17 @@ public class MemoryAuthorizationService {
                         }
                     }
                     if (!allowed) {
-                        throw new MemoryRecordAccessDeniedException("Role permission denied for memory " + operation);
+                        return Mono.error(new MemoryRecordAccessDeniedException("Role permission denied for memory " + operation));
                     }
 
-                    assertNamespacePermission(namespace);
+                    try {
+                        assertNamespacePermission(namespace);
+                    } catch (Exception e) {
+                        return Mono.error(e);
+                    }
+
                     String requestedTenantId = String.valueOf(authentication.getPrincipal());
-                    assertTenantOwnership(namespace, requestedTenantId);
-                    return requestedTenantId;
+                    return assertTenantOwnership(namespace, requestedTenantId);
                 });
     }
 
@@ -105,10 +117,10 @@ public class MemoryAuthorizationService {
                 "Namespace permission denied for '" + canonical + "'");
     }
 
-    private void assertTenantOwnership(MemoryNamespace namespace, String requestedTenantId) {
+    private Mono<String> assertTenantOwnership(MemoryNamespace namespace, String requestedTenantId) {
         String actualTenantId = namespace.user();
         if (actualTenantId == null || actualTenantId.isBlank()) {
-            throw new IllegalArgumentException("namespace must include tenant user segment");
+            return Mono.error(new IllegalArgumentException("namespace must include tenant user segment"));
         }
 
         if (!requestedTenantId.equals(actualTenantId)) {
@@ -116,13 +128,17 @@ public class MemoryAuthorizationService {
             log.warn(
                     "Security Alert: Cross-tenant memory access blocked. requestedTenantId={}, actualTenantId={}, entityId={}",
                     requestedTenantId, actualTenantId, entityId);
-            eventPublisher.publish(new TenantAccessViolationEvent(
+
+            return eventDispatcher.publish(ctx -> new TenantAccessViolationEvent(
                     entityId,
-                    requestedTenantId,
+                    ctx.withTenantId(requestedTenantId),
                     actualTenantId,
                     requestedTenantId,
-                    null));
-            throw new MemoryRecordAccessDeniedException("Tenant mismatch for memory namespace access");
+                    null,
+                    idGenerator,
+                    timeProvider))
+                    .then(Mono.error(new MemoryRecordAccessDeniedException("Tenant mismatch for memory namespace access")));
         }
+        return Mono.just(requestedTenantId);
     }
 }

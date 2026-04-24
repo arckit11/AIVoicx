@@ -1,5 +1,8 @@
 package com.vnova.core.memory.event;
 
+import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventNaming;
+import com.vnova.observability.event.EventTimeProvider;
 import java.util.Objects;
 
 /**
@@ -7,32 +10,26 @@ import java.util.Objects;
  */
 public class MemoryOperationEvent extends BaseMemoryEvent {
 
-    private static final String EVENT_TYPE = "MEMORY_OPERATION";
-    private static final int MAX_ERROR_MESSAGE_LENGTH = 256;
-
     private final MemoryOperationType operation;
     private final MemoryOperationOutcome outcome;
-    private final String correlationId;
     private final Integer contextEntries;
     private final String errorType;
     private final String errorMessage;
 
     public MemoryOperationEvent(
+            String correlationId,
             String tenantId,
             String sessionId,
-            String correlationId,
             MemoryOperationType operation,
             MemoryOperationOutcome outcome,
             Integer contextEntries,
             String errorType,
-            String errorMessage) {
-        super(tenantId, sessionId);
+            String errorMessage,
+            EventIdGenerator idGenerator,
+            EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.operation = Objects.requireNonNull(operation, "operation must not be null");
         this.outcome = Objects.requireNonNull(outcome, "outcome must not be null");
-        if (correlationId == null || correlationId.isBlank()) {
-            throw new IllegalArgumentException("correlationId must not be null or blank");
-        }
-        this.correlationId = correlationId;
         this.contextEntries = normalizeContextEntries(contextEntries);
         this.errorType = normalize(errorType);
         this.errorMessage = normalizeErrorMessage(errorMessage);
@@ -40,7 +37,12 @@ public class MemoryOperationEvent extends BaseMemoryEvent {
 
     @Override
     public String getEventType() {
-        return EVENT_TYPE;
+        return "system.memory.operation";
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return false; // Metrics only by default
     }
 
     public MemoryOperationType getOperation() {
@@ -49,10 +51,6 @@ public class MemoryOperationEvent extends BaseMemoryEvent {
 
     public MemoryOperationOutcome getOutcome() {
         return outcome;
-    }
-
-    public String getCorrelationId() {
-        return correlationId;
     }
 
     public Integer getContextEntries() {
@@ -86,9 +84,9 @@ public class MemoryOperationEvent extends BaseMemoryEvent {
         if (normalized == null) {
             return null;
         }
-        if (normalized.length() <= MAX_ERROR_MESSAGE_LENGTH) {
+        if (normalized.length() <= 256) {
             return normalized;
         }
-        return normalized.substring(0, MAX_ERROR_MESSAGE_LENGTH);
+        return normalized.substring(0, 256);
     }
 }

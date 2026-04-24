@@ -10,8 +10,9 @@ public class MemoryReadEvent extends BaseMemoryEvent {
     private final String snapshotId;
     private final Instant timestamp;
 
-    public MemoryReadEvent(String tenantId, String sessionId, String snapshotId) {
-        super(tenantId, sessionId);
+    public MemoryReadEvent(String correlationId, String tenantId, String sessionId, String snapshotId,
+                         com.vnova.observability.event.EventIdGenerator idGenerator, com.vnova.observability.event.EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.snapshotId = snapshotId;
         this.timestamp = Instant.now();
     }

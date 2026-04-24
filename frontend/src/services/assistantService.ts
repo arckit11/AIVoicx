@@ -1,15 +1,8 @@
 import { useCartStore } from '../store';
 
-<<<<<<< HEAD
-const API_BASE_URL = 'http://localhost:8081/api/v1';
-=======
-const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8080';
+const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:8081/api';
 const API_BASE_URL = `${CORE_BASE_URL}/v1`;
-<<<<<<< HEAD
->>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
-=======
-const SSE_TIMEOUT_MS = 60000; // 60 seconds
->>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
+const SSE_TIMEOUT_MS = 60000;
 
 /**
  * Immediate response from POST /v1/turns (202 Accepted).

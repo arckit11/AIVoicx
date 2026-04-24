@@ -8,6 +8,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
@@ -17,6 +18,7 @@ import java.io.File;
 import java.util.Map;
 
 @Component
+@ConditionalOnProperty(name = "vnova.stt.provider", havingValue = "elevenlabs")
 public class ElevenLabsSttProvider implements SpeechToTextProvider {
 
     private final String apiKey;

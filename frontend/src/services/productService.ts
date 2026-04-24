@@ -1,26 +1,10 @@
-<<<<<<< HEAD
-import { PRODUCTS } from '../data';
-
-const API_BASE_URL = 'http://localhost:8081/api/v1';
-
-// Map category to Unsplash search term
-function getImageUrlForProduct(_productName: string, category: string): string {
-=======
-import { PRODUCTS } from '../data';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/execution';
-
-function buildAuthHeaders(): HeadersInit {
-  const token = localStorage.getItem('vnova_auth_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
+const API_V1_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api/v1';
 
 // Map category to Unsplash search term
 function getImageUrlForProduct(_productName: string, category: string): string {
   const categoryImageMap: Record<string, string> = {
     'electronics': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=800',
     'fashion': 'https://images.unsplash.com/photo-1505857336902-78a63ab60908?auto=format&fit=crop&q=80&w=800',
->>>>>>> 536ad31bf62081e42ee0a5bfe7b8547434a5158d
     'home': 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=800',
     'beauty': 'https://images.unsplash.com/photo-1596462502278-af242a95ab23?auto=format&fit=crop&q=80&w=800',
     'sports': 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=800',
@@ -28,7 +12,6 @@ function getImageUrlForProduct(_productName: string, category: string): string {
     'stationery': 'https://images.unsplash.com/photo-1577720643272-265a57ca5b9f?auto=format&fit=crop&q=80&w=800',
   };
   
-  // Use category-specific image
   const lowerCategory = (category || 'electronics').toLowerCase();
   return categoryImageMap[lowerCategory] || categoryImageMap['electronics'];
 }
@@ -66,7 +49,7 @@ export async function fetchProducts(): Promise<Product[]> {
     }
     const data = await response.json();
     console.log('Products response:', data);
-    
+
     // Map backend format to frontend format
     // Backend returns array directly: [...] or wrapped in object { value: [...] }
     const products = Array.isArray(data) ? data : (data.value || data.products || []);
@@ -95,7 +78,7 @@ export async function fetchProductById(id: string): Promise<Product | null> {
       throw new Error(`Failed to fetch product: ${response.statusText}`);
     }
     const p = await response.json();
-    
+
     return {
       id: p.id,
       name: p.name,
@@ -119,7 +102,7 @@ export async function fetchProductsByCategory(category: string): Promise<Product
       throw new Error(`Failed to fetch category products: ${response.statusText}`);
     }
     const data = await response.json();
-    
+
     // Backend returns array directly: [...] or wrapped in object { value: [...] }
     const products = Array.isArray(data) ? data : (data.value || data.products || []);
     return products.map((p: BackendProduct) => ({

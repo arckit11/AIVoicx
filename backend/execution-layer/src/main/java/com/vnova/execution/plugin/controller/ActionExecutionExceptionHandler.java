@@ -16,18 +16,20 @@ import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ExecutionErrorCode;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Global exception handler for action execution layer.
  *
  * Handles all validation and request parsing errors for the /execute-action endpoint.
  */
-@Slf4j
 @RestControllerAdvice(basePackages = "com.vnova.execution.plugin.controller")
 public class ActionExecutionExceptionHandler {
 
-    private final ExecutionResponseFormatter formatter;
+    
+    private static final Logger log = LoggerFactory.getLogger(ActionExecutionExceptionHandler.class);
+private final ExecutionResponseFormatter formatter;
 
     public ActionExecutionExceptionHandler(ExecutionResponseFormatter formatter) {
         this.formatter = formatter;

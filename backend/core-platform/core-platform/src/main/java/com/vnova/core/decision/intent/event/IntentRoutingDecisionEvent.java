@@ -20,13 +20,16 @@ public final class IntentRoutingDecisionEvent extends BaseIntentEvent {
     private final Instant decidedAt;
 
     public IntentRoutingDecisionEvent(
+            String correlationId,
             String tenantId,
             String sessionId,
             SupportedIntent intent,
             double confidence,
             RoutingDecisionOutcome outcome,
-            Instant decidedAt) {
-        super(tenantId, sessionId);
+            Instant decidedAt,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.intent = Objects.requireNonNull(intent, "intent must not be null");
         this.outcome = Objects.requireNonNull(outcome, "outcome must not be null");
         this.decidedAt = Objects.requireNonNull(decidedAt, "decidedAt must not be null");
