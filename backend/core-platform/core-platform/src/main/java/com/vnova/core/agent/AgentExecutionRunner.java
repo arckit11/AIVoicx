@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 /**
  * Executes platform-managed agent work with timeout enforcement.
@@ -51,6 +52,20 @@ public class AgentExecutionRunner implements DisposableBean {
             }
             throw new RuntimeException(cause);
         }
+    }
+
+    public <T> Mono<T> executeReactive(String agentId, String operation, java.util.function.Supplier<Mono<T>> task) {
+        return Mono.defer(() -> {
+                    Mono<T> result = task.get();
+                    if (result == null) {
+                        return Mono.error(new IllegalStateException("Agent task returned null Mono"));
+                    }
+                    return result;
+                })
+                .timeout(java.time.Duration.ofMillis(properties.getExecutionTimeoutMs()))
+                .onErrorMap(TimeoutException.class,
+                        ex -> new AgentExecutionTimeoutException(agentId, operation,
+                                properties.getExecutionTimeoutMs(), ex));
     }
 
     @Override

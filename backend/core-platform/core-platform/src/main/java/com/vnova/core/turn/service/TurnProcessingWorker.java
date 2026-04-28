@@ -13,7 +13,6 @@ import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMResponse;
 import com.vnova.contracts.llm.LLMService;
 import com.vnova.core.actions.validation.ActionValidationService;
-import com.vnova.core.authorization.RequestContext;
 import com.vnova.core.events.PlatformEventDispatcher;
 import com.vnova.core.events.TurnCompletedEvent;
 import com.vnova.core.events.TurnFailedEvent;
@@ -23,9 +22,6 @@ import com.vnova.core.turn.repository.TurnRepository;
 import com.vnova.observability.event.EventIdGenerator;
 import com.vnova.observability.event.EventTimeProvider;
 
-/**
- * Background worker that continuously processes queued turns.
- */
 @Component
 public class TurnProcessingWorker implements InitializingBean {
 
@@ -133,17 +129,20 @@ public class TurnProcessingWorker implements InitializingBean {
         }
 
         TurnEntity turn = turnRepository.findById(turnId).block();
-        String sId = turn != null ? turn.getSessionId().toString() : "unknown";
-        String tId = turn != null ? turn.getTenantId().toString() : "unknown";
-        String cId = turn != null && turn.getCorrelationId() != null 
-                ? turn.getCorrelationId().toString() : turnId.toString();
-
-        eventDispatcher.publish(ctx -> new TurnFailedEvent(turnId.toString(), ctx, failureReason, errorMessage, idGenerator, timeProvider)).block();
+        eventDispatcher.publish(ctx -> new TurnFailedEvent(
+                turnId.toString(),
+                ctx,
+                failureReason,
+                errorMessage,
+                idGenerator,
+                timeProvider)).block();
     }
 
     private void processTurnInternal(UUID turnId, TurnLoggingContext loggingContext) throws TimeoutException, LLMException {
         TurnEntity turn = turnRepository.findById(turnId).block();
-        if (turn == null) throw new IllegalArgumentException("Turn not found");
+        if (turn == null) {
+            throw new IllegalArgumentException("Turn not found");
+        }
 
         LLMRequest llmRequest = new LLMRequest();
         llmRequest.setPrompt("Process input: " + turn.getInputContent());
@@ -151,7 +150,7 @@ public class TurnProcessingWorker implements InitializingBean {
         llmRequest.setTenantId(turn.getTenantId().toString());
 
         LLMResponse response = llmService.generate(llmRequest);
-        
+
         String intent = "UNKNOWN_INTENT";
         String action = "SEARCH_PRODUCTS";
         double confidence = 0.8;
@@ -160,7 +159,9 @@ public class TurnProcessingWorker implements InitializingBean {
             intent = String.valueOf(response.getMetadata().getOrDefault("intent", "UNKNOWN_INTENT"));
             action = String.valueOf(response.getMetadata().getOrDefault("action", "SEARCH_PRODUCTS"));
             Object conf = response.getMetadata().get("confidence");
-            if (conf != null) confidence = Double.parseDouble(conf.toString());
+            if (conf != null) {
+                confidence = Double.parseDouble(conf.toString());
+            }
         }
 
         if (!actionValidationService.isValidAction(action)) {
@@ -174,8 +175,8 @@ public class TurnProcessingWorker implements InitializingBean {
         eventDispatcher.publish(ctx -> new TurnCompletedEvent(
                 turnId.toString(),
                 ctx.withCorrelationId(turn.getCorrelationId() != null ? turn.getCorrelationId().toString() : turnId.toString())
-                   .withTenantId(turn.getTenantId().toString())
-                   .withSessionId(turn.getSessionId().toString()),
+                        .withTenantId(turn.getTenantId().toString())
+                        .withSessionId(turn.getSessionId().toString()),
                 finalIntent,
                 finalAction,
                 finalConfidence,

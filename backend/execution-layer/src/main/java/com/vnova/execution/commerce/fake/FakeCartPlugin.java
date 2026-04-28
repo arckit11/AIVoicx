@@ -3,7 +3,6 @@ package com.vnova.execution.commerce.fake;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -17,6 +16,8 @@ import com.vnova.execution.commerce.model.CartResponse;
 import com.vnova.execution.commerce.plugin.CartPlugin;
 import com.vnova.execution.plugin.ProductExecutionGateway;
 import com.vnova.execution.plugin.model.Product;
+
+import reactor.core.publisher.Mono;
 
 /**
  * Fake cart plugin providing deterministic cart management with session-based state.
@@ -42,73 +43,74 @@ public class FakeCartPlugin implements CartPlugin {
     }
 
     @Override
-    public Cart createCart(String customerId) {
+    public Mono<Cart> createCart(String customerId) {
         String cartId = java.util.UUID.randomUUID().toString();
         Cart cart = new Cart(cartId, customerId, "session-" + customerId);
         sessionCarts.put(cartId, cart);
-        return cart;
+        return Mono.just(cart);
     }
 
     @Override
-    public Cart getCart(String cartId) {
-        return sessionCarts.getOrDefault(cartId, null);
+    public Mono<Cart> getCart(String cartId) {
+        return Mono.justOrEmpty(sessionCarts.getOrDefault(cartId, null));
     }
 
     @Override
-    public CartResponse addToCart(CartRequest request) {
+    public Mono<CartResponse> addToCart(CartRequest request) {
         if (request == null || request.getSkuId() == null) {
-            throw new IllegalArgumentException("CartRequest and SKU ID must not be null");
+            return Mono.error(new IllegalArgumentException("CartRequest and SKU ID must not be null"));
         }
 
         String sessionId = request.getSessionId() != null ? request.getSessionId() : "default-session";
+        if (sessionId.isBlank()) {
+            return Mono.error(new IllegalArgumentException("Session ID must not be blank"));
+        }
         String skuId = request.getSkuId();
         int quantity = request.getQuantity() != null ? request.getQuantity() : 1;
         
         if (quantity < 1) {
-            throw new IllegalArgumentException("Quantity must be at least 1");
+            return Mono.error(new IllegalArgumentException("Quantity must be at least 1"));
         }
 
         // Validate product exists
-        Optional<Product> product = productGateway.getProductById(skuId);
-        if (product.isEmpty()) {
-            CartResponse response = new CartResponse();
-            response.setSessionId(sessionId);
-            response.setTotalItems(0);
-            response.setMessage("Product with SKU " + skuId + " not found");
-            return response;
-        }
+        return productGateway.getProductById(skuId)
+            .map(product -> {
+                Cart cart = sessionCarts.computeIfAbsent(sessionId, key -> new Cart(sessionId));
 
-        // Get or create cart for session
-        Cart cart = sessionCarts.computeIfAbsent(sessionId, key -> new Cart(sessionId));
-        
-        // Create cart item from product
-        Product p = product.get();
-        CartItem cartItem = new CartItem(
-            generateCartItemId(sessionId, skuId),
-            skuId,
-            p.getName(),
-            p.getPrice(),
-            quantity
-        );
-        
-        boolean isNewItem = cart.addItem(cartItem);
-        
-        // Build response
-        CartResponse response = new CartResponse();
-        response.setSessionId(sessionId);
-        response.setTotalItems(cart.getItemCount());
-        response.setItems(mapCartToResponse(cart));
-        response.setMessage(isNewItem 
-            ? "Item " + p.getName() + " (qty " + quantity + ") added to cart"
-            : "Updated quantity for " + p.getName());
-        
-        return response;
+                CartItem cartItem = new CartItem(
+                    generateCartItemId(sessionId, skuId),
+                    skuId,
+                    product.getName(),
+                    product.getPrice(),
+                    quantity
+                );
+
+                boolean isNewItem = cart.addItem(cartItem);
+
+                CartResponse response = new CartResponse();
+                response.setSessionId(sessionId);
+                response.setTotalItems(cart.getItemCount());
+                response.setItems(mapCartToResponse(cart));
+                response.setTotal(cart.getTotal());
+                response.setMessage(isNewItem
+                    ? "Item " + product.getName() + " (qty " + quantity + ") added to cart"
+                    : "Updated quantity for " + product.getName());
+                return response;
+            })
+            .switchIfEmpty(Mono.fromSupplier(() -> {
+                CartResponse response = new CartResponse();
+                response.setSessionId(sessionId);
+                response.setTotalItems(0);
+                response.setTotal(java.math.BigDecimal.ZERO);
+                response.setMessage("Product with SKU " + skuId + " not found");
+                return response;
+            }));
     }
 
     @Override
-    public CartResponse removeFromCart(CartRequest request) {
+    public Mono<CartResponse> removeFromCart(CartRequest request) {
         if (request == null || request.getSkuId() == null) {
-            throw new IllegalArgumentException("CartRequest and SKU ID must not be null");
+            return Mono.error(new IllegalArgumentException("CartRequest and SKU ID must not be null"));
         }
 
         String sessionId = request.getSessionId() != null ? request.getSessionId() : "default-session";
@@ -133,15 +135,16 @@ public class FakeCartPlugin implements CartPlugin {
         response.setSessionId(sessionId);
         response.setTotalItems(cart.getItemCount());
         response.setItems(mapCartToResponse(cart));
+        response.setTotal(cart.getTotal());
         response.setMessage(removed 
             ? "Item removed from cart"
             : "Item not found in cart");
         
-        return response;
+        return Mono.just(response);
     }
 
     @Override
-    public CartResponse viewCart(String sessionId) {
+    public Mono<CartResponse> viewCart(String sessionId) {
         String resolvedSessionId = (sessionId == null || sessionId.isEmpty())
                 ? "default-session"
                 : sessionId;
@@ -154,11 +157,12 @@ public class FakeCartPlugin implements CartPlugin {
         response.setSessionId(resolvedSessionId);
         response.setTotalItems(cart.getItemCount());
         response.setItems(mapCartToResponse(cart));
+        response.setTotal(cart.getTotal());
         response.setMessage(cart.getItemCount() == 0 
             ? "Cart is empty"
             : "Cart contains " + cart.getTotalQuantity() + " item(s)");
         
-        return response;
+        return Mono.just(response);
     }
     
     /**

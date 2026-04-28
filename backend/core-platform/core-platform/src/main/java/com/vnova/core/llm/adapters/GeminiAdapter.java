@@ -58,7 +58,7 @@ public class GeminiAdapter implements LLMAdapter {
     @Override
     public LLMResponse generate(LLMRequest request) {
         try {
-            return generateReactive(request).block();
+            return generateReactive(request).toFuture().join();
         } catch (RuntimeException ex) {
             throw unwrap(ex);
         }
@@ -73,7 +73,8 @@ public class GeminiAdapter implements LLMAdapter {
                 });
     }
 
-    private Mono<LLMResponse> generateReactive(LLMRequest request) {
+    @Override
+    public Mono<LLMResponse> generateReactive(LLMRequest request) {
         GeminiGenerateRequest payload = buildPayload(request);
         String apiKey = resolveApiKey();
         String model = resolveModel(request);

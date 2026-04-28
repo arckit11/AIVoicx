@@ -1,8 +1,6 @@
 package com.vnova.execution.commerce.controller;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +16,9 @@ import com.vnova.execution.plugin.PluginManager;
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
 @RestController
 @RequestMapping("/api/execution/products")
 public class ExecutionProductController {
@@ -32,39 +33,40 @@ public class ExecutionProductController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Product>> getAllProducts() {
+    public Flux<Product> getAllProducts() {
         ProductCatalogPlugin plugin = pluginManager.getDefaultPlugin();
         log.debug("Fetching all products via {}", plugin.getClass().getSimpleName());
-        return ResponseEntity.ok(plugin.getAllProducts());
+        return plugin.getAllProducts();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProductById(@PathVariable String id) {
-        Optional<Product> product = pluginManager.getDefaultPlugin().getProductById(id);
-        return product.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    public Mono<ResponseEntity<Product>> getProductById(@PathVariable String id) {
+        return pluginManager.getDefaultPlugin().getProductById(id)
+                .map(ResponseEntity::ok)
+                .defaultIfEmpty(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/category/{category}")
-    public ResponseEntity<List<Product>> getProductsByCategory(@PathVariable String category) {
-        return ResponseEntity.ok(pluginManager.getDefaultPlugin().getProductsByCategory(category));
+    public Flux<Product> getProductsByCategory(@PathVariable String category) {
+        return pluginManager.getDefaultPlugin().getProductsByCategory(category);
     }
 
     @GetMapping("/search")
-    public ResponseEntity<Map<String, Object>> searchProducts(
+    public Mono<ResponseEntity<Map<String, Object>>> searchProducts(
             @RequestParam(value = "q", required = false, defaultValue = "") String keyword,
             @RequestParam(value = "limit", required = false, defaultValue = "20") int limit) {
-        List<Product> results = pluginManager.getDefaultPlugin().getAllProducts().stream()
+        String normalizedKeyword = keyword.toLowerCase();
+        return pluginManager.getDefaultPlugin().getAllProducts()
                 .filter(p -> keyword.isEmpty()
-                        || p.getName().toLowerCase().contains(keyword.toLowerCase())
-                        || (p.getDescription() != null && p.getDescription().toLowerCase().contains(keyword.toLowerCase())))
-                .limit(limit)
-                .toList();
-
-        return ResponseEntity.ok(Map.of(
-                "keyword", keyword,
-                "total_matches", results.size(),
-                "limit", limit,
-                "products", results));
+                        || p.getName().toLowerCase().contains(normalizedKeyword)
+                        || (p.getDescription() != null && p.getDescription().toLowerCase().contains(normalizedKeyword)))
+                .take(limit)
+                .collectList()
+                .map(results -> ResponseEntity.ok(Map.of(
+                        "keyword", keyword,
+                        "total_matches", results.size(),
+                        "limit", limit,
+                        "products", results)));
     }
 
     @GetMapping("/health")

@@ -31,7 +31,7 @@ public class TurnCreationStage implements VoicePipelineStage {
     public Mono<VoiceProcessingRequest> execute(VoiceProcessingRequest request) {
         TurnMetadata parsedMetadata = null;
         if (request.getMetadata() != null) {
-            parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
+          parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
         }
 
         String inputContent = request.getAudioFilePath();

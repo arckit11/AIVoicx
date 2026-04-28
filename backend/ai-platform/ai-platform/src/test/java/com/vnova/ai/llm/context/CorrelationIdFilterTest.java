@@ -1,15 +1,15 @@
 package com.vnova.ai.llm.context;
 
 import com.vnova.ai.llm.support.RequestContextHolder;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
+import com.vnova.ai.llm.support.ReactiveRequestContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
-import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,46 +23,52 @@ class CorrelationIdFilterTest {
     }
 
     @Test
-    void inboundCorrelationIdIsReused() throws ServletException, IOException {
+    void inboundCorrelationIdIsReused() {
         CorrelationIdFilter filter = new CorrelationIdFilter(() -> "generated");
 
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setRequestURI("/internal/llm-usage/summary");
-        request.addHeader("X-Correlation-Id", "corr-header");
-        request.addHeader("X-Tenant-Id", "tenant-1");
-        request.addHeader("X-Session-Id", "session-1");
-        request.addHeader("X-Request-Id", "request-1");
-
-        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/internal/llm-usage/summary")
+                        .header("X-Correlation-Id", "corr-header")
+                        .header("X-Tenant-Id", "tenant-1")
+                        .header("X-Session-Id", "session-1")
+                        .header("X-Request-Id", "request-1")
+                        .build());
         AtomicReference<String> seenInChain = new AtomicReference<>();
+        AtomicReference<String> seenInReactorContext = new AtomicReference<>();
 
-        FilterChain chain = (req, res) -> {
+        Mono<Void> result = filter.filter(exchange, webExchange -> {
             seenInChain.set(MDC.get(MdcContextUtil.CORRELATION_ID));
             assertThat(RequestContextHolder.get().correlationId()).isEqualTo("corr-header");
-        };
+            assertThat(ReactiveRequestContext.fromExchange(webExchange).correlationId()).isEqualTo("corr-header");
+            return Mono.deferContextual(contextView -> {
+                seenInReactorContext.set(ReactiveRequestContext.fromContextView(contextView).correlationId());
+                return Mono.empty();
+            });
+        });
 
-        filter.doFilter(request, response, chain);
+        StepVerifier.create(result).verifyComplete();
 
         assertThat(seenInChain.get()).isEqualTo("corr-header");
-        assertThat(response.getHeader("X-Correlation-Id")).isEqualTo("corr-header");
+        assertThat(seenInReactorContext.get()).isEqualTo("corr-header");
+        assertThat(exchange.getResponse().getHeaders().getFirst("X-Correlation-Id")).isEqualTo("corr-header");
         assertThat(RequestContextHolder.get()).isNull();
         assertThat(MDC.get(MdcContextUtil.CORRELATION_ID)).isNull();
     }
 
     @Test
-    void missingCorrelationIdGeneratesNewValue() throws ServletException, IOException {
+    void missingCorrelationIdGeneratesNewValue() {
         CorrelationIdFilter filter = new CorrelationIdFilter(() -> "generated-correlation");
 
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setRequestURI("/internal/llm-usage/summary");
-
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        FilterChain chain = (req, res) -> {
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/internal/llm-usage/summary").build());
+        Mono<Void> result = filter.filter(exchange, webExchange -> {
             assertThat(MDC.get(MdcContextUtil.CORRELATION_ID)).isEqualTo("generated-correlation");
-        };
+            return Mono.empty();
+        });
 
-        filter.doFilter(request, response, chain);
+        StepVerifier.create(result).verifyComplete();
 
-        assertThat(response.getHeader("X-Correlation-Id")).isEqualTo("generated-correlation");
+        assertThat(exchange.getResponse().getHeaders().getFirst("X-Correlation-Id"))
+                .isEqualTo("generated-correlation");
     }
 }

@@ -1,13 +1,14 @@
 package com.vnova.execution.plugin;
 
 import java.util.List;
-import java.util.Optional;
-
 import org.springframework.stereotype.Service;
 
 import com.vnova.execution.plugin.impl.FakeProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 import com.vnova.execution.plugin.model.StockState;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Execution gateway for product catalog operations.
@@ -35,21 +36,21 @@ public class ProductExecutionGateway {
      * Get all products for current tenant context.
      * Currently uses default (FAKE) plugin; route by tenant in future.
      */
-    public List<Product> getAllProducts() {
+    public Flux<Product> getAllProducts() {
         return pluginManager.getDefaultPlugin().getAllProducts();
     }
     
     /**
      * Get product by ID for current tenant context.
      */
-    public Optional<Product> getProductById(String productId) {
+    public Mono<Product> getProductById(String productId) {
         return pluginManager.getDefaultPlugin().getProductById(productId);
     }
     
     /**
      * Get products by category for current tenant context.
      */
-    public List<Product> getProductsByCategory(String category) {
+    public Flux<Product> getProductsByCategory(String category) {
         return pluginManager.getDefaultPlugin().getProductsByCategory(category);
     }
     
@@ -57,14 +58,14 @@ public class ProductExecutionGateway {
      * Get products by multiple category support for current tenant context.
      * ✓ EXTENDED: NEW - Filter by any matching category in product.categories list
      */
-    public List<Product> getProductsByCategoryMulti(String category) {
+    public Flux<Product> getProductsByCategoryMulti(String category) {
         return fakeProductPlugin.getProductsByCategoryMulti(category);
     }
     
     /**
      * Search products for current tenant context.
      */
-    public List<Product> searchProducts(String query) {
+    public Flux<Product> searchProducts(String query) {
         return pluginManager.getDefaultPlugin().searchProducts(query);
     }
     
@@ -72,7 +73,7 @@ public class ProductExecutionGateway {
      * Get products by stock state for current tenant context.
      * ✓ EXTENDED: NEW - Filter by inventory status (IN_STOCK, LOW_STOCK, OUT_OF_STOCK)
      */
-    public List<Product> getProductsByStockState(StockState stockState) {
+    public Flux<Product> getProductsByStockState(StockState stockState) {
         return pluginManager.getDefaultPlugin().getProductsByStockState(stockState);
     }
 }

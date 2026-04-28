@@ -1,33 +1,21 @@
 package com.vnova.core.commerce.plugin;
 
-import com.vnova.core.agent.AgentIdentifier;
-import com.vnova.core.agent.AgentMetadata;
-import com.vnova.core.plugin.PluginActionHandler;
-import com.vnova.contracts.plugin.PluginAction;
-import com.vnova.contracts.plugin.PluginCommand;
-import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.execution.plugin.PluginResponseBuilder;
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Note: This handler remains in Core as it does not require business logic relocation.
- * It simply generates deterministic session IDs and URLs.
- * 
- * Handles {@link PluginAction#INITIATE_CHECKOUT}.
- *
- * <p>Generates a secure checkout session that the client application uses to
- * open a payment gateway UI (e.g., Stripe Checkout or Razorpay).
- * No sensitive payment data is ever requested or processed through the voice pipeline.</p>
- *
- * <p>This is a fake/simulated implementation suitable for development and testing.
- * In production, the checkout session would be created via the payment gateway's API.</p>
- */
+import org.springframework.stereotype.Component;
+
+import com.vnova.contracts.plugin.PluginAction;
+import com.vnova.contracts.plugin.PluginCommand;
+import com.vnova.contracts.plugin.PluginResponse;
+import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
+import com.vnova.execution.plugin.PluginResponseBuilder;
+
 @Component
 @AgentIdentifier("commerce.initiate-checkout-plugin")
 @AgentMetadata(
@@ -61,6 +49,7 @@ public class InitiateCheckoutPluginHandler implements PluginActionHandler {
         Instant expiresAt = Instant.now().plus(30, ChronoUnit.MINUTES);
 
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("session_id", sessionId);
         result.put("checkout_session_id", checkoutSessionId);
         result.put("checkout_url", checkoutUrl);
         result.put("expires_at", expiresAt.toString());

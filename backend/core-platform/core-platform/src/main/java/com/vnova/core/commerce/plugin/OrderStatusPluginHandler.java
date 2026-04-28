@@ -19,6 +19,8 @@ import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
 import com.vnova.execution.plugin.PluginResponseBuilder;
 
+import reactor.core.publisher.Mono;
+
 @Component
 @AgentIdentifier("commerce.order-status-plugin")
 @AgentMetadata(
@@ -44,12 +46,20 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
 
     @Override
     public PluginResponse execute(PluginCommand command) {
+        return executeReactive(command).toFuture().join();
+    }
+
+    @Override
+    public Mono<PluginResponse> executeReactive(PluginCommand command) {
         Map<String, Object> payload = command.payload();
         String orderId = payload != null ? (String) payload.getOrDefault("order_id", "") : "";
 
         OrderPlugin orderPlugin = orderPluginManager.getDefaultPlugin();
-        OrderStatusResponse statusResponse = orderPlugin.getOrderStatus(new OrderStatusRequest(orderId));
+        return orderPlugin.getOrderStatus(new OrderStatusRequest(orderId))
+                .map(statusResponse -> responseBuilder.buildSuccess(command, toResult(statusResponse)));
+    }
 
+    private Map<String, Object> toResult(OrderStatusResponse statusResponse) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("order_id", statusResponse.getOrderId());
         result.put("current_status", statusResponse.getStatus());
@@ -72,6 +82,6 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
             result.put("timeline", timeline);
         }
 
-        return responseBuilder.buildSuccess(command, result);
+        return result;
     }
 }

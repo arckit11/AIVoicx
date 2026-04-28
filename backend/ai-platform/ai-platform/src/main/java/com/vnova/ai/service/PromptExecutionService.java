@@ -1,12 +1,15 @@
 package com.vnova.ai.service;
 
 import com.vnova.ai.client.LLMClient;
+import com.vnova.ai.client.LLMRequest;
 import com.vnova.ai.client.LLMResponse;
 import com.vnova.llm.prompt.PromptBuilderService;
 import com.vnova.llm.prompt.PromptTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.CompletionException;
 import java.util.Map;
+import reactor.core.publisher.Mono;
 
 /**
  * Service responsible for orchestrating prompt preparation and LLM
@@ -41,7 +44,10 @@ public class PromptExecutionService {
      * @param parameters the variables to inject
      * @return the structured response from the LLM provider
      */
-    public com.vnova.llm.response.LLMResponse executePrompt(PromptTemplate template, Map<String, String> parameters) {
+    public Mono<com.vnova.llm.response.LLMResponse> executePromptReactive(
+            PromptTemplate template,
+            Map<String, String> parameters
+    ) {
         logger.info("Executing prompt for template: {}", template.getTemplateId());
 
         String finalPrompt;
@@ -52,35 +58,35 @@ public class PromptExecutionService {
             throw e;
         }
 
+        return llmClient.invoke(LLMRequest.builder()
+                        .model("default")
+                        .messages(java.util.List.of(new LLMRequest.Message("user", finalPrompt)))
+                        .build())
+                .map(rawResponse -> {
+                    String jsonContent = rawResponse.content();
+                    com.vnova.llm.response.LLMResponse parsedResponse = responseParser.parse(jsonContent);
+                    responseValidator.validate(parsedResponse);
+
+                    logger.info("Successfully executed and validated prompt. Intent: {}, Action: {}",
+                            parsedResponse.getIntent(), parsedResponse.getAction());
+                    return parsedResponse;
+                })
+                .doOnError(com.vnova.ai.error.LLMException.class,
+                        e -> logger.error("LLM Provider error during prompt execution: {}", e.getMessage(), e))
+                .doOnError(com.vnova.llm.response.LLMResponseParsingException.class,
+                        e -> logger.error("Failed to parse the JSON response from the LLM: {}", e.getMessage(), e))
+                .doOnError(com.vnova.llm.response.LLMResponseValidationException.class,
+                        e -> logger.error("LLM Response failed structural or hallucination validation: {}", e.getMessage(), e));
+    }
+
+    public com.vnova.llm.response.LLMResponse executePrompt(PromptTemplate template, Map<String, String> parameters) {
         try {
-            // Send prompt via LLM provider adapter
-            LLMResponse rawResponse = llmClient.sendPrompt(finalPrompt);
-
-            // The content field typically holds the raw JSON string text from the LLM
-            String jsonContent = rawResponse.content();
-
-            // Parse response into structured object
-            com.vnova.llm.response.LLMResponse parsedResponse = responseParser.parse(jsonContent);
-
-            // Validate against hallucinations or missing required schema
-            responseValidator.validate(parsedResponse);
-
-            logger.info("Successfully executed and validated prompt. Intent: {}, Action: {}",
-                    parsedResponse.getIntent(), parsedResponse.getAction());
-
-            return parsedResponse;
-
-        } catch (com.vnova.ai.error.LLMException e) {
-            // This catches LLMTimeoutException, LLMProviderException, etc directly from the
-            // client.
-            logger.error("LLM Provider error during prompt execution: {}", e.getMessage(), e);
-            throw e;
-        } catch (com.vnova.llm.response.LLMResponseParsingException e) {
-            logger.error("Failed to parse the JSON response from the LLM: {}", e.getMessage(), e);
-            throw e;
-        } catch (com.vnova.llm.response.LLMResponseValidationException e) {
-            logger.error("LLM Response failed structural or hallucination validation: {}", e.getMessage(), e);
-            throw e;
+            return executePromptReactive(template, parameters).toFuture().join();
+        } catch (CompletionException ex) {
+            if (ex.getCause() instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw ex;
         }
     }
 }

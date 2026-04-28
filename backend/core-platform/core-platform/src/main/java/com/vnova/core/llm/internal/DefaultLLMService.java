@@ -1,10 +1,10 @@
 package com.vnova.core.llm.internal;
 
 import java.time.Instant;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
@@ -20,9 +20,10 @@ import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMResponse;
 import com.vnova.contracts.llm.LLMService;
 import com.vnova.core.execution.service.ExecutionRecorder;
-import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.observability.logging.LogConstants;
+import reactor.core.Exceptions;
+import reactor.core.publisher.Mono;
 
 public class DefaultLLMService implements LLMService {
 
@@ -58,6 +59,20 @@ public class DefaultLLMService implements LLMService {
 
     @Override
     public LLMResponse generate(LLMRequest request) {
+        try {
+            return generateReactive(request).toFuture().join();
+        } catch (RuntimeException ex) {
+            throw unwrap(ex);
+        }
+    }
+
+    @Override
+    public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
+        return generateReactive(request).toFuture();
+    }
+
+    @Override
+    public Mono<LLMResponse> generateReactive(LLMRequest request) {
         validateRequest(request);
         applyDeterministicConfiguration(request);
         setMdc(request);
@@ -72,107 +87,30 @@ public class DefaultLLMService implements LLMService {
                 providerName, promptSize, timestamp, request.isDeterministic());
 
         long startNanos = System.nanoTime();
-        try {
-            LLMResponse response = adapter.generate(request);
-            long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
-
-            standardize(response, providerName, latencyMs);
-            recordLLMExecution(executionId, request, response, "SUCCESS", null);
-            completeExecutionTrace(traceState, executionId, "SUCCESS");
-
-            MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
-            log.info("[LLM] Call succeeded  | provider={} | latencyMs={} | promptSize={} | tokensUsed={}",
-                    providerName, latencyMs, promptSize, formatTokens(response));
-
-            return response;
-        } catch (LLMException ex) {
-            long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
-            MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
-            recordLLMExecution(executionId, request, null, "FAILED", ex.getMessage());
-            completeExecutionTrace(traceState, executionId, "FAILED");
-            log.warn("[LLM] Call failed     | provider={} | errorCode={} | latencyMs={} | message={}",
-                    providerName, ex.getErrorCode(), latencyMs, ex.getMessage());
-            throw ex;
-        } catch (Exception ex) {
-            long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
-            MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
-            recordLLMExecution(executionId, request, null, "FAILED", ex.getMessage());
-            completeExecutionTrace(traceState, executionId, "FAILED");
-            log.error("[LLM] Unexpected error | provider={} | latencyMs={} | message={}",
-                    providerName, latencyMs, ex.getMessage(), ex);
-            throw new LLMException(
-                    LLMException.ErrorCode.LLM_UNKNOWN_ERROR,
-                    "Unexpected error during LLM call: " + ex.getMessage(),
-                    ex);
-        } finally {
-            clearMdc();
-        }
-    }
-
-    @Override
-    public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
-        validateRequest(request);
-        applyDeterministicConfiguration(request);
-        setMdc(request);
-
-        String providerName = adapter.getProvider().name();
-        String executionId = createExecutionId(request);
-        TraceRecordingState traceState = startExecutionTrace(executionId, request);
-        int promptSize = request.getPrompt().length();
-        Instant timestamp = Instant.now();
-
-        log.info("[LLM] Initiating call  | provider={} | promptSize={} | timestamp={} | async=true | deterministic={}",
-                providerName, promptSize, timestamp, request.isDeterministic());
-
-        long startNanos = System.nanoTime();
         Map<String, String> callerMdc = MDC.getCopyOfContextMap();
         clearMdc();
 
-        return adapter.generateAsync(request)
-                .orTimeout(5, TimeUnit.SECONDS)
-                .handle((response, ex) -> {
-                    if (callerMdc != null) {
-                        MDC.setContextMap(callerMdc);
-                    } else {
-                        MDC.clear();
-                    }
-
+        return adapter.generateReactive(request)
+                .timeout(Duration.ofSeconds(5))
+                .map(response -> {
+                    restoreMdc(callerMdc);
                     try {
                         long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
                         MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
-
-                        if (ex != null) {
-                            Throwable cause = (ex instanceof java.util.concurrent.CompletionException) ? ex.getCause() : ex;
-
-                            if (cause instanceof TimeoutException || cause.getCause() instanceof TimeoutException) {
-                                recordLLMExecution(executionId, request, null, "FAILED", "Timeout after 5 seconds");
-                                completeExecutionTrace(traceState, executionId, "FAILED");
-                                throw new LLMException(
-                                        LLMException.ErrorCode.LLM_TIMEOUT,
-                                        "LLM call exceeded the 5-second timeout",
-                                        cause);
-                            }
-
-                            if (cause instanceof LLMException llmEx) {
-                                recordLLMExecution(executionId, request, null, "FAILED", llmEx.getMessage());
-                                completeExecutionTrace(traceState, executionId, "FAILED");
-                                throw llmEx;
-                            }
-
-                            recordLLMExecution(executionId, request, null, "FAILED", cause.getMessage());
-                            completeExecutionTrace(traceState, executionId, "FAILED");
-                            throw new LLMException(
-                                    LLMException.ErrorCode.LLM_UNKNOWN_ERROR,
-                                    "Unexpected error during async LLM call: " + cause.getMessage(),
-                                    cause);
-                        }
-
                         standardize(response, providerName, latencyMs);
                         recordLLMExecution(executionId, request, response, "SUCCESS", null);
                         completeExecutionTrace(traceState, executionId, "SUCCESS");
                         log.info("[LLM] Call succeeded  | provider={} | latencyMs={} | promptSize={} | tokensUsed={}",
                                 providerName, latencyMs, promptSize, formatTokens(response));
                         return response;
+                    } finally {
+                        clearMdc();
+                    }
+                })
+                .onErrorMap(ex -> {
+                    restoreMdc(callerMdc);
+                    try {
+                        return handleReactiveFailure(executionId, request, providerName, promptSize, startNanos, traceState, ex);
                     } finally {
                         clearMdc();
                     }
@@ -221,6 +159,14 @@ public class DefaultLLMService implements LLMService {
         }
     }
 
+    private void restoreMdc(Map<String, String> callerMdc) {
+        if (callerMdc != null) {
+            MDC.setContextMap(callerMdc);
+        } else {
+            MDC.clear();
+        }
+    }
+
     private void validateRequest(LLMRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("LLMRequest must not be null");
@@ -252,16 +198,18 @@ public class DefaultLLMService implements LLMService {
         try {
             String inputPayload = objectMapper.writeValueAsString(request);
             String outputPayload = response != null ? objectMapper.writeValueAsString(response) : null;
-            executionRecorder.recordStep(
-                    executionId,
-                    request.getSessionId(),
-                    "LLM_ADAPTER",
-                    1,
-                    "LLM_GENERATION",
-                    status,
-                    inputPayload,
-                    outputPayload,
-                    errorMessage);
+            executionRecorder.recordStepReactive(
+                            executionId,
+                            request.getSessionId(),
+                            "LLM_ADAPTER",
+                            1,
+                            "LLM_GENERATION",
+                            status,
+                            inputPayload,
+                            outputPayload,
+                            errorMessage)
+                    .doOnError(error -> log.warn("Failed to record LLM execution step", error))
+                    .subscribe();
         } catch (Exception e) {
             log.warn("Failed to record LLM execution step", e);
         }
@@ -285,13 +233,15 @@ public class DefaultLLMService implements LLMService {
         }
 
         try {
-            SessionEntity session = sessionRepository.findById(java.util.UUID.fromString(sessionId)).block();
-            if (session == null || session.getTenantId() == null || session.getUserId() == null) {
-                return TraceRecordingState.disabled();
-            }
-
-            executionRecorder.startRecording(executionId, sessionId, session.getTenantId(), session.getUserId()).block();
-            return TraceRecordingState.started();
+            return sessionRepository.findById(java.util.UUID.fromString(sessionId))
+                    .filter(session -> session.getTenantId() != null && session.getUserId() != null)
+                    .flatMap(session -> executionRecorder
+                            .startRecording(executionId, sessionId, session.getTenantId(), session.getUserId())
+                            .thenReturn(TraceRecordingState.started()))
+                    .switchIfEmpty(Mono.just(TraceRecordingState.disabled()))
+                    .onErrorReturn(TraceRecordingState.disabled())
+                    .toFuture()
+                    .join();
         } catch (Exception e) {
             return TraceRecordingState.disabled();
         }
@@ -305,10 +255,65 @@ public class DefaultLLMService implements LLMService {
         try {
             int completedSteps = "SUCCESS".equals(status) ? 1 : 0;
             int failedSteps = "FAILED".equals(status) ? 1 : 0;
-            executionRecorder.completeRecording(executionId, 1, completedSteps, failedSteps).block();
+            executionRecorder.completeRecording(executionId, 1, completedSteps, failedSteps)
+                    .doOnError(error -> log.warn(
+                            "Failed to complete execution trace for executionId={}",
+                            executionId,
+                            error))
+                    .subscribe();
         } catch (Exception e) {
             log.warn("Failed to complete execution trace for executionId={}", executionId, e);
         }
+    }
+
+    private RuntimeException handleReactiveFailure(
+            String executionId,
+            LLMRequest request,
+            String providerName,
+            int promptSize,
+            long startNanos,
+            TraceRecordingState traceState,
+            Throwable throwable) {
+        long latencyMs = (System.nanoTime() - startNanos) / 1_000_000;
+        MDC.put(LogConstants.LLM_LATENCY_MS, String.valueOf(latencyMs));
+
+        Throwable cause = Exceptions.unwrap(throwable);
+        if (cause instanceof TimeoutException || (cause.getCause() instanceof TimeoutException)) {
+            recordLLMExecution(executionId, request, null, "FAILED", "Timeout after 5 seconds");
+            completeExecutionTrace(traceState, executionId, "FAILED");
+            return new LLMException(
+                    LLMException.ErrorCode.LLM_TIMEOUT,
+                    "LLM call exceeded the 5-second timeout",
+                    cause);
+        }
+
+        if (cause instanceof LLMException llmEx) {
+            recordLLMExecution(executionId, request, null, "FAILED", llmEx.getMessage());
+            completeExecutionTrace(traceState, executionId, "FAILED");
+            log.warn("[LLM] Call failed     | provider={} | errorCode={} | latencyMs={} | message={}",
+                    providerName, llmEx.getErrorCode(), latencyMs, llmEx.getMessage());
+            return llmEx;
+        }
+
+        recordLLMExecution(executionId, request, null, "FAILED", cause.getMessage());
+        completeExecutionTrace(traceState, executionId, "FAILED");
+        log.error("[LLM] Unexpected error | provider={} | latencyMs={} | promptSize={} | message={}",
+                providerName, latencyMs, promptSize, cause.getMessage(), cause);
+        return new LLMException(
+                LLMException.ErrorCode.LLM_UNKNOWN_ERROR,
+                "Unexpected error during LLM call: " + cause.getMessage(),
+                cause);
+    }
+
+    private RuntimeException unwrap(Throwable throwable) {
+        Throwable cause = throwable;
+        while (cause instanceof java.util.concurrent.CompletionException && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        if (cause instanceof RuntimeException runtimeException) {
+            return runtimeException;
+        }
+        return new RuntimeException(cause);
     }
 
     private static final class TraceRecordingState {

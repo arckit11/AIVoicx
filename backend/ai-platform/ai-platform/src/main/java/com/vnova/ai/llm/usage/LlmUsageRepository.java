@@ -1,12 +1,12 @@
 package com.vnova.ai.llm.usage;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.reactive.ReactiveCrudRepository;
+import reactor.core.publisher.Flux;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
-public interface LlmUsageRepository extends JpaRepository<LlmUsageRecord, UUID> {
-    List<LlmUsageRecord> findByTenantIdAndCapturedAtBetween(String tenantId, Instant from, Instant to);
+public interface LlmUsageRepository extends ReactiveCrudRepository<LlmUsageRecord, UUID> {
+    Flux<LlmUsageRecord> findByTenantIdAndCapturedAtBetween(String tenantId, Instant from, Instant to);
 }
 

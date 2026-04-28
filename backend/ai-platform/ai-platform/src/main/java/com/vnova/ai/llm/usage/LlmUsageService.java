@@ -5,9 +5,8 @@ import com.vnova.ai.llm.api.LlmResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Map;
+import reactor.core.publisher.Mono;
 
 @Service
 public class LlmUsageService {
@@ -28,9 +27,8 @@ public class LlmUsageService {
         this.metrics = metrics;
     }
 
-    @Transactional
     @SuppressWarnings("null")
-    public void capture(LlmRequest request, LlmResponse response) {
+    public Mono<Void> captureReactive(LlmRequest request, LlmResponse response) {
         validate(response.tokenUsage());
 
         String endpoint = extractEndpoint(request.metadata());
@@ -43,23 +41,6 @@ public class LlmUsageService {
                 response.tokenUsage()
         );
 
-        repository.save(record);
-
-        log.info(
-                "LLM_USAGE tenant={} session={} request={} provider={} model={} promptTokens={} completionTokens={} totalTokens={} cost={}",
-                request.tenantId(),
-                request.sessionId(),
-                request.requestId(),
-                response.provider(),
-                response.model(),
-                response.tokenUsage().promptTokens(),
-                response.tokenUsage().completionTokens(),
-                response.tokenUsage().totalTokens(),
-                response.tokenUsage().estimatedCost()
-        );
-
-        metrics.record(request.tenantId(), response.provider(), response.model(), response.tokenUsage());
-
         LlmUsageEvent event = LlmUsageEvent.of(
                 request.tenantId(),
                 request.sessionId(),
@@ -68,7 +49,29 @@ public class LlmUsageService {
                 request.useCase(),
                 response.tokenUsage()
         );
-        eventPublisher.publish(event);
+
+        return repository.save(record)
+                .doOnNext(saved -> {
+                    log.info(
+                            "LLM_USAGE tenant={} session={} request={} provider={} model={} promptTokens={} completionTokens={} totalTokens={} cost={}",
+                            request.tenantId(),
+                            request.sessionId(),
+                            request.requestId(),
+                            response.provider(),
+                            response.model(),
+                            response.tokenUsage().promptTokens(),
+                            response.tokenUsage().completionTokens(),
+                            response.tokenUsage().totalTokens(),
+                            response.tokenUsage().estimatedCost()
+                    );
+                    metrics.record(request.tenantId(), response.provider(), response.model(), response.tokenUsage());
+                    eventPublisher.publish(event);
+                })
+                .then();
+    }
+
+    public void capture(LlmRequest request, LlmResponse response) {
+        captureReactive(request, response).toFuture().join();
     }
 
     private void validate(TokenUsage usage) {

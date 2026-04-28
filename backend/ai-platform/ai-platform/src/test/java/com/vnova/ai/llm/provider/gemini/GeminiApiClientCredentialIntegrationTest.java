@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.slf4j.MDC;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.reactive.function.client.WebClient;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -73,7 +73,7 @@ class GeminiApiClientCredentialIntegrationTest {
 
         LlmProperties properties = llmProperties();
         GeminiApiClient client = new GeminiApiClient(
-                RestClient.builder(),
+                WebClient.builder(),
                 properties,
                 credentialProvider,
                 new LlmCredentialMetrics(new SimpleMeterRegistry()),
@@ -104,7 +104,7 @@ class GeminiApiClientCredentialIntegrationTest {
 
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         GeminiApiClient client = new GeminiApiClient(
-                RestClient.builder(),
+                WebClient.builder(),
                 llmProperties(),
                 credentialProvider,
                 new LlmCredentialMetrics(registry),
@@ -128,7 +128,7 @@ class GeminiApiClientCredentialIntegrationTest {
                 .thenThrow(new CredentialAccessException("Missing credential for provider gemini"));
 
         GeminiApiClient client = new GeminiApiClient(
-                RestClient.builder(),
+                WebClient.builder(),
                 llmProperties(),
                 credentialProvider,
                 new LlmCredentialMetrics(new SimpleMeterRegistry()),
@@ -155,7 +155,7 @@ class GeminiApiClientCredentialIntegrationTest {
                 ));
 
         GeminiApiClient client = new GeminiApiClient(
-                RestClient.builder(),
+                WebClient.builder(),
                 llmProperties(),
                 credentialProvider,
                 new LlmCredentialMetrics(new SimpleMeterRegistry()),

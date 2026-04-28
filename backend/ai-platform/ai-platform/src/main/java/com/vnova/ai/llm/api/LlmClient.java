@@ -1,7 +1,13 @@
 package com.vnova.ai.llm.api;
 
+import reactor.core.publisher.Mono;
+
 public interface LlmClient {
-    LlmResponse generate(LlmRequest request);
+    default LlmResponse generate(LlmRequest request) {
+        return generateReactive(request).toFuture().join();
+    }
+
+    Mono<LlmResponse> generateReactive(LlmRequest request);
 
     String provider();
 

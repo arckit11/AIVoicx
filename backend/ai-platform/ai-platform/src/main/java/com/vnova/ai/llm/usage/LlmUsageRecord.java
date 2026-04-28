@@ -1,71 +1,63 @@
 package com.vnova.ai.llm.usage;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import com.vnova.ai.utils.DeterministicUUID;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
-@Entity
-@Table(name = "llm_usage",
-        indexes = {
-                @Index(name = "idx_llm_usage_tenant_time", columnList = "tenant_id,captured_at"),
-                @Index(name = "idx_llm_usage_request_id", columnList = "request_id", unique = true),
-                @Index(name = "idx_llm_usage_model", columnList = "provider,model")
-        })
+@Table("llm_usage")
 public class LlmUsageRecord {
 
     @Id
+    @Column("id")
     private UUID id;
 
-    @Column(name = "tenant_id", nullable = false, length = 100)
+    @Column("tenant_id")
     private String tenantId;
 
-    @Column(name = "session_id", nullable = false, length = 100)
+    @Column("session_id")
     private String sessionId;
 
-    @Column(name = "request_id", nullable = false, length = 100, unique = true)
+    @Column("request_id")
     private String requestId;
 
-    @Column(name = "endpoint", nullable = false, length = 100)
+    @Column("endpoint")
     private String endpoint;
 
-    @Column(name = "use_case", nullable = false, length = 100)
+    @Column("use_case")
     private String useCase;
 
-    @Column(name = "provider", nullable = false, length = 50)
+    @Column("provider")
     private String provider;
 
-    @Column(name = "model", nullable = false, length = 100)
+    @Column("model")
     private String model;
 
-    @Column(name = "prompt_tokens", nullable = false)
+    @Column("prompt_tokens")
     private int promptTokens;
 
-    @Column(name = "completion_tokens", nullable = false)
+    @Column("completion_tokens")
     private int completionTokens;
 
-    @Column(name = "total_tokens", nullable = false)
+    @Column("total_tokens")
     private int totalTokens;
 
-    @Column(name = "thoughts_tokens", nullable = false)
+    @Column("thoughts_tokens")
     private int thoughtsTokens;
 
-    @Column(name = "tool_use_prompt_tokens", nullable = false)
+    @Column("tool_use_prompt_tokens")
     private int toolUsePromptTokens;
 
-    @Column(name = "cached_content_tokens", nullable = false)
+    @Column("cached_content_tokens")
     private int cachedContentTokens;
 
-    @Column(name = "estimated_cost", nullable = false, precision = 19, scale = 8)
+    @Column("estimated_cost")
     private BigDecimal estimatedCost;
 
-    @Column(name = "captured_at", nullable = false)
+    @Column("captured_at")
     private Instant capturedAt;
 
     protected LlmUsageRecord() {

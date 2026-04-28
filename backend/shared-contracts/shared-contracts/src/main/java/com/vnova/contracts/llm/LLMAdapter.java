@@ -1,6 +1,7 @@
 package com.vnova.contracts.llm;
 
 import java.util.concurrent.CompletableFuture;
+import reactor.core.publisher.Mono;
 
 /**
  * Adapter interface that isolates provider-specific LLM logic.
@@ -84,4 +85,20 @@ public interface LLMAdapter {
      * @return a future that completes with the vendor-agnostic response
      */
     CompletableFuture<LLMResponse> generateAsync(LLMRequest request);
+
+    /**
+     * Sends a prompt to the underlying LLM provider using a reactive contract.
+     *
+     * <p>
+     * Implementations with native reactive I/O should override this method.
+     * The default bridge reuses {@link #generateAsync(LLMRequest)} so existing
+     * adapters remain source-compatible.
+     * </p>
+     *
+     * @param request the vendor-agnostic request
+     * @return a mono that emits the vendor-agnostic response
+     */
+    default Mono<LLMResponse> generateReactive(LLMRequest request) {
+        return Mono.fromFuture(() -> generateAsync(request));
+    }
 }

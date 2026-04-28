@@ -1,14 +1,14 @@
 package com.vnova.execution.plugin.impl;
 
 import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-
 import org.springframework.stereotype.Component;
 
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 import com.vnova.execution.plugin.model.StockState;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Shopify product catalog plugin stub.
@@ -27,32 +27,32 @@ import com.vnova.execution.plugin.model.StockState;
 public class ShopifyProductCatalogPlugin implements ProductCatalogPlugin {
     
     @Override
-    public List<Product> getAllProducts() {
-        return Collections.emptyList();
+    public Flux<Product> getAllProducts() {
+        return Flux.fromIterable(Collections.emptyList());
     }
     
     @Override
-    public Optional<Product> getProductById(String productId) {
-        return Optional.empty();
+    public Mono<Product> getProductById(String productId) {
+        return Mono.empty();
     }
     
     @Override
-    public List<Product> getProductsByCategory(String category) {
-        return Collections.emptyList();
+    public Flux<Product> getProductsByCategory(String category) {
+        return Flux.fromIterable(Collections.emptyList());
     }
     
     @Override
-    public List<Product> getProductsByCategoryMulti(String category) {
-        return Collections.emptyList();
+    public Flux<Product> getProductsByCategoryMulti(String category) {
+        return Flux.fromIterable(Collections.emptyList());
     }
     
     @Override
-    public List<Product> searchProducts(String query) {
-        return Collections.emptyList();
+    public Flux<Product> searchProducts(String query) {
+        return Flux.fromIterable(Collections.emptyList());
     }
     
     @Override
-    public List<Product> getProductsByStockState(StockState stockState) {
-        return Collections.emptyList();
+    public Flux<Product> getProductsByStockState(StockState stockState) {
+        return Flux.fromIterable(Collections.emptyList());
     }
 }
