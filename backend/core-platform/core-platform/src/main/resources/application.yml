@@ -1,11 +1,10 @@
 server:
-  port: 3000
-
+  port: ${SERVER_PORT:3000}
 
 vnova:
   security:
-    jwt-secret: "dev-secret-key-12345678901234567890"
-    token-expiration-seconds: 3600
+    jwt-secret: "${VNOVA_JWT_SECRET:dev-secret-key-12345678901234567890}"
+    token-expiration-seconds: ${VNOVA_TOKEN_EXPIRATION_SECONDS:3600}
   memory:
     fail-on-startup: false
   database:
@@ -30,26 +29,26 @@ vnova:
       max-backoff-ms: 5000
       backoff-multiplier: 2.0
   rest:
-    base-url: "http://localhost:3000"
-    execution-layer-url: "http://localhost:3000/execution"
+    base-url: "${VNOVA_REST_BASE_URL:http://localhost:3000}"
+    execution-layer-url: "${VNOVA_REST_EXECUTION_LAYER_URL:http://localhost:8083}"
   elevenlabs:
-    api-key: "sk_6b7ee29a3337c659779769d38cb389a40576e3bc9582e663"
-    voice-id: "JBFqnCBsd6RMkjVDRZzb"
+    api-key: "${VNOVA_ELEVENLABS_API_KEY:}"
+    voice-id: "${VNOVA_ELEVENLABS_VOICE_ID:}"
   google:
     cloud:
-      credentials-file: ""  # Set to path of service account JSON key file, or leave empty for ADC
-      project-id: ""  # Optional: Google Cloud project ID
+      credentials-file: ""
+      project-id: ""
   llm:
-    api-key: "AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg"
-    model: "gemini-2.5-flash"
-    max-tokens: 2048
-    temperature: 0.1
-    deterministic: true
-    request-timeout-ms: 30000
-    base-url: "https://generativelanguage.googleapis.com"
+    api-key: "${VNOVA_LLM_API_KEY:}"
+    model: "${VNOVA_LLM_MODEL:gemini-2.5-flash}"
+    max-tokens: ${VNOVA_LLM_MAX_TOKENS:2048}
+    temperature: ${VNOVA_LLM_TEMPERATURE:0.1}
+    deterministic: ${VNOVA_LLM_DETERMINISTIC:true}
+    request-timeout-ms: ${VNOVA_LLM_REQUEST_TIMEOUT_MS:30000}
+    base-url: "${VNOVA_LLM_BASE_URL:https://generativelanguage.googleapis.com}"
     gemini:
-      api-key: "AIzaSyAuE3UzXYEHkqNNOjfS0bXoY_eboUSmMIg"
-      endpoint: "https://generativelanguage.googleapis.com/v1/models"
+      api-key: "${VNOVA_LLM_GEMINI_API_KEY:${VNOVA_LLM_API_KEY:}}"
+      endpoint: "${VNOVA_LLM_GEMINI_ENDPOINT:https://generativelanguage.googleapis.com/v1/models}"
 
 commerce:
   order-mode: FAKE
@@ -71,33 +70,30 @@ spring:
     web-application-type: reactive
     allow-bean-definition-overriding: true
   datasource:
-    url: jdbc:postgresql://103.86.177.181:5435/voixdb
-    username: voixuser
-    password: voixpass123
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:voixdb}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:voixuser}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:voixpass123}}
     hikari:
       maximum-pool-size: 2
   r2dbc:
-    url: r2dbc:postgresql://103.86.177.181:5435/voixdb
-    username: voixuser
-    password: voixpass123
+    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:voixdb}}
+    username: ${SPRING_R2DBC_USERNAME:${DB_USERNAME:voixuser}}
+    password: ${SPRING_R2DBC_PASSWORD:${DB_PASSWORD:voixpass123}}
     pool:
       enabled: true
       initial-size: 1
       max-size: 2
-  jpa:
-    hibernate:
-      ddl-auto: none
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        temp:
-          use_jdbc_metadata_defaults: false
   flyway:
     enabled: true
     locations: classpath:db/core-platform-migration
-    baselineOnMigrate: true
+    baseline-on-migrate: true
     outOfOrder: true
     validateOnMigrate: false
+
+management:
+  health:
+    redis:
+      enabled: false
 
 logging:
   level:
@@ -108,10 +104,10 @@ logging:
 
 data:
   protection:
-    encryption-key: "TXlFc1NlY3JldEtleUZvcjMyQnl0ZXNFbmNyeXB0czI="
+    encryption-key: "${DATA_PROTECTION_ENCRYPTION_KEY:TXlFc1NlY3JldEtleUZvcjMyQnl0ZXNFbmNyeXB0czI=}"
 
 cors:
-  allowed-origins: "http://localhost:3000"
+  allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}"
   allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
   allowed-headers: "*"
   allow-credentials: true

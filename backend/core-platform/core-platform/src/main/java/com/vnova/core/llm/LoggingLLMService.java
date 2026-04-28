@@ -1,21 +1,25 @@
 package com.vnova.core.llm;
 
-import com.vnova.contracts.llm.*;
-import com.vnova.core.execution.entity.ExecutionTraceEntity;
+import com.vnova.contracts.llm.LLMRequest;
+import com.vnova.contracts.llm.LLMResponse;
+import com.vnova.contracts.llm.LLMService;
 import com.vnova.core.execution.service.ExecutionRecorder;
 import com.vnova.core.logging.ExecutionStepLogger;
-import com.vnova.core.memory.entity.SessionEntity;
 import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.resilience.DecisionResolver;
-import com.vnova.core.resilience.RecoveryManager;
 import com.vnova.core.resilience.FailureType;
-
+import com.vnova.core.resilience.RecoveryManager;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.util.concurrent.CompletableFuture;
 import org.springframework.stereotype.Service;
+import reactor.core.Exceptions;
+import reactor.core.publisher.Mono;
 
 @Service
 public class LoggingLLMService implements LLMService {
 
-    private final LLMService delegate; // actual provider
+    private final LLMService delegate;
     private final ExecutionStepLogger logger;
     private final ExecutionRecorder executionRecorder;
     private final SessionRepository sessionRepository;
@@ -29,7 +33,6 @@ public class LoggingLLMService implements LLMService {
             SessionRepository sessionRepository,
             DecisionResolver decisionResolver,
             RecoveryManager recoveryManager) {
-
         this.delegate = delegate;
         this.logger = logger;
         this.executionRecorder = executionRecorder;
@@ -40,127 +43,135 @@ public class LoggingLLMService implements LLMService {
 
     @Override
     public LLMResponse generate(LLMRequest request) {
+        try {
+            return generateReactive(request).toFuture().join();
+        } catch (RuntimeException ex) {
+            throw unwrap(ex);
+        }
+    }
 
+    @Override
+    public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
+        return generateReactive(request).toFuture();
+    }
+
+    @Override
+    public Mono<LLMResponse> generateReactive(LLMRequest request) {
         String executionId = "exec-" + System.currentTimeMillis();
         String sessionId = request.getSessionId() != null ? request.getSessionId() : "session-default";
         String agentId = request.getTenantId() != null ? request.getTenantId() : "agent-default";
         TraceRecordingState traceState = startExecutionTrace(executionId, request);
 
-        int step = 1;
-
-        try {
-            // 🔹 Log request
-            logger.logStep(
-                    executionId,
-                    sessionId,
-                    agentId,
-                    step++,
-                    "LLM_REQUEST",
-                    "STARTED",
-                    request.getPrompt(),
-                    null,
-                    null
-            );
-
-            // 🔹 Call LLM
-            LLMResponse response = delegate.generate(request);
-
-            // 🔹 Use DecisionResolver for fallback decision
-            if (response == null || response.getContent() == null || response.getContent().isEmpty()) {
-
-                logger.logStep(
+        return logger.logStepReactive(executionId, sessionId, agentId, 1, "LLM_REQUEST", "STARTED",
+                        request.getPrompt(), null, null)
+                .then(delegate.generateReactive(request))
+                .flatMap(response -> handleSuccess(executionId, sessionId, agentId, traceState, response))
+                .onErrorResume(ex -> handleFailure(
                         executionId,
                         sessionId,
                         agentId,
-                        step++,
-                        "FALLBACK",
-                        "TRIGGERED",
-                        null,
-                        null,
-                        "Empty response detected"
-                );
-
-                // Use DecisionResolver to decide on fallback strategy
-                boolean shouldFallback = decisionResolver.shouldApplyFallback(FailureType.EMPTY_RESPONSE);
-                
-                if (shouldFallback) {
-                    response = new LLMResponse();
-                    response.setContent("Sorry, I couldn't process that. Please try again.");
-                }
-            }
-
-            // 🔹 Log success
-            logger.logStep(
-                    executionId,
-                    sessionId,
-                    agentId,
-                    step++,
-                    "LLM_RESPONSE",
-                    "SUCCESS",
-                    null,
-                    response.getContent(),
-                    null
-            );
-
-            completeExecutionTrace(traceState, executionId, "SUCCESS", step - 1);
-            return response;
-
-        } catch (Exception ex) {
-
-            // 🔹 Classify failure type
-            FailureType failureType = classifyFailure(ex);
-
-            // 🔹 Log error
-            logger.logStep(
-                    executionId,
-                    sessionId,
-                    agentId,
-                    step++,
-                    "ERROR",
-                    "FAILED",
-                    request.getPrompt(),
-                    null,
-                    ex.getMessage()
-            );
-
-            // 🔹 Use RecoveryManager for actual recovery
-            LLMResponse recovered = recoveryManager.recover(
-                    executionId,
-                    failureType,
-                    request,
-                    ex
-            );
-
-            logger.logStep(
-                    executionId,
-                    sessionId,
-                    agentId,
-                    step++,
-                    "RECOVERY",
-                    "COMPLETED",
-                    null,
-                    recovered.getContent(),
-                    null
-            );
-
-            completeExecutionTrace(traceState, executionId, "FAILED", step - 1);
-            return recovered;
-        }
+                        traceState,
+                        request,
+                        unwrapToException(ex)));
     }
 
-    /**
-     * Classify the exception into a FailureType
-     */
-    private FailureType classifyFailure(Exception ex) {
-        if (ex instanceof java.net.SocketTimeoutException) {
-            return FailureType.TIMEOUT;
-        } else if (ex instanceof java.net.UnknownHostException) {
-            return FailureType.NETWORK_ERROR;
-        } else if (ex.getMessage() != null && ex.getMessage().contains("rate limit")) {
-            return FailureType.RATE_LIMIT;
-        } else {
-            return FailureType.UNKNOWN;
+    private Mono<LLMResponse> handleSuccess(
+            String executionId,
+            String sessionId,
+            String agentId,
+            TraceRecordingState traceState,
+            LLMResponse response) {
+        if (response == null || response.getContent() == null || response.getContent().isEmpty()) {
+            return logger.logStepReactive(
+                            executionId,
+                            sessionId,
+                            agentId,
+                            2,
+                            "FALLBACK",
+                            "TRIGGERED",
+                            null,
+                            null,
+                            "Empty response detected")
+                    .then(decisionResolver.resolveWithFallbackReactive(
+                            executionId,
+                            sessionId,
+                            agentId,
+                            3,
+                            "LLM_RESPONSE",
+                            null,
+                            buildEmptyFallbackResponse(response)))
+                    .doOnSuccess(ignored -> completeExecutionTrace(traceState, executionId, "SUCCESS", 3));
         }
+
+        return logger.logStepReactive(
+                        executionId,
+                        sessionId,
+                        agentId,
+                        2,
+                        "LLM_RESPONSE",
+                        "SUCCESS",
+                        null,
+                        response.getContent(),
+                        null)
+                .thenReturn(response)
+                .doOnSuccess(ignored -> completeExecutionTrace(traceState, executionId, "SUCCESS", 2));
+    }
+
+    private Mono<LLMResponse> handleFailure(
+            String executionId,
+            String sessionId,
+            String agentId,
+            TraceRecordingState traceState,
+            LLMRequest request,
+            Exception exception) {
+        FailureType failureType = classifyFailure(exception);
+
+        return logger.logStepReactive(
+                        executionId,
+                        sessionId,
+                        agentId,
+                        2,
+                        "ERROR",
+                        "FAILED",
+                        request.getPrompt(),
+                        null,
+                        exception.getMessage())
+                .then(recoveryManager.recoverReactive(executionId, failureType, request, exception))
+                .flatMap(recovered -> logger.logStepReactive(
+                                executionId,
+                                sessionId,
+                                agentId,
+                                3,
+                                "RECOVERY",
+                                "COMPLETED",
+                                null,
+                                recovered.getContent(),
+                                null)
+                        .thenReturn(recovered))
+                .doOnSuccess(ignored -> completeExecutionTrace(traceState, executionId, "FAILED", 3));
+    }
+
+    private LLMResponse buildEmptyFallbackResponse(LLMResponse originalResponse) {
+        if (!decisionResolver.shouldApplyFallback(FailureType.EMPTY_RESPONSE)) {
+            return originalResponse;
+        }
+
+        LLMResponse fallback = new LLMResponse();
+        fallback.setContent("Sorry, I couldn't process that. Please try again.");
+        return fallback;
+    }
+
+    private FailureType classifyFailure(Exception ex) {
+        if (ex instanceof SocketTimeoutException) {
+            return FailureType.TIMEOUT;
+        }
+        if (ex instanceof UnknownHostException) {
+            return FailureType.NETWORK_ERROR;
+        }
+        if (ex.getMessage() != null && ex.getMessage().contains("rate limit")) {
+            return FailureType.RATE_LIMIT;
+        }
+        return FailureType.UNKNOWN;
     }
 
     private TraceRecordingState startExecutionTrace(String executionId, LLMRequest request) {
@@ -174,21 +185,19 @@ public class LoggingLLMService implements LLMService {
         }
 
         try {
-            SessionEntity session = sessionRepository.findById(java.util.UUID.fromString(sessionId)).block();
-            if (session == null || session.getTenantId() == null || session.getUserId() == null) {
-                return TraceRecordingState.disabled();
-            }
-
-            executionRecorder.startRecording(
-                    executionId,
-                    sessionId,
-                    session.getTenantId(),
-                    session.getUserId()).block();
-
-            return TraceRecordingState.started();
-        } catch (IllegalArgumentException e) {
-            return TraceRecordingState.disabled();
-        } catch (Exception e) {
+            return sessionRepository.findById(java.util.UUID.fromString(sessionId))
+                    .filter(session -> session.getTenantId() != null && session.getUserId() != null)
+                    .flatMap(session -> executionRecorder.startRecording(
+                                    executionId,
+                                    sessionId,
+                                    session.getTenantId(),
+                                    session.getUserId())
+                            .thenReturn(TraceRecordingState.started()))
+                    .switchIfEmpty(Mono.just(TraceRecordingState.disabled()))
+                    .onErrorReturn(TraceRecordingState.disabled())
+                    .toFuture()
+                    .join();
+        } catch (Exception ignored) {
             return TraceRecordingState.disabled();
         }
     }
@@ -206,12 +215,29 @@ public class LoggingLLMService implements LLMService {
         int failedSteps = "FAILED".equals(status) ? 1 : 0;
 
         try {
-            ExecutionTraceEntity trace = executionRecorder
-                    .completeRecording(executionId, totalSteps, completedSteps, failedSteps)
-                    .block();
+            executionRecorder.completeRecording(executionId, totalSteps, completedSteps, failedSteps)
+                    .subscribe();
         } catch (Exception ignored) {
-            // Best-effort tracing must not break the main request flow.
         }
+    }
+
+    private RuntimeException unwrap(Throwable throwable) {
+        Throwable current = throwable;
+        while (current instanceof java.util.concurrent.CompletionException && current.getCause() != null) {
+            current = current.getCause();
+        }
+        if (current instanceof RuntimeException runtimeException) {
+            return runtimeException;
+        }
+        return new RuntimeException(current);
+    }
+
+    private Exception unwrapToException(Throwable throwable) {
+        Throwable current = Exceptions.unwrap(throwable);
+        if (current instanceof Exception exception) {
+            return exception;
+        }
+        return new RuntimeException(current);
     }
 
     private static final class TraceRecordingState {

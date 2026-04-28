@@ -31,7 +31,7 @@ public class TurnCreationStage implements VoicePipelineStage {
     public Mono<VoiceProcessingRequest> execute(VoiceProcessingRequest request) {
         TurnMetadata parsedMetadata = null;
         if (request.getMetadata() != null) {
-            parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
+          parsedMetadata = objectMapper.convertValue(request.getMetadata(), TurnMetadata.class);
         }
 
         String inputContent = request.getAudioFilePath();
@@ -39,21 +39,14 @@ public class TurnCreationStage implements VoicePipelineStage {
             inputContent = (String) request.getMetadata().get("transcript");
         }
 
-        com.vnova.core.turn.dto.CreateTurnRequest createReq = new com.vnova.core.turn.dto.CreateTurnRequest(
-                request.getSessionId().toString(),
-                com.vnova.core.turn.dto.InputType.VOICE,
+        return turnService.createTurnInternal(
+                request.getSessionId(),
+                request.getCorrelationId(),
+                request.getTurnId(),
+                InputType.VOICE,
                 inputContent,
-                parsedMetadata
-        );
-
-        return turnService.processTurn(createReq, request.getCorrelationId(), request.getTurnId())
-                .map(response -> {
-                    // Inject the JSON intent into the context so TTS can use it if needed
-                    if (request.getMetadata() == null) {
-                        request.setMetadata(new java.util.HashMap<>());
-                    }
-                    request.getMetadata().put("intent_json", response.message());
-                    return request;
-                });
+                parsedMetadata,
+                request.getSynthesizedAudioPath())
+                .thenReturn(request);
     }
 }

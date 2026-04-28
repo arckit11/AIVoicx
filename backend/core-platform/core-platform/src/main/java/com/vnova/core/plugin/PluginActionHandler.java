@@ -4,6 +4,8 @@ import com.vnova.contracts.plugin.PluginAction;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
 import com.vnova.core.agent.PlatformAgent;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Contract interface for Fake Commerce plugin action handlers.
@@ -35,4 +37,12 @@ public interface PluginActionHandler extends PlatformAgent<PluginCommand, Plugin
      */
     @Override
     PluginResponse execute(PluginCommand command);
+
+    /**
+     * Reactive execution contract for WebFlux callers.
+     */
+    default Mono<PluginResponse> executeReactive(PluginCommand command) {
+        return Mono.fromCallable(() -> execute(command))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
 }

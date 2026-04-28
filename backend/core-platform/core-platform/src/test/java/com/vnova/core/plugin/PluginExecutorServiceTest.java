@@ -1,20 +1,25 @@
 package com.vnova.core.plugin;
 
 import com.vnova.contracts.plugin.PluginAction;
-import com.vnova.execution.plugin.PluginResponseBuilder;
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
 import com.vnova.contracts.plugin.PluginResponseStatus;
 import com.vnova.core.agent.AgentExecutionProperties;
 import com.vnova.core.agent.AgentExecutionRunner;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
+import com.vnova.execution.plugin.PluginResponseBuilder;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PluginExecutorServiceTest {
 
@@ -22,7 +27,6 @@ class PluginExecutorServiceTest {
     private CommandSchemaValidator schemaValidator;
     private PluginExecutorService executorService;
 
-    /** Simple stub handler for CATALOG_SEARCH. */
     private final PluginActionHandler catalogHandler = new PluginActionHandler() {
         @Override
         public PluginAction supportedAction() {
@@ -35,7 +39,6 @@ class PluginExecutorServiceTest {
         }
     };
 
-    /** Handler that always throws. */
     private final PluginActionHandler throwingHandler = new PluginActionHandler() {
         @Override
         public PluginAction supportedAction() {
@@ -81,7 +84,6 @@ class PluginExecutorServiceTest {
 
     @Test
     void invalidCommand_shouldReturnFailureWithoutCallingHandler() {
-        // Missing tenantId → contract validation fails
         PluginCommand cmd = new PluginCommand(
                 PluginAction.CATALOG_SEARCH, Map.of("query", "x"), "s", "", "corr-200", Instant.now());
 
@@ -94,7 +96,6 @@ class PluginExecutorServiceTest {
 
     @Test
     void schemaValidationFailure_shouldReturnSchemaError() {
-        // Missing required 'query' field for CATALOG_SEARCH
         PluginCommand cmd = commandWithPayload(PluginAction.CATALOG_SEARCH, Map.of());
 
         PluginResponse response = executorService.execute(cmd);
@@ -107,7 +108,6 @@ class PluginExecutorServiceTest {
 
     @Test
     void schemaValidationTypeFailure_shouldReturnSchemaError() {
-        // Wrong type for 'quantity' in CART_ADD
         PluginCommand cmd = commandWithPayload(PluginAction.CART_ADD,
                 Map.of("sku_id", "SKU-1", "quantity", "not-a-number"));
 
@@ -120,7 +120,6 @@ class PluginExecutorServiceTest {
 
     @Test
     void unknownAction_noHandler_shouldReturnFailure() {
-        // CART_VIEW has no handler registered
         PluginCommand cmd = commandWithPayload(PluginAction.CART_VIEW, Map.of("session_id", "s1"));
 
         PluginResponse response = executorService.execute(cmd);
@@ -181,21 +180,70 @@ class PluginExecutorServiceTest {
 
     @Test
     void correlationIdAlwaysPropagated() {
-        // success case
         PluginResponse success = executorService.execute(
                 commandWithPayload(PluginAction.CATALOG_SEARCH, Map.of("query", "test")));
         assertEquals("corr-100", success.correlationId());
 
-        // contract failure case
         PluginCommand bad = new PluginCommand(
                 null, Map.of(), "s", "t", "corr-300", Instant.now());
         PluginResponse failure = executorService.execute(bad);
         assertEquals("corr-300", failure.correlationId());
 
-        // schema failure case
         PluginCommand schemaBad = commandWithPayload(PluginAction.ORDER_STATUS, Map.of());
         PluginResponse schemaFailure = executorService.execute(schemaBad);
         assertEquals("corr-100", schemaFailure.correlationId());
+    }
+
+    @Test
+    void executeReactive_shouldReturnSuccessWithSameCorrelationId() {
+        StepVerifier.create(executorService.executeReactive(
+                        commandWithPayload(PluginAction.CATALOG_SEARCH, Map.of("query", "test"))))
+                .assertNext(response -> {
+                    assertEquals(PluginResponseStatus.SUCCESS, response.status());
+                    assertEquals(PluginAction.CATALOG_SEARCH, response.action());
+                    assertEquals("corr-100", response.correlationId());
+                    assertEquals("catalog_result", response.data().get("stub"));
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void executeReactive_timeout_shouldReturnAgentTimeout() {
+        PluginActionHandler slowReactiveHandler = new PluginActionHandler() {
+            @Override
+            public PluginAction supportedAction() {
+                return PluginAction.CATALOG_SEARCH;
+            }
+
+            @Override
+            public PluginResponse execute(PluginCommand command) {
+                throw new UnsupportedOperationException("Reactive path only");
+            }
+
+            @Override
+            public Mono<PluginResponse> executeReactive(PluginCommand command) {
+                return Mono.delay(Duration.ofMillis(200))
+                        .map(ignored -> new PluginResponseBuilder().buildSuccess(command, Map.of("stub", "too-late")));
+            }
+        };
+
+        PluginResponseBuilder responseBuilder = new PluginResponseBuilder();
+        executorService = new PluginExecutorService(
+                validator,
+                schemaValidator,
+                responseBuilder,
+                List.of(slowReactiveHandler, throwingHandler),
+                runnerWithTimeout(25));
+
+        StepVerifier.create(executorService.executeReactive(
+                        commandWithPayload(PluginAction.CATALOG_SEARCH, Map.of("query", "test"))))
+                .assertNext(response -> {
+                    assertEquals(PluginResponseStatus.FAILURE, response.status());
+                    assertEquals("AGENT_TIMEOUT", response.errorCode());
+                    assertTrue(response.errorMessage().contains("timed out after 25 ms"));
+                    assertEquals("corr-100", response.correlationId());
+                })
+                .verifyComplete();
     }
 
     private AgentExecutionRunner runnerWithTimeout(long timeoutMs) {

@@ -5,9 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Pattern;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -17,6 +15,8 @@ import com.vnova.execution.commerce.model.OrderCreateResponse;
 import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
 import com.vnova.execution.commerce.plugin.OrderPlugin;
+
+import reactor.core.publisher.Mono;
 
 /**
  * Fake order plugin providing deterministic order management for testing.
@@ -28,20 +28,19 @@ import com.vnova.execution.commerce.plugin.OrderPlugin;
 @ConditionalOnProperty(name = "commerce.order-mode", havingValue = "FAKE", matchIfMissing = true)
 public class FakeOrderPlugin implements OrderPlugin {
 
-    private static final Pattern ORDER_ID_PATTERN = Pattern.compile("^ORD-\\d+$");
     private static final long SEED_EPOCH_SECONDS = 1704067200L;
     
     private final Map<String, String> overrideMap = new ConcurrentHashMap<>();
 
     @Override
-    public OrderStatusResponse getOrderStatus(OrderStatusRequest request) {
+    public Mono<OrderStatusResponse> getOrderStatus(OrderStatusRequest request) {
         if (request == null || request.getOrderId() == null) {
-            throw new IllegalArgumentException("Order request and order ID must not be null");
+            return Mono.error(new IllegalArgumentException("Order request and order ID must not be null"));
         }
 
         String orderId = request.getOrderId();
         if (!isValidOrderId(orderId)) {
-            throw new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]");
+            return Mono.error(new IllegalArgumentException("Invalid order format. Expected format: ORD-[numbers]"));
         }
 
         // Generate deterministic values based on hash
@@ -67,8 +66,8 @@ public class FakeOrderPlugin implements OrderPlugin {
                 estimatedDelivery = createdAt.plus(3, ChronoUnit.DAYS);
             }
             
-            return new OrderStatusResponse(orderId, currentStatus, estimatedDelivery, 
-                                          createdAt, lastUpdated, timeline);
+            return Mono.just(new OrderStatusResponse(orderId, currentStatus, estimatedDelivery,
+                                          createdAt, lastUpdated, timeline));
         }
 
         // Standard logic
@@ -80,41 +79,44 @@ public class FakeOrderPlugin implements OrderPlugin {
             estimatedDelivery = createdAt.plus(3, ChronoUnit.DAYS);
         }
 
-        return new OrderStatusResponse(orderId, currentStatus, estimatedDelivery, 
-                                      createdAt, lastUpdated, timeline);
+        return Mono.just(new OrderStatusResponse(orderId, currentStatus, estimatedDelivery,
+                                      createdAt, lastUpdated, timeline));
     }
 
     @Override
-    public OrderCreateResponse createOrder(OrderCreateRequest request) {
+    public Mono<OrderCreateResponse> createOrder(OrderCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("Order creation request must not be null");
+            return Mono.error(new IllegalArgumentException("Order creation request must not be null"));
         }
 
         String checkoutSessionId = request.getCheckoutSessionId() != null ? 
                 request.getCheckoutSessionId() : "UNKNOWN";
+        if (checkoutSessionId.isBlank()) {
+            return Mono.error(new IllegalArgumentException("Checkout session ID must not be blank"));
+        }
         
         String paymentToken = request.getPaymentToken();
         
         // Validate payment token format (even in fake implementation for consistency)
         if (paymentToken == null || paymentToken.isEmpty()) {
-            throw new IllegalArgumentException("Payment token must not be null or empty");
+            return Mono.error(new IllegalArgumentException("Payment token must not be null or empty"));
         }
         
         // Basic token format validation: should be 'tok_' prefix or 'test_' prefix
         if (!paymentToken.matches("^(tok_|test_)[a-zA-Z0-9]{8,}$")) {
-            throw new IllegalArgumentException("Invalid payment token format. Expected tok_xxxxx or test_xxxxx");
+            return Mono.error(new IllegalArgumentException("Invalid payment token format. Expected tok_xxxxx or test_xxxxx"));
         }
         
-        String orderId = "ORD-" + UUID.randomUUID().toString()
-                .replace("-", "").substring(0, 12).toUpperCase();
+        long orderNumber = Math.abs(getDeterministicHash(checkoutSessionId + ":" + paymentToken)) % 1_000_000_000_000L;
+        String orderId = "ORD-" + String.format("%012d", orderNumber);
 
-        return new OrderCreateResponse(
+        return Mono.just(new OrderCreateResponse(
             orderId,
             checkoutSessionId,
             "CONFIRMED",
             Instant.now(),
             "Your order " + orderId + " has been placed successfully!"
-        );
+        ));
     }
 
     /**
@@ -140,7 +142,7 @@ public class FakeOrderPlugin implements OrderPlugin {
     }
 
     private boolean isValidOrderId(String orderId) {
-        return orderId != null && ORDER_ID_PATTERN.matcher(orderId).matches();
+        return orderId != null && orderId.matches("^ORD-\\d+$");
     }
 
     private long getDeterministicHash(String input) {

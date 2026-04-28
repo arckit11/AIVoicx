@@ -1,36 +1,26 @@
 package com.vnova.core.commerce.plugin;
 
-import com.vnova.core.agent.AgentIdentifier;
-import com.vnova.core.agent.AgentMetadata;
-import com.vnova.core.plugin.PluginActionHandler;
-import com.vnova.contracts.plugin.PluginAction;
-import com.vnova.contracts.plugin.PluginCommand;
-import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.execution.plugin.PluginResponseBuilder;
-import com.vnova.execution.commerce.model.OrderStatusRequest;
-import com.vnova.execution.commerce.model.OrderStatusResponse;
-import com.vnova.execution.commerce.plugin.OrderPlugin;
-import com.vnova.execution.commerce.plugin.OrderPluginManager;
-import org.springframework.stereotype.Component;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * ⚠️ DEPRECATED: This handler is deprecated and should not be used.
- * 
- * Use: com.vnova.execution.commerce.handlers.OrderStatusHandler (in Execution Layer)
- * 
- * This remains only for backward compatibility during migration.
- * It is NOT registered as a @Component and will not be discovered by Spring.
- * 
- * Commerce handler for {@link PluginAction#ORDER_STATUS}.
- *
- * <p>Delegates to the {@link OrderPluginManager} interface (not fake implementation).
- * Plugin routing is managed by configuration.</p>
- */
+import org.springframework.stereotype.Component;
+
+import com.vnova.contracts.plugin.PluginAction;
+import com.vnova.contracts.plugin.PluginCommand;
+import com.vnova.contracts.plugin.PluginResponse;
+import com.vnova.core.agent.AgentIdentifier;
+import com.vnova.core.agent.AgentMetadata;
+import com.vnova.core.plugin.PluginActionHandler;
+import com.vnova.execution.commerce.model.OrderStatusRequest;
+import com.vnova.execution.commerce.model.OrderStatusResponse;
+import com.vnova.execution.commerce.plugin.OrderPlugin;
+import com.vnova.execution.commerce.plugin.OrderPluginManager;
+import com.vnova.execution.plugin.PluginResponseBuilder;
+
+import reactor.core.publisher.Mono;
+
 @Component
 @AgentIdentifier("commerce.order-status-plugin")
 @AgentMetadata(
@@ -56,12 +46,20 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
 
     @Override
     public PluginResponse execute(PluginCommand command) {
+        return executeReactive(command).toFuture().join();
+    }
+
+    @Override
+    public Mono<PluginResponse> executeReactive(PluginCommand command) {
         Map<String, Object> payload = command.payload();
         String orderId = payload != null ? (String) payload.getOrDefault("order_id", "") : "";
 
         OrderPlugin orderPlugin = orderPluginManager.getDefaultPlugin();
-        OrderStatusResponse statusResponse = orderPlugin.getOrderStatus(new OrderStatusRequest(orderId));
+        return orderPlugin.getOrderStatus(new OrderStatusRequest(orderId))
+                .map(statusResponse -> responseBuilder.buildSuccess(command, toResult(statusResponse)));
+    }
 
+    private Map<String, Object> toResult(OrderStatusResponse statusResponse) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("order_id", statusResponse.getOrderId());
         result.put("current_status", statusResponse.getStatus());
@@ -84,6 +82,6 @@ public class OrderStatusPluginHandler implements PluginActionHandler {
             result.put("timeline", timeline);
         }
 
-        return responseBuilder.buildSuccess(command, result);
+        return result;
     }
 }

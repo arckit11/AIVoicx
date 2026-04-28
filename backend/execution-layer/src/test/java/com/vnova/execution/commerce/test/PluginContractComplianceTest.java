@@ -15,6 +15,8 @@ import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.*;
 
+import reactor.core.publisher.Mono;
+
 /**
  * Contract Compliance Test Suite for Commerce Plugins.
  * 
@@ -49,7 +51,7 @@ public class PluginContractComplianceTest {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
             OrderCreateRequest request = new OrderCreateRequest("session-123", "invalid_token");
             
-            assertThatThrownBy(() -> plugin.createOrder(request))
+            assertThatThrownBy(() -> block(plugin.createOrder(request)))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("payment token");
         }
@@ -60,7 +62,7 @@ public class PluginContractComplianceTest {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
             OrderCreateRequest request = new OrderCreateRequest("", "tok_valid1234567890");
             
-            assertThatThrownBy(() -> plugin.createOrder(request))
+            assertThatThrownBy(() -> block(plugin.createOrder(request)))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -70,7 +72,7 @@ public class PluginContractComplianceTest {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
             OrderCreateRequest request = new OrderCreateRequest("session-123", "tok_testvalidtoken");
             
-            OrderCreateResponse response = plugin.createOrder(request);
+            OrderCreateResponse response = block(plugin.createOrder(request));
             
             assertThat(response)
                     .isNotNull()
@@ -90,12 +92,12 @@ public class PluginContractComplianceTest {
             
             // Create an order first
             OrderCreateRequest createRequest = new OrderCreateRequest("session-456", "tok_testvalidtoken");
-            OrderCreateResponse createResponse = plugin.createOrder(createRequest);
+            OrderCreateResponse createResponse = block(plugin.createOrder(createRequest));
             String orderId = createResponse.getOrderId();
             
             // Retrieve its status
             OrderStatusRequest statusRequest = new OrderStatusRequest(orderId);
-            OrderStatusResponse statusResponse = plugin.getOrderStatus(statusRequest);
+            OrderStatusResponse statusResponse = block(plugin.getOrderStatus(statusRequest));
             
             assertThat(statusResponse)
                     .isNotNull()
@@ -113,13 +115,13 @@ public class PluginContractComplianceTest {
             
             // Create order
             OrderCreateRequest createRequest = new OrderCreateRequest("session-789", "tok_testvalidtoken");
-            OrderCreateResponse createResponse = plugin.createOrder(createRequest);
+            OrderCreateResponse createResponse = block(plugin.createOrder(createRequest));
             String orderId = createResponse.getOrderId();
             
             // Get status twice
             OrderStatusRequest statusRequest = new OrderStatusRequest(orderId);
-            OrderStatusResponse response1 = plugin.getOrderStatus(statusRequest);
-            OrderStatusResponse response2 = plugin.getOrderStatus(statusRequest);
+            OrderStatusResponse response1 = block(plugin.getOrderStatus(statusRequest));
+            OrderStatusResponse response2 = block(plugin.getOrderStatus(statusRequest));
             
             // Should be identical
             assertThat(response1.getStatus()).isEqualTo(response2.getStatus());
@@ -141,7 +143,7 @@ public class PluginContractComplianceTest {
             CartPlugin plugin = cartPluginManager.getDefaultPlugin();
             CartRequest request = new CartRequest("", "PROD001", 1);
             
-            assertThatThrownBy(() -> plugin.addToCart(request))
+            assertThatThrownBy(() -> block(plugin.addToCart(request)))
                     .isInstanceOf(Exception.class);
         }
 
@@ -151,7 +153,7 @@ public class PluginContractComplianceTest {
             CartPlugin plugin = cartPluginManager.getDefaultPlugin();
             CartRequest request = new CartRequest("session-1", "PROD001", 0);
             
-            assertThatThrownBy(() -> plugin.addToCart(request))
+            assertThatThrownBy(() -> block(plugin.addToCart(request)))
                     .isInstanceOf(Exception.class);
         }
 
@@ -161,7 +163,7 @@ public class PluginContractComplianceTest {
             CartPlugin plugin = cartPluginManager.getDefaultPlugin();
             CartRequest request = new CartRequest("session-cart-1", "PROD001", 2);
             
-            CartResponse response = plugin.addToCart(request);
+            CartResponse response = block(plugin.addToCart(request));
             
             assertThat(response)
                     .isNotNull()
@@ -173,16 +175,16 @@ public class PluginContractComplianceTest {
         @DisplayName("Should increment quantity on duplicate add (not create duplicate)")
         void testDuplicateAddIncrementsQuantity() {
             CartPlugin plugin = cartPluginManager.getDefaultPlugin();
-            CartRequest request1 = new CartRequest("session-cart-2", "PROD002", 2);
-            CartRequest request2 = new CartRequest("session-cart-2", "PROD002", 3);
+            CartRequest request1 = new CartRequest("session-cart-2", "PROD001", 2);
+            CartRequest request2 = new CartRequest("session-cart-2", "PROD001", 3);
             
-            CartResponse response1 = plugin.addToCart(request1);
-            CartResponse response2 = plugin.addToCart(request2);
+            CartResponse response1 = block(plugin.addToCart(request1));
+            CartResponse response2 = block(plugin.addToCart(request2));
             
-            // Second add should increment quantity, not create duplicate
-            // Total should increase by 3, not be doubled
-            assertThat(response2.getTotalItems())
-                    .isGreaterThan(response1.getTotalItems());
+            assertThat(response1.getItems()).hasSize(1);
+            assertThat(response2.getItems()).hasSize(1);
+            assertThat(response1.getItems().get(0).get("quantity")).isEqualTo(2);
+            assertThat(response2.getItems().get(0).get("quantity")).isEqualTo(5);
         }
 
         @Test
@@ -192,14 +194,14 @@ public class PluginContractComplianceTest {
             
             // Create cart for session 1
             CartRequest request1 = new CartRequest("session-a", "PROD001", 1);
-            CartResponse cart1 = plugin.addToCart(request1);
+            CartResponse cart1 = block(plugin.addToCart(request1));
             
             // Create cart for session 2
-            CartRequest request2 = new CartRequest("session-b", "PROD002", 2);
-            CartResponse cart2 = plugin.addToCart(request2);
+            CartRequest request2 = new CartRequest("session-b", "PROD003", 2);
+            CartResponse cart2 = block(plugin.addToCart(request2));
             
-            // Session carts should be independent
-            assertThat(cart1.getTotalItems()).isNotEqualTo(cart2.getTotalItems());
+            assertThat(cart1.getItems().get(0).get("sku_id")).isEqualTo("PROD001");
+            assertThat(cart2.getItems().get(0).get("sku_id")).isEqualTo("PROD003");
         }
 
         @Test
@@ -209,11 +211,11 @@ public class PluginContractComplianceTest {
             
             // Add item
             CartRequest addRequest = new CartRequest("session-view", "PROD001", 1);
-            plugin.addToCart(addRequest);
+            block(plugin.addToCart(addRequest));
             
             // View twice
-            CartResponse response1 = plugin.viewCart("session-view");
-            CartResponse response2 = plugin.viewCart("session-view");
+            CartResponse response1 = block(plugin.viewCart("session-view"));
+            CartResponse response2 = block(plugin.viewCart("session-view"));
             
             // Should be identical
             assertThat(response1.getTotalItems()).isEqualTo(response2.getTotalItems());
@@ -227,7 +229,7 @@ public class PluginContractComplianceTest {
             
             // Add item with known price
             CartRequest request = new CartRequest("session-calc", "PROD001", 2);
-            CartResponse response = plugin.addToCart(request);
+            CartResponse response = block(plugin.addToCart(request));
             
             // Total should be BigDecimal (precise, no rounding errors)
             assertThat(response.getTotal())
@@ -241,12 +243,12 @@ public class PluginContractComplianceTest {
             
             // Add items
             CartRequest addRequest = new CartRequest("session-remove", "PROD001", 2);
-            CartResponse afterAdd = plugin.addToCart(addRequest);
+            CartResponse afterAdd = block(plugin.addToCart(addRequest));
             int itemsAfterAdd = afterAdd.getTotalItems();
             
             // Remove item
             CartRequest removeRequest = new CartRequest("session-remove", "PROD001", null);
-            CartResponse afterRemove = plugin.removeFromCart(removeRequest);
+            CartResponse afterRemove = block(plugin.removeFromCart(removeRequest));
             
             // Items should decrease
             assertThat(afterRemove.getTotalItems())
@@ -266,8 +268,8 @@ public class PluginContractComplianceTest {
         @DisplayName("All responses should include timestamp")
         void testResponsesIncludeTimestamp() {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
-            OrderCreateResponse response = plugin.createOrder(
-                    new OrderCreateRequest("session-ts", "tok_testvalidtoken"));
+            OrderCreateResponse response = block(plugin.createOrder(
+                    new OrderCreateRequest("session-ts", "tok_testvalidtoken")));
             
             assertThat(response.getCreatedAt()).isNotNull();
         }
@@ -277,10 +279,14 @@ public class PluginContractComplianceTest {
         void testErrorResponseFormat() {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
             
-            assertThatThrownBy(() -> plugin.createOrder(
-                    new OrderCreateRequest("session-err", "invalid")))
+            assertThatThrownBy(() -> block(plugin.createOrder(
+                    new OrderCreateRequest("session-err", "invalid"))))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("payment");
         }
+    }
+
+    private static <T> T block(Mono<T> mono) {
+        return mono.block();
     }
 }

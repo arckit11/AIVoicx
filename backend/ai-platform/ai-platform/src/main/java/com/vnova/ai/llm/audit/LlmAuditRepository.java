@@ -1,25 +1,25 @@
 package com.vnova.ai.llm.audit;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.reactive.ReactiveCrudRepository;
+import reactor.core.publisher.Flux;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
-public interface LlmAuditRepository extends JpaRepository<LlmAuditRecord, UUID> {
-    List<LlmAuditRecord> findByRequestIdOrderByEventTimestampAsc(String requestId);
+public interface LlmAuditRepository extends ReactiveCrudRepository<LlmAuditRecord, UUID> {
+    Flux<LlmAuditRecord> findByRequestIdOrderByEventTimestampAsc(String requestId);
 
-    List<LlmAuditRecord> findByCorrelationIdOrderByEventTimestampAsc(String correlationId);
+    Flux<LlmAuditRecord> findByCorrelationIdOrderByEventTimestampAsc(String correlationId);
 
-    List<LlmAuditRecord> findByTenantIdAndEventTimestampBetweenOrderByEventTimestampAsc(
+    Flux<LlmAuditRecord> findByTenantIdAndEventTimestampBetweenOrderByEventTimestampAsc(
             String tenantId,
             Instant from,
             Instant to
     );
 
-    List<LlmAuditRecord> findBySessionIdOrderByEventTimestampAsc(String sessionId);
+    Flux<LlmAuditRecord> findBySessionIdOrderByEventTimestampAsc(String sessionId);
 
-    List<LlmAuditRecord> findByTenantIdAndProviderAndModelAndEventTimestampBetweenOrderByEventTimestampAsc(
+    Flux<LlmAuditRecord> findByTenantIdAndProviderAndModelAndEventTimestampBetweenOrderByEventTimestampAsc(
             String tenantId,
             String provider,
             String model,

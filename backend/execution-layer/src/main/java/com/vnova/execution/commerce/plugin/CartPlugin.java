@@ -4,6 +4,8 @@ import com.vnova.execution.commerce.model.Cart;
 import com.vnova.execution.commerce.model.CartRequest;
 import com.vnova.execution.commerce.model.CartResponse;
 
+import reactor.core.publisher.Mono;
+
 /**
  * Plugin contract for shopping cart operations.
  * Enables multi-tenant, multi-provider cart management (fake, in-memory, database-backed, etc).
@@ -30,7 +32,7 @@ public interface CartPlugin {
      * @param customerId Customer identifier
      * @return New empty cart
      */
-    Cart createCart(String customerId);
+    Mono<Cart> createCart(String customerId);
 
     /**
      * Add item to cart.
@@ -49,7 +51,7 @@ public interface CartPlugin {
      * @param request Add to cart request
      * @return Updated cart response
      */
-    CartResponse addToCart(CartRequest request);
+    Mono<CartResponse> addToCart(CartRequest request);
 
     /**
      * Remove item from cart.
@@ -66,7 +68,7 @@ public interface CartPlugin {
      * @param request Remove from cart request
      * @return Updated cart response
      */
-    CartResponse removeFromCart(CartRequest request);
+    Mono<CartResponse> removeFromCart(CartRequest request);
 
     /**
      * View current cart contents.
@@ -74,7 +76,7 @@ public interface CartPlugin {
      * @param sessionId Cart session identifier
      * @return Current cart response
      */
-    CartResponse viewCart(String sessionId);
+    Mono<CartResponse> viewCart(String sessionId);
 
     /**
      * Get cart by ID.
@@ -82,5 +84,5 @@ public interface CartPlugin {
      * @param cartId Cart identifier
      * @return Cart object or null if not found
      */
-    Cart getCart(String cartId);
+    Mono<Cart> getCart(String cartId);
 }

@@ -1,7 +1,5 @@
 package com.vnova.core.commerce.controller;
 
-import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,6 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.vnova.execution.plugin.ProductExecutionGateway;
 import com.vnova.execution.plugin.model.Product;
+
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 
 /**
  * REST API controller for product catalog operations.
@@ -31,9 +32,8 @@ public class ProductController {
      * Retrieve all products
      */
     @GetMapping
-    public ResponseEntity<List<Product>> getAllProducts() {
-        List<Product> products = productGateway.getAllProducts();
-        return ResponseEntity.ok(products);
+    public Flux<Product> getAllProducts() {
+        return productGateway.getAllProducts();
     }
     
     /**
@@ -41,10 +41,10 @@ public class ProductController {
      * Retrieve a specific product by ID
      */
     @GetMapping("/{productId}")
-    public ResponseEntity<Product> getProductById(@PathVariable String productId) {
+    public Mono<ResponseEntity<Product>> getProductById(@PathVariable String productId) {
         return productGateway.getProductById(productId)
-            .map(ResponseEntity::ok)
-            .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(ResponseEntity::ok)
+                .defaultIfEmpty(ResponseEntity.notFound().build());
     }
     
     /**
@@ -52,9 +52,8 @@ public class ProductController {
      * Retrieve all products in a category
      */
     @GetMapping("/category/{category}")
-    public ResponseEntity<List<Product>> getProductsByCategory(@PathVariable String category) {
-        List<Product> products = productGateway.getProductsByCategory(category);
-        return ResponseEntity.ok(products);
+    public Flux<Product> getProductsByCategory(@PathVariable String category) {
+        return productGateway.getProductsByCategory(category);
     }
     
     /**
@@ -62,8 +61,7 @@ public class ProductController {
      * Search products by name or description
      */
     @GetMapping("/search")
-    public ResponseEntity<List<Product>> searchProducts(@RequestParam(name = "q") String query) {
-        List<Product> products = productGateway.searchProducts(query);
-        return ResponseEntity.ok(products);
+    public Flux<Product> searchProducts(@RequestParam(name = "q") String query) {
+        return productGateway.searchProducts(query);
     }
 }

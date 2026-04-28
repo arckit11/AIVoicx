@@ -1,28 +1,24 @@
 package com.vnova.core.decision.intent.event;
 
+import java.time.Instant;
+import java.util.Set;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.vnova.core.decision.intent.NormalizedIntent;
 import com.vnova.core.decision.intent.ambiguity.AmbiguityEvaluation;
 import com.vnova.core.decision.intent.ambiguity.AmbiguityReason;
 import com.vnova.core.events.PlatformEventDispatcher;
-import com.vnova.core.decision.intent.NormalizedIntent;
 import com.vnova.core.logging.AuditEventService;
 import com.vnova.observability.logging.LogConstants;
+
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
-import java.time.Instant;
-import java.util.Set;
-
-/**
- * Publishes decision-layer intent events for observability and auditing.
- *
- * <p>Publishing is best-effort and must not affect routing decisions.</p>
- */
 @Component
 public class IntentEventPublisher {
 

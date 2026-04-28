@@ -10,10 +10,11 @@ import com.vnova.ai.llm.support.RequestContextHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
 import java.time.Clock;
 import java.time.Instant;
+import java.util.concurrent.CompletionException;
 import java.util.Map;
+import reactor.core.publisher.Mono;
 
 @Service
 public class LlmAuditService {
@@ -37,17 +38,17 @@ public class LlmAuditService {
         this.clock = clock;
     }
 
-    public void captureRequestReceived(LlmRequest request, String provider, String model) {
-        append(request, provider, model, LlmAuditStatus.REQUEST_RECEIVED, false, null, null, null, null, null);
+    public Mono<Void> captureRequestReceivedReactive(LlmRequest request, String provider, String model) {
+        return appendReactive(request, provider, model, LlmAuditStatus.REQUEST_RECEIVED, false, null, null, null, null, null);
     }
 
-    public void capturePromptSanitized(
+    public Mono<Void> capturePromptSanitizedReactive(
             LlmRequest request,
             String provider,
             String model,
             PromptSanitizationResult sanitizationResult
     ) {
-        append(
+        return appendReactive(
                 request,
                 provider,
                 model,
@@ -61,13 +62,13 @@ public class LlmAuditService {
         );
     }
 
-    public void captureRequestBlocked(
+    public Mono<Void> captureRequestBlockedReactive(
             LlmRequest request,
             String provider,
             String model,
             PromptSanitizationResult sanitizationResult
     ) {
-        append(
+        return appendReactive(
                 request,
                 provider,
                 model,
@@ -81,13 +82,13 @@ public class LlmAuditService {
         );
     }
 
-    public void captureProviderCallStarted(
+    public Mono<Void> captureProviderCallStartedReactive(
             LlmRequest request,
             String provider,
             String model,
             PromptSanitizationResult sanitizationResult
     ) {
-        append(
+        return appendReactive(
                 request,
                 provider,
                 model,
@@ -101,14 +102,14 @@ public class LlmAuditService {
         );
     }
 
-    public void captureProviderResponse(
+    public Mono<Void> captureProviderResponseReactive(
             LlmRequest request,
             String provider,
             String model,
             PromptSanitizationResult sanitizationResult,
             String tokenUsageReference
     ) {
-        append(
+        return appendReactive(
                 request,
                 provider,
                 model,
@@ -122,14 +123,14 @@ public class LlmAuditService {
         );
     }
 
-    public void captureProviderFailure(
+    public Mono<Void> captureProviderFailureReactive(
             LlmRequest request,
             String provider,
             String model,
             PromptSanitizationResult sanitizationResult,
             Throwable error
     ) {
-        append(
+        return appendReactive(
                 request,
                 provider,
                 model,
@@ -144,7 +145,7 @@ public class LlmAuditService {
     }
 
     @SuppressWarnings("null")
-    private void append(
+    private Mono<Void> appendReactive(
             LlmRequest request,
             String provider,
             String model,
@@ -194,29 +195,79 @@ public class LlmAuditService {
                 eventTimestamp == null ? Instant.now(clock) : eventTimestamp
         );
 
-        try {
-            repository.save(record);
-        } catch (RuntimeException ex) {
-            log.error(
-                    "LLM_AUDIT_PERSIST_FAILURE tenant={} request={} status={} reason={}",
-                    request.tenantId(),
-                    request.requestId(),
-                    status,
-                    SecretRedactionUtil.redactErrorMessage(ex.getMessage())
-            );
-            return;
-        }
+        return Mono.defer(() -> repository.save(record))
+                .onErrorResume(ex -> {
+                    log.error(
+                            "LLM_AUDIT_PERSIST_FAILURE tenant={} request={} status={} reason={}",
+                            request.tenantId(),
+                            request.requestId(),
+                            status,
+                            SecretRedactionUtil.redactErrorMessage(ex.getMessage())
+                    );
+                    return Mono.empty();
+                })
+                .flatMap(saved -> Mono.fromRunnable(() -> eventPublisher.publish(LlmAuditEvent.from(saved)))
+                        .onErrorResume(ex -> {
+                            log.error(
+                                    "LLM_AUDIT_EVENT_PUBLISH_FAILURE auditId={} request={} reason={}",
+                                    saved.getAuditId(),
+                                    request.requestId(),
+                                    SecretRedactionUtil.redactErrorMessage(ex.getMessage())
+                            );
+                            return Mono.empty();
+                        }))
+                .then();
+    }
 
-        try {
-            eventPublisher.publish(LlmAuditEvent.from(record));
-        } catch (RuntimeException ex) {
-            log.error(
-                    "LLM_AUDIT_EVENT_PUBLISH_FAILURE auditId={} request={} reason={}",
-                    record.getAuditId(),
-                    request.requestId(),
-                    SecretRedactionUtil.redactErrorMessage(ex.getMessage())
-            );
-        }
+    public void captureRequestReceived(LlmRequest request, String provider, String model) {
+        joinReactive(captureRequestReceivedReactive(request, provider, model));
+    }
+
+    public void capturePromptSanitized(
+            LlmRequest request,
+            String provider,
+            String model,
+            PromptSanitizationResult sanitizationResult
+    ) {
+        joinReactive(capturePromptSanitizedReactive(request, provider, model, sanitizationResult));
+    }
+
+    public void captureRequestBlocked(
+            LlmRequest request,
+            String provider,
+            String model,
+            PromptSanitizationResult sanitizationResult
+    ) {
+        joinReactive(captureRequestBlockedReactive(request, provider, model, sanitizationResult));
+    }
+
+    public void captureProviderCallStarted(
+            LlmRequest request,
+            String provider,
+            String model,
+            PromptSanitizationResult sanitizationResult
+    ) {
+        joinReactive(captureProviderCallStartedReactive(request, provider, model, sanitizationResult));
+    }
+
+    public void captureProviderResponse(
+            LlmRequest request,
+            String provider,
+            String model,
+            PromptSanitizationResult sanitizationResult,
+            String tokenUsageReference
+    ) {
+        joinReactive(captureProviderResponseReactive(request, provider, model, sanitizationResult, tokenUsageReference));
+    }
+
+    public void captureProviderFailure(
+            LlmRequest request,
+            String provider,
+            String model,
+            PromptSanitizationResult sanitizationResult,
+            Throwable error
+    ) {
+        joinReactive(captureProviderFailureReactive(request, provider, model, sanitizationResult, error));
     }
 
     private String extractEndpoint(Map<String, Object> metadata) {
@@ -258,5 +309,16 @@ public class LlmAuditService {
             return value;
         }
         return value.substring(0, maxLength);
+    }
+
+    private void joinReactive(Mono<Void> operation) {
+        try {
+            operation.toFuture().join();
+        } catch (CompletionException ex) {
+            if (ex.getCause() instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw ex;
+        }
     }
 }

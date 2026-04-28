@@ -26,6 +26,9 @@ public final class ErrorCodes {
     /** The request failed validation. */
     public static final String VALIDATION_FAILED = "VALIDATION_FAILED";
 
+    /** A user already exists for the requested unique identifier. */
+    public static final String USER_ALREADY_EXISTS = "USER_ALREADY_EXISTS";
+
     /** The session has expired due to inactivity. */
     public static final String SESSION_EXPIRED = "SESSION_EXPIRED";
 

@@ -131,10 +131,9 @@ public class MemoryAuthorizationService {
 
             return eventDispatcher.publish(ctx -> new TenantAccessViolationEvent(
                     entityId,
-                    ctx.withTenantId(requestedTenantId),
-                    actualTenantId,
                     requestedTenantId,
-                    null,
+                    actualTenantId,
+                    ctx.withTenantId(requestedTenantId),
                     idGenerator,
                     timeProvider))
                     .then(Mono.error(new MemoryRecordAccessDeniedException("Tenant mismatch for memory namespace access")));

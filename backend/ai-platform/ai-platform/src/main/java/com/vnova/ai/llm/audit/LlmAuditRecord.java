@@ -1,87 +1,74 @@
 package com.vnova.ai.llm.audit;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
 import com.vnova.ai.utils.DeterministicUUID; 
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
-@Entity
-@Table(name = "llm_audit",
-        indexes = {
-                @Index(name = "idx_llm_audit_tenant_time", columnList = "tenant_id,event_timestamp"),
-                @Index(name = "idx_llm_audit_request_id", columnList = "request_id"),
-                @Index(name = "idx_llm_audit_session_id", columnList = "session_id"),
-                @Index(name = "idx_llm_audit_provider_model", columnList = "provider,model"),
-                @Index(name = "idx_llm_audit_correlation_id", columnList = "correlation_id")
-        })
+@Table("llm_audit")
 public class LlmAuditRecord {
 
     @Id
-    @Column(name = "audit_id", nullable = false)
+    @Column("audit_id")
     private UUID auditId;
 
-    @Column(name = "tenant_id", nullable = false, length = 100)
+    @Column("tenant_id")
     private String tenantId;
 
-    @Column(name = "session_id", nullable = false, length = 100)
+    @Column("session_id")
     private String sessionId;
 
-    @Column(name = "request_id", nullable = false, length = 100)
+    @Column("request_id")
     private String requestId;
 
-    @Column(name = "correlation_id", length = 100)
+    @Column("correlation_id")
     private String correlationId;
 
-    @Column(name = "provider", nullable = false, length = 50)
+    @Column("provider")
     private String provider;
 
-    @Column(name = "model", nullable = false, length = 100)
+    @Column("model")
     private String model;
 
-    @Column(name = "use_case", nullable = false, length = 100)
+    @Column("use_case")
     private String useCase;
 
-    @Column(name = "endpoint", nullable = false, length = 150)
+    @Column("endpoint")
     private String endpoint;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 50)
+    @Column("status")
     private LlmAuditStatus status;
 
-    @Column(name = "blocked", nullable = false)
+    @Column("blocked")
     private boolean blocked;
 
-    @Column(name = "sanitization_action", nullable = false, length = 20)
+    @Column("sanitization_action")
     private String sanitizationAction;
 
-    @Column(name = "sanitization_rules", nullable = false, length = 500)
+    @Column("sanitization_rules")
     private String sanitizationRules;
 
-    @Column(name = "sanitized_prompt", columnDefinition = "TEXT")
+    @Column("sanitized_prompt")
     private String sanitizedPrompt;
 
-    @Column(name = "prompt_hash", length = 64)
+    @Column("prompt_hash")
     private String promptHash;
 
-    @Column(name = "token_usage_reference", length = 100)
+    @Column("token_usage_reference")
     private String tokenUsageReference;
 
-    @Column(name = "error_type", length = 100)
+    @Column("error_type")
     private String errorType;
 
-    @Column(name = "error_message", length = 500)
+    @Column("error_message")
     private String errorMessage;
 
-    @Column(name = "event_timestamp", nullable = false)
+    @Column("event_timestamp")
     private Instant eventTimestamp;
 
-    @Column(name = "schema_version", nullable = false, length = 10)
+    @Column("schema_version")
     private String schemaVersion;
 
     protected LlmAuditRecord() {
@@ -108,8 +95,8 @@ public class LlmAuditRecord {
             Instant eventTimestamp
     ) {
         LlmAuditRecord record = new LlmAuditRecord();
- long seed = (tenantId + requestId + eventTimestamp.toEpochMilli()).hashCode(); // single-threaded
-record.auditId = DeterministicUUID.fromSeed(seed);
+        long seed = (tenantId + requestId + eventTimestamp.toEpochMilli()).hashCode();
+        record.auditId = DeterministicUUID.fromSeed(seed);
         record.tenantId = tenantId;
         record.sessionId = sessionId;
         record.requestId = requestId;

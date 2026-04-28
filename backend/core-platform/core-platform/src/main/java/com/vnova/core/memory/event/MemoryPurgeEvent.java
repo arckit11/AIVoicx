@@ -9,8 +9,13 @@ public class MemoryPurgeEvent extends BaseMemoryEvent {
 
     private final Instant timestamp;
 
-    public MemoryPurgeEvent(String tenantId, String sessionId) {
-        super(tenantId, sessionId);
+    public MemoryPurgeEvent(
+            String correlationId,
+            String tenantId,
+            String sessionId,
+            com.vnova.observability.event.EventIdGenerator idGenerator,
+            com.vnova.observability.event.EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.timestamp = Instant.now();
     }
 

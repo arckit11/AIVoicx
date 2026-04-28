@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,7 +50,7 @@ class DefaultLLMServiceExecutionRecordingTest {
         session.setUserId(userId);
 
         when(adapter.getProvider()).thenReturn(LLMProvider.GEMINI);
-        when(adapter.generate(request)).thenReturn(response);
+        when(adapter.generateReactive(request)).thenReturn(Mono.just(response));
         when(sessionRepository.findById(sessionId)).thenReturn(Mono.just(session));
         when(executionRecorder.startRecording(
                 org.mockito.ArgumentMatchers.anyString(),
@@ -57,7 +58,7 @@ class DefaultLLMServiceExecutionRecordingTest {
                 eq(tenantId),
                 eq(userId)))
                 .thenReturn(Mono.just(new ExecutionTraceEntity()));
-        when(executionRecorder.recordStep(
+        when(executionRecorder.recordStepReactive(
                 org.mockito.ArgumentMatchers.anyString(),
                 eq(sessionId.toString()),
                 eq("LLM_ADAPTER"),
@@ -67,7 +68,7 @@ class DefaultLLMServiceExecutionRecordingTest {
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString(),
                 eq(null)))
-                .thenReturn(new ExecutionStepLog());
+                .thenReturn(Mono.just(new ExecutionStepLog()));
         when(executionRecorder.completeRecording(
                 org.mockito.ArgumentMatchers.anyString(),
                 eq(1),
@@ -80,7 +81,7 @@ class DefaultLLMServiceExecutionRecordingTest {
         assertEquals("Tracing enabled", actual.getContent());
 
         ArgumentCaptor<String> executionIdCaptor = ArgumentCaptor.forClass(String.class);
-        verify(executionRecorder).recordStep(
+        verify(executionRecorder, atLeastOnce()).recordStepReactive(
                 executionIdCaptor.capture(),
                 eq(sessionId.toString()),
                 eq("LLM_ADAPTER"),

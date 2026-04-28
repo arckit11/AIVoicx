@@ -9,6 +9,7 @@ import com.vnova.ai.logging.ModelRoutingLogger;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collections;
+import reactor.core.publisher.Mono;
 
 public class GeminiAdapter implements LlmClient {
 
@@ -24,30 +25,28 @@ public class GeminiAdapter implements LlmClient {
     }
 
     @Override
-    public LlmResponse generate(LlmRequest request) {
+    public Mono<LlmResponse> generateReactive(LlmRequest request) {
 
-        // Log incoming request
-        routingLogger.logRequest(request);
+        return Mono.fromSupplier(() -> {
+            routingLogger.logRequest(request);
 
-        // Create dummy response
-        LlmResponse response = new LlmResponse(
-                "Gemini",
-                request.model(),
-                "This is a dummy response for prompt: " + request.prompt(),
-                "NONE",
-                Collections.emptyMap(),
-                new TokenUsage(
-                        "dummy-prompt-id",
-                        "dummy-response-id",
-                        0, 0, 0, 0, 0, 0,
-                        BigDecimal.ZERO,
-                        Instant.now()),
-                "dummy-response-id");
+            LlmResponse response = new LlmResponse(
+                    "Gemini",
+                    request.model(),
+                    "This is a dummy response for prompt: " + request.prompt(),
+                    "NONE",
+                    Collections.emptyMap(),
+                    new TokenUsage(
+                            "dummy-prompt-id",
+                            "dummy-response-id",
+                            0, 0, 0, 0, 0, 0,
+                            BigDecimal.ZERO,
+                            Instant.now()),
+                    "dummy-response-id");
 
-        // Log the response
-        routingLogger.logResponse(request, response);
-
-        return response;
+            routingLogger.logResponse(request, response);
+            return response;
+        });
     }
 }
 

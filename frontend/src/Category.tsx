@@ -1,33 +1,91 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { useCartStore } from './store';
 import { commerceService } from './services/commerceService';
 
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  all: ['all', 'everything', 'catalog', 'catalogue', 'products'],
+  electronics: ['electronics', 'gadgets', 'tech'],
+  fashion: ['fashion', 'apparel', 'clothing'],
+  accessories: ['accessories', 'accessory'],
+  home: ['home', 'furniture', 'kitchen', 'decor'],
+  beauty: ['beauty', 'skincare', 'makeup', 'personal-care'],
+  sports: ['sports', 'fitness', 'outdoors'],
+  books: ['books', 'book'],
+  stationery: ['stationery', 'office-supplies'],
+};
+
+function normalizeCategory(rawCategory: string): string {
+  const normalized = rawCategory.trim().toLowerCase();
+
+  for (const [canonicalCategory, aliases] of Object.entries(CATEGORY_ALIASES)) {
+    if (aliases.includes(normalized)) {
+      return canonicalCategory;
+    }
+  }
+
+  return normalized;
+}
+
 export default function Category() {
   const { id } = useParams<{ id: string }>();
-  const categoryId = id ? id.toLowerCase() : '';
+  const [searchParams] = useSearchParams();
+  const categoryId = normalizeCategory(id || 'all');
   const { products } = useCartStore();
-  
-  console.log('Category component - id param:', id);
-  console.log('Category component - categoryId (lowercased):', categoryId);
-  console.log('Category component - total products available:', products.length);
-  console.log('Category component - products from store:', products);
-  
-  const categoryProducts = products.filter(p => {
-    console.log(`Comparing product category "${p.category}" with "${categoryId}"`);
-    return p.category === categoryId;
-  });
-  console.log('Category component - filtered products:', categoryProducts.length);
   const addItem = useCartStore(state => state.addItem);
+  const query = searchParams.get('q')?.trim().toLowerCase() || '';
+  const minPrice = Number(searchParams.get('minPrice') || '');
+  const maxPrice = Number(searchParams.get('maxPrice') || '');
+  const stock = searchParams.get('stock')?.trim().toUpperCase() || '';
+
+  const categoryProducts = products.filter((product) => {
+    const normalizedPrimaryCategory = normalizeCategory(product.category);
+    const normalizedSecondaryCategories = (product.categories || []).map(normalizeCategory);
+    const matchesCategory = categoryId === 'all'
+      || normalizedPrimaryCategory === categoryId
+      || normalizedSecondaryCategories.includes(categoryId);
+
+    if (!matchesCategory) {
+      return false;
+    }
+
+    const haystack = [
+      product.name,
+      product.description,
+      product.category,
+      ...(product.categories || []),
+    ].join(' ').toLowerCase();
+
+    const matchesQuery = !query || haystack.includes(query);
+    const matchesMinPrice = Number.isNaN(minPrice) || product.price >= minPrice;
+    const matchesMaxPrice = Number.isNaN(maxPrice) || product.price <= maxPrice;
+    const matchesStock = !stock
+      || (stock === 'IN_STOCK' && product.stockState !== 'OUT_OF_STOCK')
+      || product.stockState === stock;
+
+    return matchesQuery && matchesMinPrice && matchesMaxPrice && matchesStock;
+  });
 
   // Capitalize title
-  const title = categoryId.charAt(0).toUpperCase() + categoryId.slice(1);
+  const title = categoryId === 'all'
+    ? 'All Products'
+    : categoryId.charAt(0).toUpperCase() + categoryId.slice(1);
+  const activeFilters = [
+    query ? `matching "${query}"` : null,
+    !Number.isNaN(minPrice) ? `from $${minPrice.toFixed(2)}` : null,
+    !Number.isNaN(maxPrice) ? `up to $${maxPrice.toFixed(2)}` : null,
+    stock ? stock.replaceAll('_', ' ').toLowerCase() : null,
+  ].filter(Boolean).join(', ');
 
   if (categoryProducts.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Category Not Found</h2>
-        <p className="text-gray-500 mb-6">We couldn't find any products in this category.</p>
+        <p className="text-gray-500 mb-6">
+          {activeFilters
+            ? `We couldn't find any products ${activeFilters} in ${title.toLowerCase()}.`
+            : 'We couldn\'t find any products in this category.'}
+        </p>
         <Link to="/" className="text-indigo-600 font-medium hover:text-indigo-700">Return to Home</Link>
       </div>
     );
@@ -38,7 +96,9 @@ export default function Category() {
       <div className="mb-12 border-b border-gray-100 pb-8">
         <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">{title}</h1>
         <p className="mt-4 text-lg text-gray-500 max-w-2xl">
-          Browse our premium selection of {categoryId} engineered for quality, style, and everyday lifestyle integration.
+          {activeFilters
+            ? `Showing ${categoryProducts.length} products ${activeFilters}.`
+            : `Browse our premium selection of ${categoryId} engineered for quality, style, and everyday lifestyle integration.`}
         </p>
       </div>
 

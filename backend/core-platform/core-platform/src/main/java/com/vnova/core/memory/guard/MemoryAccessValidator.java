@@ -55,10 +55,9 @@ public class MemoryAccessValidator {
                     authenticatedTenantId, entityTenantId);
             eventDispatcher.publish(ctx -> new TenantAccessViolationEvent(
                     UNKNOWN_ENTITY_ID,
-                    ctx.withTenantId(authenticatedTenantId),
-                    entityTenantId,
                     authenticatedTenantId,
-                    null,
+                    entityTenantId,
+                    ctx.withTenantId(authenticatedTenantId),
                     idGenerator,
                     timeProvider)).block();
             throw new TenantAccessDeniedException(UNKNOWN_ENTITY_ID, authenticatedTenantId, entityTenantId);
@@ -85,10 +84,9 @@ public class MemoryAccessValidator {
                     sessionId, authenticatedTenantId, entityTenantId);
             eventDispatcher.publish(ctx -> new TenantAccessViolationEvent(
                     sessionId,
-                    ctx.withSessionId(sessionId).withTenantId(authenticatedTenantId),
-                    entityTenantId,
                     authenticatedTenantId,
-                    null,
+                    entityTenantId,
+                    ctx.withSessionId(sessionId).withTenantId(authenticatedTenantId),
                     idGenerator,
                     timeProvider)).block();
             throw new TenantAccessDeniedException(sessionId, authenticatedTenantId, entityTenantId);

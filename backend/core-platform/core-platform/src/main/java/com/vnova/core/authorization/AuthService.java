@@ -3,57 +3,38 @@ package com.vnova.core.authorization;
 import com.vnova.core.authorization.dto.LoginResponse;
 import com.vnova.core.authorization.entity.UserCredentialEntity;
 import com.vnova.core.authorization.repository.UserCredentialRepository;
+import com.vnova.core.exception.CoreException;
+import com.vnova.core.exception.ErrorCodes;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
-import java.time.Instant;
-import java.util.Locale;
-import java.util.UUID;
-
-/**
- * Authentication service responsible for:
- * <ul>
- *   <li>Verifying user credentials against the database</li>
- *   <li>Generating signed JWT tokens on successful authentication</li>
- * </ul>
- *
- * <p>The AI layer must never perform authentication checks.
- * Authentication is completed here before the AI pipeline is invoked.</p>
- */
 @Service
 public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UserCredentialRepository userCredentialRepository;
-    private final R2dbcEntityTemplate r2dbcEntityTemplate;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtility jwtUtility;
 
-    public AuthService(UserCredentialRepository userCredentialRepository,
-                       R2dbcEntityTemplate r2dbcEntityTemplate,
-                       PasswordEncoder passwordEncoder,
-                       JwtUtility jwtUtility) {
+    public AuthService(
+            UserCredentialRepository userCredentialRepository,
+            PasswordEncoder passwordEncoder,
+            JwtUtility jwtUtility) {
         this.userCredentialRepository = userCredentialRepository;
-        this.r2dbcEntityTemplate = r2dbcEntityTemplate;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtility = jwtUtility;
     }
 
-    /**
-     * Authenticates a user by email and password.
-     *
-     * @param email    user's email
-     * @param password plaintext password
-     * @return a Mono containing the LoginResponse with JWT, or empty if authentication fails
-     */
     public Mono<LoginResponse> authenticate(String email, String password) {
-        String normalizedEmail = normalizeEmail(email);
-
+        String normalizedEmail = normalizeEmailForLookup(email);
         if (normalizedEmail == null || password == null || password.isBlank()) {
             return Mono.empty();
         }
@@ -65,29 +46,16 @@ public class AuthService {
                 .flatMap(this::safeLoginResponse);
     }
 
-    /**
-     * Registers a new user, saves them to the database, and returns a JWT token.
-     *
-     * @param email    user's email
-     * @param phone    user's phone
-     * @param password plaintext password
-     * @param tenantId tenant identifier
-     * @return a Mono containing the LoginResponse with JWT
-     */
     public Mono<LoginResponse> register(String email, String phone, String password, String tenantId) {
-        String normalizedEmail = normalizeEmail(email);
-        if (normalizedEmail == null) {
-            return Mono.error(new IllegalArgumentException("A valid email address is required."));
-        }
+        String normalizedEmail = normalizeEmailForRegistration(email);
         if (password == null || password.length() < 8) {
-            return Mono.error(new IllegalArgumentException("Password must be at least 8 characters."));
+            throw new CoreException(
+                    ErrorCodes.VALIDATION_FAILED,
+                    "Password must be at least 8 characters.",
+                    HttpStatus.BAD_REQUEST);
         }
 
-        // Enforce a default tenant ID if none provided.
-        // In a real multi-tenant system, this would be derived from context or admin assignment.
-        UUID resolvedTenantId = (tenantId == null || tenantId.isBlank())
-                ? UUID.fromString("00000000-0000-0000-0000-000000000000")
-                : UUID.fromString(tenantId);
+        UUID resolvedTenantId = resolveTenantId(tenantId);
 
         UserCredentialEntity entity = new UserCredentialEntity();
         entity.setId(UUID.randomUUID());
@@ -95,7 +63,7 @@ public class AuthService {
         entity.setEmail(normalizedEmail);
         entity.setPhone(normalizePhone(phone));
         entity.setPasswordHash(passwordEncoder.encode(password));
-        entity.setRoles("USER"); // Default role
+        entity.setRoles("USER");
         entity.setStatus("ACTIVE");
         entity.setCreatedAt(Instant.now());
         entity.setUpdatedAt(Instant.now());
@@ -104,27 +72,15 @@ public class AuthService {
                 .hasElement()
                 .flatMap(userExists -> {
                     if (userExists) {
-                        return Mono.error(new IllegalStateException("A user with this email already exists."));
+                        return Mono.error(new CoreException(
+                                ErrorCodes.USER_ALREADY_EXISTS,
+                                "An account with this email already exists.",
+                                HttpStatus.CONFLICT));
                     }
 
-                    return r2dbcEntityTemplate.insert(UserCredentialEntity.class)
-                            .using(entity)
-                            .map(this::toLoginResponse);
+                    return userCredentialRepository.save(entity)
+                            .flatMap(this::safeLoginResponse);
                 });
-    }
-
-    private LoginResponse toLoginResponse(UserCredentialEntity user) {
-        String token = jwtUtility.generateToken(
-                user.getId().toString(),
-                user.getTenantId().toString(),
-                user.getEmail(),
-                user.getRolesList()
-        );
-
-        log.info("[userId={} tenantId={}] Authentication successful for {}",
-                user.getId(), user.getTenantId(), user.getEmail());
-
-        return LoginResponse.bearer(token, jwtUtility.getTokenExpirationSeconds());
     }
 
     private Mono<LoginResponse> safeLoginResponse(UserCredentialEntity user) {
@@ -137,22 +93,59 @@ public class AuthService {
         }
     }
 
-    private String normalizeEmail(String email) {
+    private LoginResponse toLoginResponse(UserCredentialEntity user) {
+        String token = jwtUtility.generateToken(
+                user.getId().toString(),
+                user.getTenantId().toString(),
+                user.getEmail(),
+                user.getRolesList());
+
+        log.info("[userId={} tenantId={}] Authentication successful for {}",
+                user.getId(), user.getTenantId(), user.getEmail());
+
+        return LoginResponse.bearer(token, jwtUtility.getTokenExpirationSeconds());
+    }
+
+    private String normalizeEmailForLookup(String email) {
         if (email == null) {
             return null;
         }
-
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         return normalized.isBlank() ? null : normalized;
+    }
+
+    private String normalizeEmailForRegistration(String email) {
+        String normalized = normalizeEmailForLookup(email);
+        if (normalized == null) {
+            throw new CoreException(
+                    ErrorCodes.VALIDATION_FAILED,
+                    "Email must not be blank.",
+                    HttpStatus.BAD_REQUEST);
+        }
+        return normalized;
     }
 
     private String normalizePhone(String phone) {
         if (phone == null) {
             return null;
         }
-
         String normalized = phone.trim();
         return normalized.isBlank() ? null : normalized;
+    }
+
+    private UUID resolveTenantId(String tenantId) {
+        if (tenantId == null || tenantId.isBlank()) {
+            return UUID.fromString("00000000-0000-0000-0000-000000000000");
+        }
+        try {
+            return UUID.fromString(tenantId.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new CoreException(
+                    ErrorCodes.VALIDATION_FAILED,
+                    "tenantId must be a valid UUID.",
+                    HttpStatus.BAD_REQUEST,
+                    ex);
+        }
     }
 
     private boolean isActiveUser(UserCredentialEntity user) {
@@ -162,7 +155,7 @@ public class AuthService {
     private boolean hasValidIdentity(UserCredentialEntity user) {
         boolean valid = user.getId() != null
                 && user.getTenantId() != null
-                && normalizeEmail(user.getEmail()) != null;
+                && normalizeEmailForLookup(user.getEmail()) != null;
 
         if (!valid) {
             log.warn("Skipping malformed auth record for email={} userId={} tenantId={}",

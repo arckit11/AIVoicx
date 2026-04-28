@@ -16,6 +16,7 @@ public class MemoryWriteEvent extends BaseMemoryEvent {
         super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.turnId = turnId;
         this.role = role;
+        this.timestamp = Instant.now();
     }
 
     @Override
