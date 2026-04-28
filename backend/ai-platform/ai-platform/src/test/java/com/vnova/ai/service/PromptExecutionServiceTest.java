@@ -51,7 +51,7 @@ class PromptExecutionServiceTest {
     void executePrompt_successfulExecution_returnsValidatedResponse() {
         // Arrange
         com.vnova.llm.response.LLMResponse expectedParsedResponse = new com.vnova.llm.response.LLMResponse(
-        )
+                "navigate", "GOTO_PAGE", Map.of("page", "home"), 0.95);
 
         LLMResponse mockRawResponse = LLMResponse.builder()
                 .content("{\"mock\":\"json\"}")

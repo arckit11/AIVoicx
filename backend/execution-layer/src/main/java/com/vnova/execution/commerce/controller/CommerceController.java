@@ -30,7 +30,8 @@ import com.vnova.execution.plugin.model.ExecutionResponse;
 import com.vnova.execution.plugin.validation.ActionRequestValidator;
 
 import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * CommerceController - Independent REST API for commerce operations (orders and carts).
@@ -53,12 +54,13 @@ import lombok.extern.slf4j.Slf4j;
  * - GET /api/execution/carts/{id} - Get cart
  * - POST /api/execution/carts/{id}/items - Add item to cart
  */
-@Slf4j
 @RestController
 @RequestMapping("/api/execution/commerce")
 public class CommerceController {
 
-    private final OrderPluginManager orderPluginManager;
+    
+    private static final Logger log = LoggerFactory.getLogger(CommerceController.class);
+private final OrderPluginManager orderPluginManager;
     private final CartPluginManager cartPluginManager;
     private final ActionDispatcher actionDispatcher;
     private final ExecutionResponseFormatter formatter;

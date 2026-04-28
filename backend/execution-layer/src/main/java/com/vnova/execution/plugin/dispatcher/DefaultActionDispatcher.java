@@ -13,7 +13,8 @@ import com.vnova.execution.plugin.model.ActionType;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 import com.vnova.execution.plugin.validation.ActionRequestValidator;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Default implementation of ActionDispatcher.
@@ -67,11 +68,12 @@ import lombok.extern.slf4j.Slf4j;
  * ✓ NO SWITCH-CASE: Map-based lookup is cleaner and more maintainable
  * ✓ ISOLATION GUARANTEED: Architectural design prevents cross-handler calls
  */
-@Slf4j
 @Service
 public class DefaultActionDispatcher implements ActionDispatcher {
 
-    private final Map<ActionType, ActionHandler> handlerMap;
+    
+    private static final Logger log = LoggerFactory.getLogger(DefaultActionDispatcher.class);
+private final Map<ActionType, ActionHandler> handlerMap;
 
     /**
      * Constructor: Build handler map from discovered handlers.

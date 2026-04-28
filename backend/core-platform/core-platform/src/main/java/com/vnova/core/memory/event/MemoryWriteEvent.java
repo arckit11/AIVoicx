@@ -11,8 +11,9 @@ public class MemoryWriteEvent extends BaseMemoryEvent {
     private final String role;
     private final Instant timestamp;
 
-    public MemoryWriteEvent(String tenantId, String sessionId, String turnId, String role) {
-        super(tenantId, sessionId);
+    public MemoryWriteEvent(String correlationId, String tenantId, String sessionId, String turnId, String role,
+                          com.vnova.observability.event.EventIdGenerator idGenerator, com.vnova.observability.event.EventTimeProvider timeProvider) {
+        super(correlationId, tenantId, sessionId, idGenerator, timeProvider);
         this.turnId = turnId;
         this.role = role;
         this.timestamp = Instant.now();

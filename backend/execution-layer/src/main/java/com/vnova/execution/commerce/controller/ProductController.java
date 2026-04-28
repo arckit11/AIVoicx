@@ -15,7 +15,8 @@ import com.vnova.execution.plugin.PluginManager;
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * ProductController - Independent REST API for product catalog operations.
@@ -37,11 +38,12 @@ import lombok.extern.slf4j.Slf4j;
  * - GET /api/execution/products/category/{category} - Filter by category
  * - GET /api/execution/products/search?q=keyword - Search products
  */
-@Slf4j
 @Deprecated
 public class ProductController {
 
-    private final PluginManager pluginManager;
+    
+    private static final Logger log = LoggerFactory.getLogger(ProductController.class);
+private final PluginManager pluginManager;
 
     @Autowired
     public ProductController(PluginManager pluginManager) {

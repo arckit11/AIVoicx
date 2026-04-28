@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.vnova.core.events.EventPublisher;
+import com.vnova.core.events.PlatformEventDispatcher;
 import com.vnova.core.events.TurnRequestedEvent;
 import com.vnova.core.exception.BadRequestException;
 import com.vnova.core.memory.entity.LegacyUserEntity;
@@ -30,6 +30,8 @@ import com.vnova.core.turn.entity.TurnEntity;
 import com.vnova.core.turn.exception.SessionNotFoundException;
 import com.vnova.core.turn.exception.TurnNotFoundException;
 import com.vnova.core.turn.repository.TurnRepository;
+import com.vnova.observability.event.EventIdGenerator;
+import com.vnova.observability.event.EventTimeProvider;
 
 import io.r2dbc.postgresql.codec.Json;
 import reactor.core.publisher.Flux;
@@ -45,8 +47,10 @@ public class TurnService {
     private final SessionRepository legacySessionRepository;
     private final LegacyUserRepository legacyUserRepository;
     private final ObjectMapper objectMapper;
-    private final EventPublisher eventPublisher;
+    private final PlatformEventDispatcher eventDispatcher;
     private final QueueService queueService;
+    private final EventIdGenerator idGenerator;
+    private final EventTimeProvider timeProvider;
 
     public TurnService(
             TurnRepository turnRepository,
@@ -54,18 +58,26 @@ public class TurnService {
             SessionRepository legacySessionRepository,
             LegacyUserRepository legacyUserRepository,
             ObjectMapper objectMapper,
-            EventPublisher eventPublisher,
-            QueueService queueService) {
+            PlatformEventDispatcher eventDispatcher,
+            QueueService queueService,
+            EventIdGenerator idGenerator,
+            EventTimeProvider timeProvider) {
         this.turnRepository = turnRepository;
         this.sessionRepository = sessionRepository;
         this.legacySessionRepository = legacySessionRepository;
         this.legacyUserRepository = legacyUserRepository;
         this.objectMapper = objectMapper;
-        this.eventPublisher = eventPublisher;
+        this.eventDispatcher = eventDispatcher;
         this.queueService = queueService;
+        this.idGenerator = idGenerator;
+        this.timeProvider = timeProvider;
     }
 
     public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId) {
+        return processTurn(request, correlationId, null);
+    }
+
+    public Mono<TurnResponse> processTurn(CreateTurnRequest request, UUID correlationId, UUID turnId) {
         try {
             validateRequest(request);
         } catch (IllegalArgumentException | BadRequestException e) {
@@ -81,39 +93,40 @@ public class TurnService {
                     String.format("session_id '%s' is not a valid UUID", request.sessionId())));
         }
 
-        UUID turnId = UUID.randomUUID();
+        UUID activeTurnId = turnId != null ? turnId : UUID.randomUUID();
         log.info("Turn processing initiated | turn_id={} | session_id={} | correlation_id={}",
-                turnId, sessionId, correlationId);
+                activeTurnId, sessionId, correlationId);
 
         return createTurnInternal(
                 sessionId,
                 correlationId,
-                turnId,
+                activeTurnId,
                 request.inputType(),
                 request.inputContent(),
                 request.metadata())
-                .flatMap(createdTurn -> {
-                    try {
-                        eventPublisher.publish(new TurnRequestedEvent(
+                .flatMap(createdTurn -> eventDispatcher.publish(ctx -> new TurnRequestedEvent(
                                 createdTurn.turnId().toString(),
-                                createdTurn.sessionId().toString(),
-                                correlationId != null ? correlationId.toString() : null));
-                    } catch (Exception e) {
-                        log.warn("Turn event publish failed | turn_id={} | error={}",
-                                createdTurn.turnId(), e.getMessage());
-                    }
-
-                    try {
-                        queueService.enqueueTurn(createdTurn.turnId());
-                    } catch (Exception e) {
-                        return Mono.error(new RuntimeException("Failed to queue turn: " + e.getMessage(), e));
-                    }
-
-                    return Mono.just(createdTurn);
-                })
+                                ctx,
+                                idGenerator,
+                                timeProvider))
+                        .doOnSuccess(v -> log.debug("Turn requested event published | turn_id={}", createdTurn.turnId()))
+                        .doOnError(e -> log.warn("Turn event publish failed | turn_id={} | error={}",
+                                createdTurn.turnId(), e.getMessage()))
+                        .onErrorResume(e -> Mono.empty())
+                        .then(Mono.defer(() -> {
+                            try {
+                                queueService.enqueueTurn(createdTurn.turnId());
+                                log.info("Turn enqueued successfully | turn_id={} | session_id={} | tenant_id={} | correlation_id={}",
+                                        createdTurn.turnId(), createdTurn.sessionId(), createdTurn.tenantId(), correlationId);
+                            } catch (Exception e) {
+                                log.error("Turn queueing failed | turn_id={} | error={}", createdTurn.turnId(), e.getMessage());
+                                return Mono.error(new RuntimeException("Failed to queue turn: " + e.getMessage(), e));
+                            }
+                            return Mono.just(createdTurn);
+                        })))
                 .doOnError(error -> log.error(
                         "Turn processing failed in service layer [correlationId={}] | turn_id={} | error_type={} | error_msg={}",
-                        correlationId, turnId, error.getClass().getSimpleName(), error.getMessage(), error));
+                        correlationId, activeTurnId, error.getClass().getSimpleName(), error.getMessage(), error));
     }
 
     private void validateRequest(CreateTurnRequest request) {
@@ -221,12 +234,31 @@ public class TurnService {
                     }
 
                     return turnRepository.save(entity)
-                            .map(saved -> new TurnResponse(
-                                    saved.getTurnId(),
-                                    saved.getSessionId(),
-                                    saved.getTenantId(),
-                                    ProcessingState.QUEUED,
-                                    "Turn queued for processing"));
+                            .doOnNext(saved -> log.debug("Turn saved successfully | turn_id={} | session_id={}",
+                                    saved.getTurnId(), saved.getSessionId()))
+                            .doOnError(error -> log.error("Turn save failed [turn_id={}] | error_type={} | error_msg={}",
+                                    turnId, error.getClass().getSimpleName(), error.getMessage(), error))
+                            .map(saved -> {
+                                try {
+                                    return new TurnResponse(
+                                            saved.getTurnId(),
+                                            saved.getSessionId(),
+                                            saved.getTenantId(),
+                                            ProcessingState.QUEUED,
+                                            "Turn accepted successfully"
+                                    );
+                                } catch (Exception e) {
+                                    log.error("Failed to build TurnResponse | turn_id={} | error={}",
+                                            saved.getTurnId(), e.getMessage());
+                                    return new TurnResponse(
+                                            saved.getTurnId(),
+                                            saved.getSessionId(),
+                                            saved.getTenantId(),
+                                            ProcessingState.QUEUED,
+                                            "Turn queued for processing"
+                                    );
+                                }
+                            });
                 });
     }
 

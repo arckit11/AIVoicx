@@ -12,7 +12,8 @@ import com.vnova.execution.plugin.model.ActionExecutionRequest;
 import com.vnova.execution.plugin.model.ExecutionResponse;
 
 import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * REST entry point for action execution requests from Core Platform.
@@ -35,12 +36,13 @@ import lombok.extern.slf4j.Slf4j;
  * ✓ ERROR HANDLING: Global exception handler manages errors
  * ✓ LOGGING: All requests/responses logged for debugging
  */
-@Slf4j
 @RestController("executionActionExecutionController")
 @RequestMapping("/api/execution")
 public class ActionExecutionController {
 
-    private final ActionDispatcher actionDispatcher;
+    
+    private static final Logger log = LoggerFactory.getLogger(ActionExecutionController.class);
+private final ActionDispatcher actionDispatcher;
 
     public ActionExecutionController(ActionDispatcher actionDispatcher) {
         this.actionDispatcher = actionDispatcher;

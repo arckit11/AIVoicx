@@ -27,6 +27,7 @@ import java.util.UUID;
  * Activated via application.yml: vnova.tts.provider=google-cloud
  */
 @Component
+@ConditionalOnProperty(name = "vnova.tts.provider", havingValue = "google")
 @ConditionalOnProperty(name = "vnova.tts.provider", havingValue = "google-cloud")
 public class GoogleCloudTtsProvider implements TextToSpeechProvider {
 

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,12 +18,11 @@ import com.vnova.execution.plugin.PluginManager;
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 
-import lombok.extern.slf4j.Slf4j;
-
-@Slf4j
 @RestController
 @RequestMapping("/api/execution/products")
 public class ExecutionProductController {
+
+    private static final Logger log = LoggerFactory.getLogger(ExecutionProductController.class);
 
     private final PluginManager pluginManager;
 
@@ -33,6 +34,7 @@ public class ExecutionProductController {
     @GetMapping
     public ResponseEntity<List<Product>> getAllProducts() {
         ProductCatalogPlugin plugin = pluginManager.getDefaultPlugin();
+        log.debug("Fetching all products via {}", plugin.getClass().getSimpleName());
         return ResponseEntity.ok(plugin.getAllProducts());
     }
 
