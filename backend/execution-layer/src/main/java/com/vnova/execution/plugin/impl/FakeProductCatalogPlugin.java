@@ -1,14 +1,15 @@
 package com.vnova.execution.plugin.impl;
 
 import java.util.List;
-import java.util.Optional;
-
 import org.springframework.stereotype.Component;
 
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.data.InMemoryProductRepository;
 import com.vnova.execution.plugin.model.Product;
 import com.vnova.execution.plugin.model.StockState;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * ✓ DETERMINISM CONFIRMED: Delegates all calls to InMemoryProductRepository
@@ -32,16 +33,16 @@ public class FakeProductCatalogPlugin implements ProductCatalogPlugin {
      * ✓ DETERMINISM: Returns all 42+ products in consistent order
      */
     @Override
-    public List<Product> getAllProducts() {
-        return repository.findAll();
+    public Flux<Product> getAllProducts() {
+        return Flux.fromIterable(repository.findAll());
     }
     
     /**
      * ✓ DETERMINISM: ID-based lookup is deterministic
      */
     @Override
-    public Optional<Product> getProductById(String productId) {
-        return repository.findById(productId);
+    public Mono<Product> getProductById(String productId) {
+        return Mono.justOrEmpty(repository.findById(productId));
     }
     
     /**
@@ -49,8 +50,8 @@ public class FakeProductCatalogPlugin implements ProductCatalogPlugin {
      * Filters by single category value in product.category field
      */
     @Override
-    public List<Product> getProductsByCategory(String category) {
-        return repository.findByCategory(category);
+    public Flux<Product> getProductsByCategory(String category) {
+        return Flux.fromIterable(repository.findByCategory(category));
     }
 
     /**
@@ -58,23 +59,23 @@ public class FakeProductCatalogPlugin implements ProductCatalogPlugin {
      * Filters by any matching category in product.categories list
      */
     @Override
-    public List<Product> getProductsByCategoryMulti(String category) {
-        return repository.findByCategoryMulti(category);
+    public Flux<Product> getProductsByCategoryMulti(String category) {
+        return Flux.fromIterable(repository.findByCategoryMulti(category));
     }
     
     /**
      * ✓ DETERMINISM: Search results consistent for same query
      */
     @Override
-    public List<Product> searchProducts(String query) {
-        return repository.searchByName(query);
+    public Flux<Product> searchProducts(String query) {
+        return Flux.fromIterable(repository.searchByName(query));
     }
     
     /**
      * ✓ DETERMINISM: Stock state filtering produces consistent results
      */
     @Override
-    public List<Product> getProductsByStockState(StockState stockState) {
-        return repository.findByStockState(stockState);
+    public Flux<Product> getProductsByStockState(StockState stockState) {
+        return Flux.fromIterable(repository.findByStockState(stockState));
     }
 }

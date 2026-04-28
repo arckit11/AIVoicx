@@ -6,6 +6,7 @@ import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 /**
  * Execution Layer service for ORDER_STATUS operations.
@@ -30,14 +31,11 @@ public class OrderStatusHandler {
     /**
      * Get order status.
      */
-    public OrderStatusResponse getOrderStatus(String orderId) {
+    public Mono<OrderStatusResponse> getOrderStatus(String orderId) {
         log.info("Querying status for order: {}", orderId);
         
         OrderPlugin orderPlugin = orderPluginManager.getDefaultPlugin();
-        OrderStatusResponse statusResponse = orderPlugin.getOrderStatus(new OrderStatusRequest(orderId));
-        
-        log.debug("Order status retrieved: orderId={}, status={}", orderId, statusResponse.getStatus());
-        
-        return statusResponse;
+        return orderPlugin.getOrderStatus(new OrderStatusRequest(orderId))
+            .doOnNext(statusResponse -> log.debug("Order status retrieved: orderId={}, status={}", orderId, statusResponse.getStatus()));
     }
 }

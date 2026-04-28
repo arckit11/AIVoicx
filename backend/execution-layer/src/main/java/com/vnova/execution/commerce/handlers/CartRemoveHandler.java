@@ -8,6 +8,7 @@ import com.vnova.execution.commerce.plugin.CartPlugin;
 import com.vnova.execution.commerce.plugin.CartPluginManager;
 
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Mono;
 
 /**
  * Execution Layer service for CART_REMOVE operations.
@@ -32,16 +33,13 @@ public class CartRemoveHandler {
     /**
      * Remove item from cart.
      */
-    public CartResponse removeFromCart(String sessionId, String skuId) {
+    public Mono<CartResponse> removeFromCart(String sessionId, String skuId) {
         log.info("Removing from cart - session: {}, sku: {}", sessionId, skuId);
         
         CartPlugin cartPlugin = cartPluginManager.getDefaultPlugin();
-        CartResponse cartResponse = cartPlugin.removeFromCart(new CartRequest(sessionId, skuId, null));
-        
-        log.debug("Cart response: total_items={}, message={}", 
+        return cartPlugin.removeFromCart(new CartRequest(sessionId, skuId, null))
+            .doOnNext(cartResponse -> log.debug("Cart response: total_items={}, message={}",
                   cartResponse.getTotalItems(),
-                  cartResponse.getMessage());
-        
-        return cartResponse;
+                  cartResponse.getMessage()));
     }
 }

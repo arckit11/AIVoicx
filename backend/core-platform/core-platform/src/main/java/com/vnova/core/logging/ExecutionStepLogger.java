@@ -3,7 +3,6 @@ package com.vnova.core.logging;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
 import reactor.core.publisher.Mono;
 
 @Service
@@ -41,7 +40,7 @@ public class ExecutionStepLogger {
                 status,
                 inputPayload,
                 outputPayload,
-                errorMessage).block();
+                errorMessage).toFuture().join();
     }
 
     public ExecutionStepLog logStep(
@@ -65,7 +64,7 @@ public class ExecutionStepLogger {
                 status,
                 inputPayload,
                 outputPayload,
-                errorMessage).block();
+                errorMessage).toFuture().join();
     }
 
     public Mono<ExecutionStepLog> logStepReactive(

@@ -1,10 +1,12 @@
 package com.vnova.execution.plugin;
 
 import java.util.List;
-import java.util.Optional;
 
 import com.vnova.execution.plugin.model.Product;
 import com.vnova.execution.plugin.model.StockState;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Contract for product catalog implementations.
@@ -42,7 +44,7 @@ public interface ProductCatalogPlugin {
      * 
      * @return All products in consistent order
      */
-    List<Product> getAllProducts();
+    Flux<Product> getAllProducts();
     
     /**
      * Retrieve a specific product by ID.
@@ -58,7 +60,7 @@ public interface ProductCatalogPlugin {
      * @param productId Unique product identifier
      * @return Optional containing Product or empty if not found
      */
-    Optional<Product> getProductById(String productId);
+    Mono<Product> getProductById(String productId);
     
     /**
      * Retrieve all products in a specific category.
@@ -76,21 +78,21 @@ public interface ProductCatalogPlugin {
      * @param category Primary category name
      * @return Products matching category in deterministic order
      */
-    List<Product> getProductsByCategory(String category);
+    Flux<Product> getProductsByCategory(String category);
     
     /**
      * Retrieve all products matching any of the categories (many-to-many).
      * Filters by product.categories list (multi-category support).
      */
-    List<Product> getProductsByCategoryMulti(String category);
+    Flux<Product> getProductsByCategoryMulti(String category);
     
     /**
      * Search products by name or description.
      */
-    List<Product> searchProducts(String query);
+    Flux<Product> searchProducts(String query);
     
     /**
      * Retrieve all products with a specific stock state.
      */
-    List<Product> getProductsByStockState(StockState stockState);
+    Flux<Product> getProductsByStockState(StockState stockState);
 }

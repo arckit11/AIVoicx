@@ -5,6 +5,8 @@ import com.vnova.execution.commerce.model.OrderCreateResponse;
 import com.vnova.execution.commerce.model.OrderStatusRequest;
 import com.vnova.execution.commerce.model.OrderStatusResponse;
 
+import reactor.core.publisher.Mono;
+
 /**
  * Plugin contract for order operations.
  * Enables multi-tenant, multi-provider order integration (fake, real, etc).
@@ -44,7 +46,7 @@ public interface OrderPlugin {
      * @return Order status response with current state and timeline
      * @throws ItemNotFoundException if order not found
      */
-    OrderStatusResponse getOrderStatus(OrderStatusRequest request);
+    Mono<OrderStatusResponse> getOrderStatus(OrderStatusRequest request);
 
     /**
      * Create a new order.
@@ -75,7 +77,7 @@ public interface OrderPlugin {
      * @throws IllegalArgumentException if payment token invalid
      * @throws RuntimeException if payment fails or database error
      */
-    OrderCreateResponse createOrder(OrderCreateRequest request);
+    Mono<OrderCreateResponse> createOrder(OrderCreateRequest request);
 
     /**
      * Admin override: Set order status to specific value (bypass normal workflow).

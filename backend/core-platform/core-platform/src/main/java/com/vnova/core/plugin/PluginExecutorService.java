@@ -2,17 +2,17 @@ package com.vnova.core.plugin;
 
 import com.vnova.contracts.plugin.PluginCommand;
 import com.vnova.contracts.plugin.PluginResponse;
-import com.vnova.execution.plugin.PluginResponseBuilder;
 import com.vnova.core.agent.AgentExecutionProperties;
 import com.vnova.core.agent.AgentExecutionRunner;
 import com.vnova.core.agent.AgentExecutionTimeoutException;
+import com.vnova.execution.plugin.PluginResponseBuilder;
+import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Optional;
+import reactor.core.publisher.Mono;
 
 /**
  * Central plugin executor that enforces the Plugin Command/Response contract.
@@ -68,41 +68,19 @@ public class PluginExecutorService {
      * {@link PluginResponse}.
      *
      * @param command the inbound plugin command
-     * @return a {@link PluginResponse} — always non-null, always schema-compliant
+     * @return a {@link PluginResponse}; always non-null, always schema-compliant
      */
     public PluginResponse execute(PluginCommand command) {
         String cid = command != null ? command.correlationId() : "UNKNOWN";
-        log.info("[correlationId={}] Plugin command received — action={}", cid,
+        log.info("[correlationId={}] Plugin command received - action={}", cid,
                 command != null ? command.action() : "null");
 
-        // 1. Validate command contract
-        Optional<PluginResponse> validationError = validator.validate(command);
-        if (validationError.isPresent()) {
-            PluginResponse errorResponse = validationError.get();
-            log.warn("[correlationId={}] Contract validation failed — errorCode={}, errorMessage={}",
-                    cid, errorResponse.errorCode(), errorResponse.errorMessage());
-            return errorResponse;
+        PluginResponse earlyResponse = validate(command, cid).orElse(null);
+        if (earlyResponse != null) {
+            return earlyResponse;
         }
 
-        log.debug("[correlationId={}] Contract validation passed", cid);
-
-        // 2. Validate payload schema
-        Optional<PluginResponse> schemaError = schemaValidator.validate(command);
-        if (schemaError.isPresent()) {
-            PluginResponse errorResponse = schemaError.get();
-            log.warn("[correlationId={}] Schema validation failed — errorCode={}, errorMessage={}",
-                    cid, errorResponse.errorCode(), errorResponse.errorMessage());
-            return errorResponse;
-        }
-
-        log.debug("[correlationId={}] Schema validation passed", cid);
-
-        // 3. Route to handler
-        PluginActionHandler matchingHandler = handlers.stream()
-                .filter(h -> h.supports(command))
-                .findFirst()
-                .orElse(null);
-
+        PluginActionHandler matchingHandler = resolveHandler(command);
         if (matchingHandler == null) {
             log.error("[correlationId={}] No handler found for action={}", cid, command.action());
             PluginResponse noHandler = responseBuilder.buildFailure(
@@ -112,7 +90,6 @@ public class PluginExecutorService {
             return noHandler;
         }
 
-        // 4. Execute
         log.info("[correlationId={}] Executing action={} via agent={}", cid, command.action(),
                 matchingHandler.agentId());
 
@@ -138,9 +115,86 @@ public class PluginExecutorService {
             return errorResponse;
         }
 
-        log.info("[correlationId={}] Action={} executed successfully — returning SUCCESS response",
+        log.info("[correlationId={}] Action={} executed successfully - returning SUCCESS response",
                 cid, command.action());
         return response;
     }
-}
 
+    public Mono<PluginResponse> executeReactive(PluginCommand command) {
+        String cid = command != null ? command.correlationId() : "UNKNOWN";
+        log.info("[correlationId={}] Reactive plugin command received - action={}", cid,
+                command != null ? command.action() : "null");
+
+        PluginResponse earlyResponse = validate(command, cid).orElse(null);
+        if (earlyResponse != null) {
+            return Mono.just(earlyResponse);
+        }
+
+        PluginActionHandler matchingHandler = resolveHandler(command);
+        if (matchingHandler == null) {
+            log.error("[correlationId={}] No handler found for action={}", cid, command.action());
+            PluginResponse noHandler = responseBuilder.buildFailure(
+                    command, "UNKNOWN_ACTION",
+                    "No handler registered for action: " + command.action());
+            log.info("[correlationId={}] Returning FAILURE response", cid);
+            return Mono.just(noHandler);
+        }
+
+        log.info("[correlationId={}] Executing action={} reactively via agent={}", cid, command.action(),
+                matchingHandler.agentId());
+
+        return agentExecutionRunner.executeReactive(
+                        matchingHandler.agentId(),
+                        String.valueOf(command.action()),
+                        () -> matchingHandler.executeReactive(command))
+                .doOnSuccess(response -> log.info(
+                        "[correlationId={}] Action={} executed successfully - returning SUCCESS response",
+                        cid, command.action()))
+                .onErrorResume(AgentExecutionTimeoutException.class, ex -> {
+                    log.warn("[correlationId={}] Handler timed out for action={}: {}",
+                            cid, command.action(), ex.getMessage());
+                    PluginResponse errorResponse = responseBuilder.buildFailure(
+                            command, "AGENT_TIMEOUT", ex.getMessage());
+                    log.info("[correlationId={}] Returning FAILURE response", cid);
+                    return Mono.just(errorResponse);
+                })
+                .onErrorResume(Exception.class, ex -> {
+                    log.error("[correlationId={}] Handler threw exception for action={}: {}",
+                            cid, command.action(), ex.getMessage(), ex);
+                    PluginResponse errorResponse = responseBuilder.buildFailure(
+                            command, "EXECUTION_ERROR", ex.getMessage());
+                    log.info("[correlationId={}] Returning FAILURE response", cid);
+                    return Mono.just(errorResponse);
+                });
+    }
+
+    private Optional<PluginResponse> validate(PluginCommand command, String cid) {
+        Optional<PluginResponse> validationError = validator.validate(command);
+        if (validationError.isPresent()) {
+            PluginResponse errorResponse = validationError.get();
+            log.warn("[correlationId={}] Contract validation failed - errorCode={}, errorMessage={}",
+                    cid, errorResponse.errorCode(), errorResponse.errorMessage());
+            return validationError;
+        }
+
+        log.debug("[correlationId={}] Contract validation passed", cid);
+
+        Optional<PluginResponse> schemaError = schemaValidator.validate(command);
+        if (schemaError.isPresent()) {
+            PluginResponse errorResponse = schemaError.get();
+            log.warn("[correlationId={}] Schema validation failed - errorCode={}, errorMessage={}",
+                    cid, errorResponse.errorCode(), errorResponse.errorMessage());
+            return schemaError;
+        }
+
+        log.debug("[correlationId={}] Schema validation passed", cid);
+        return Optional.empty();
+    }
+
+    private PluginActionHandler resolveHandler(PluginCommand command) {
+        return handlers.stream()
+                .filter(h -> h.supports(command))
+                .findFirst()
+                .orElse(null);
+    }
+}

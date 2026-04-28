@@ -4,6 +4,7 @@ import com.vnova.core.logging.AuditEventService;
 import com.vnova.core.logging.ExecutionStepLogger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 @Service
 public class DecisionResolver {
@@ -81,6 +82,62 @@ public class DecisionResolver {
         return fallbackResult;
     }
 
+    public <T> Mono<T> resolveWithFallbackReactive(
+            String executionId,
+            String sessionId,
+            String agentId,
+            int stepNumber,
+            String stepName,
+            T primaryResult,
+            T fallbackResult) {
+
+        if (primaryResult != null) {
+            String resolvedStepName = stepName + "_PRIMARY_SUCCESS";
+            return logger.logStepReactive(
+                            executionId,
+                            sessionId,
+                            agentId,
+                            stepNumber,
+                            resolvedStepName,
+                            "SUCCESS",
+                            null,
+                            primaryResult.toString(),
+                            null)
+                    .then(recordDecisionAuditReactive(
+                            executionId,
+                            sessionId,
+                            agentId,
+                            resolvedStepName,
+                            "SUCCESS",
+                            null,
+                            primaryResult.toString(),
+                            "decision=PRIMARY"))
+                    .thenReturn(primaryResult);
+        }
+
+        String resolvedStepName = stepName + "_FALLBACK_TRIGGERED";
+        return logger.logStepReactive(
+                        executionId,
+                        sessionId,
+                        agentId,
+                        stepNumber,
+                        resolvedStepName,
+                        "FALLBACK",
+                        null,
+                        fallbackResult != null ? fallbackResult.toString() : null,
+                        "Primary decision failed, fallback used")
+                .then(recordDecisionAuditReactive(
+                        executionId,
+                        sessionId,
+                        agentId,
+                        resolvedStepName,
+                        "FALLBACK",
+                        null,
+                        fallbackResult != null ? fallbackResult.toString() : null,
+                        "decision=FALLBACK, reason=Primary decision failed"))
+                .thenReturn(fallbackResult);
+    }
+
     public boolean shouldApplyFallback(FailureType emptyResponse) {
         if (emptyResponse == null) {
             return false;
@@ -115,5 +172,31 @@ public class DecisionResolver {
                 inputPayload,
                 outputPayload,
                 metadata);
+    }
+
+    private Mono<Void> recordDecisionAuditReactive(
+            String executionId,
+            String sessionId,
+            String agentId,
+            String eventType,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        if (auditEventService == null) {
+            return Mono.empty();
+        }
+
+        return auditEventService.recordDecisionEventReactive(
+                        executionId,
+                        null,
+                        sessionId,
+                        agentId,
+                        eventType,
+                        status,
+                        inputPayload,
+                        outputPayload,
+                        metadata)
+                .then();
     }
 }

@@ -39,7 +39,7 @@ public interface LLMClient {
                 .model("default")
                 .messages(java.util.List.of(new LLMRequest.Message("user", prompt != null ? prompt : "")))
                 .build();
-        return invoke(request).block();
+        return invoke(request).toFuture().join();
     }
 
     /**

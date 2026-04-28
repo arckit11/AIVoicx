@@ -1,19 +1,16 @@
 package com.vnova.core.execution.probe;
 
+import com.vnova.contracts.llm.LLMRequest;
+import com.vnova.core.logging.AuditEventService;
+import com.vnova.contracts.llm.LLMService;
 import java.time.Instant;
 import java.util.UUID;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Component;
-
-import com.vnova.contracts.llm.LLMRequest;
-import com.vnova.contracts.llm.LLMResponse;
-import com.vnova.contracts.llm.LLMService;
-import com.vnova.core.logging.AuditEventService;
 
 /**
  * Dev-only runner that seeds tenant/user/session records and triggers one traced LLM call.
@@ -56,22 +53,23 @@ public class ExecutionTraceProbeRunner implements CommandLineRunner {
         request.setSessionId(sessionId.toString());
         request.setTenantId(tenantId.toString());
 
-        auditEventService.recordDecisionEvent(
-                null,
-                tenantId.toString(),
-                sessionId.toString(),
-                "probe-decision-agent",
-                "PROBE_DECISION_RECORDED",
-                "RECORDED",
-                "prompt=" + prompt,
-                "probeDecision=LLM_REQUEST_ACCEPTED",
-                "probe=true");
-
-        LLMResponse response = llmService.generate(request);
-        log.info("PROBE_RESPONSE content={} model={} provider={}",
-                response.getContent(),
-                response.getModel(),
-                response.getProviderName());
+        auditEventService.recordDecisionEventReactive(
+                        null,
+                        tenantId.toString(),
+                        sessionId.toString(),
+                        "probe-decision-agent",
+                        "PROBE_DECISION_RECORDED",
+                        "RECORDED",
+                        "prompt=" + prompt,
+                        "probeDecision=LLM_REQUEST_ACCEPTED",
+                        "probe=true")
+                .then(llmService.generateReactive(request))
+                .doOnNext(response -> log.info("PROBE_RESPONSE content={} model={} provider={}",
+                        response.getContent(),
+                        response.getModel(),
+                        response.getProviderName()))
+                .toFuture()
+                .join();
     }
 
     private void seedTenantUserAndSession(
@@ -80,8 +78,15 @@ public class ExecutionTraceProbeRunner implements CommandLineRunner {
             UUID sessionId,
             String tenantSlug,
             String externalUserId) {
+        seedTenant(tenantId, tenantSlug)
+                .then(seedUser(tenantId, userId, externalUserId))
+                .then(seedSession(tenantId, userId, sessionId))
+                .toFuture()
+                .join();
+    }
 
-        databaseClient.sql("""
+    private reactor.core.publisher.Mono<Void> seedTenant(UUID tenantId, String tenantSlug) {
+        return databaseClient.sql("""
                 INSERT INTO tenants (id, name, slug, plan, active, created_at, updated_at)
                 VALUES (:id, :name, :slug, 'probe', TRUE, :now, :now)
                 ON CONFLICT (id) DO NOTHING
@@ -92,9 +97,11 @@ public class ExecutionTraceProbeRunner implements CommandLineRunner {
                 .bind("now", Instant.now())
                 .fetch()
                 .rowsUpdated()
-                .block();
+                .then();
+    }
 
-        databaseClient.sql("""
+    private reactor.core.publisher.Mono<Void> seedUser(UUID tenantId, UUID userId, String externalUserId) {
+        return databaseClient.sql("""
                 INSERT INTO users (id, tenant_id, external_id, display_name, created_at, updated_at)
                 VALUES (:id, :tenantId, :externalId, :displayName, :now, :now)
                 ON CONFLICT (tenant_id, external_id) DO NOTHING
@@ -106,9 +113,11 @@ public class ExecutionTraceProbeRunner implements CommandLineRunner {
                 .bind("now", Instant.now())
                 .fetch()
                 .rowsUpdated()
-                .block();
+                .then();
+    }
 
-        databaseClient.sql("""
+    private reactor.core.publisher.Mono<Void> seedSession(UUID tenantId, UUID userId, UUID sessionId) {
+        return databaseClient.sql("""
                 INSERT INTO sessions (id, tenant_id, user_id, started_at, last_active_at, created_at, updated_at, session_id)
                 VALUES (:id, :tenantId, :userId, :now, :now, :now, :now, :sessionKey)
                 ON CONFLICT (id) DO NOTHING
@@ -120,6 +129,6 @@ public class ExecutionTraceProbeRunner implements CommandLineRunner {
                 .bind("sessionKey", sessionId.toString())
                 .fetch()
                 .rowsUpdated()
-                .block();
+                .then();
     }
 }

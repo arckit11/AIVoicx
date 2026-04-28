@@ -2,7 +2,6 @@ package com.vnova.ai.service;
 
 import com.vnova.ai.client.LLMClient;
 import com.vnova.ai.client.LLMResponse;
-import com.vnova.contracts.action.ActionType;
 import com.vnova.llm.prompt.PromptBuilderService;
 import com.vnova.llm.prompt.PromptTemplate;
 import com.vnova.llm.response.LLMResponseParser;
@@ -16,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.util.Map;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,10 +49,10 @@ class PromptExecutionServiceTest {
         }
 
     @Test
-    void executePrompt_successfulExecution_returnsValidatedResponse() {
-        // Arrange
+    void executePromptReactive_successfulExecution_returnsValidatedResponse() {
         com.vnova.llm.response.LLMResponse expectedParsedResponse = new com.vnova.llm.response.LLMResponse(
-        )
+                "search_products", "CATALOG_SEARCH", Map.of("query", "Alice"), 0.95
+        );
 
         LLMResponse mockRawResponse = LLMResponse.builder()
                 .content("{\"mock\":\"json\"}")
@@ -61,19 +62,16 @@ class PromptExecutionServiceTest {
                 .build();
 
         when(promptBuilderService.buildPrompt(eq(mockTemplate), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
-        when(llmClient.sendPrompt(EXPECTED_PROMPT_TEXT)).thenReturn(mockRawResponse);
+        when(llmClient.invoke(any())).thenReturn(Mono.just(mockRawResponse));
         when(responseParser.parse(anyString())).thenReturn(expectedParsedResponse);
         doNothing().when(responseValidator).validate(expectedParsedResponse);
 
-        // Act
-        com.vnova.llm.response.LLMResponse actualResponse = service.executePrompt(mockTemplate,
-                Map.of("name", "Alice"));
-
-        // Assert
-        assertThat(actualResponse).isNotNull();
+        StepVerifier.create(service.executePromptReactive(mockTemplate, Map.of("name", "Alice")))
+                .assertNext(actualResponse -> assertThat(actualResponse).isNotNull())
+                .verifyComplete();
 
         verify(promptBuilderService).buildPrompt(eq(mockTemplate), anyMap());
-        verify(llmClient).sendPrompt(EXPECTED_PROMPT_TEXT);
+        verify(llmClient).invoke(any());
         verify(responseParser).parse("{\"mock\":\"json\"}");
         verify(responseValidator).validate(expectedParsedResponse);
     }
@@ -92,7 +90,7 @@ class PromptExecutionServiceTest {
                 );
 
                 when(promptBuilderService.buildPrompt(any(), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
-                when(llmClient.sendPrompt(anyString())).thenReturn(mockRawResponse);
+                when(llmClient.invoke(any())).thenReturn(Mono.just(mockRawResponse));
                 when(responseParser.parse(anyString())).thenReturn(invalidParsedResponse);
 
                 // Mock the validator to throw the exception like it would in reality
@@ -122,7 +120,7 @@ class PromptExecutionServiceTest {
                                 "stealing", "HACK_MAINFRAME", Map.of(), 0.1);
 
                 when(promptBuilderService.buildPrompt(any(), anyMap())).thenReturn(EXPECTED_PROMPT_TEXT);
-                when(llmClient.sendPrompt(anyString())).thenReturn(mockRawResponse);
+                when(llmClient.invoke(any())).thenReturn(Mono.just(mockRawResponse));
                 when(responseParser.parse(anyString())).thenReturn(hallucinatedResponse);
 
                 doThrow(new LLMResponseValidationException(

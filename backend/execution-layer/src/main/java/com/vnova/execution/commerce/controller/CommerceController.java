@@ -31,6 +31,7 @@ import com.vnova.execution.plugin.validation.ActionRequestValidator;
 
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Mono;
 
 /**
  * CommerceController - Independent REST API for commerce operations (orders and carts).
@@ -136,25 +137,30 @@ public class CommerceController {
      * - items: List of order items
      */
     @PostMapping("/orders")
-    public ResponseEntity<Map<String, Object>> createOrder(@RequestBody OrderCreateRequest request) {
+    public Mono<ResponseEntity<Map<String, Object>>> createOrder(@RequestBody OrderCreateRequest request) {
         log.info("Creating order");
         
         try {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
-            OrderCreateResponse response = plugin.createOrder(request);
-            
-            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "order_id", response.getOrderId(),
-                "checkout_session_id", response.getCheckoutSessionId(),
-                "status", response.getStatus(),
-                "created_at", response.getCreatedAt(),
-                "message", response.getMessage()
-            ));
+            return plugin.createOrder(request)
+                .map(response -> ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "order_id", response.getOrderId(),
+                    "checkout_session_id", response.getCheckoutSessionId(),
+                    "status", response.getStatus(),
+                    "created_at", response.getCreatedAt(),
+                    "message", response.getMessage()
+                )))
+                .onErrorResume(IllegalArgumentException.class, e -> {
+                    log.warn("Invalid order request: {}", e.getMessage());
+                    return Mono.just(ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                        "error", e.getMessage()
+                    )));
+                });
         } catch (IllegalArgumentException e) {
             log.warn("Invalid order request: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+            return Mono.just(ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                 "error", e.getMessage()
-            ));
+            )));
         }
     }
 
@@ -162,46 +168,46 @@ public class CommerceController {
      * Get order status.
      */
     @GetMapping("/orders/{orderId}/status")
-    public ResponseEntity<Map<String, Object>> getOrderStatus(@PathVariable String orderId) {
+    public Mono<ResponseEntity<Map<String, Object>>> getOrderStatus(@PathVariable String orderId) {
         log.info("Querying status for order: {}", orderId);
         
         OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
-        OrderStatusResponse response = plugin.getOrderStatus(new OrderStatusRequest(orderId));
-        
-        if (response.getStatus() == null) {
-            log.warn("Order not found: {}", orderId);
-            return ResponseEntity.notFound().build();
-        }
-        
-        return ResponseEntity.ok(Map.of(
-            "order_id", orderId,
-            "status", response.getStatus(),
-            "timestamp", response.getTimestamp()
-        ));
+        return plugin.getOrderStatus(new OrderStatusRequest(orderId))
+            .map(response -> {
+                if (response.getStatus() == null) {
+                    log.warn("Order not found: {}", orderId);
+                    return ResponseEntity.<Map<String, Object>>notFound().build();
+                }
+
+                return ResponseEntity.ok(Map.of(
+                    "order_id", orderId,
+                    "status", response.getStatus(),
+                    "timestamp", response.getTimestamp()
+                ));
+            });
     }
 
     /**
      * Create a new shopping cart.
      */
     @PostMapping("/carts")
-    public ResponseEntity<Map<String, Object>> createCart(@RequestParam(value = "customer_id") String customerId) {
+    public Mono<ResponseEntity<Map<String, Object>>> createCart(@RequestParam(value = "customer_id") String customerId) {
         log.info("Creating cart for customer: {}", customerId);
         
         try {
             CartPlugin plugin = cartPluginManager.getDefaultPlugin();
-            Cart cart = plugin.createCart(customerId);
-            
-            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "cart_id", cart.getId(),
-                "customer_id", cart.getCustomerId(),
-                "items_count", cart.getItems().size(),
-                "total", cart.getTotal()
-            ));
+            return plugin.createCart(customerId)
+                .map(cart -> ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "cart_id", cart.getId(),
+                    "customer_id", cart.getCustomerId(),
+                    "items_count", cart.getItems().size(),
+                    "total", cart.getTotal()
+                )));
         } catch (Exception e) {
             log.error("Failed to create cart: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+            return Mono.just(ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                 "error", "Failed to create cart"
-            ));
+            )));
         }
     }
 
@@ -209,23 +215,18 @@ public class CommerceController {
      * Get cart by ID.
      */
     @GetMapping("/carts/{cartId}")
-    public ResponseEntity<Map<String, Object>> getCart(@PathVariable String cartId) {
+    public Mono<ResponseEntity<Map<String, Object>>> getCart(@PathVariable String cartId) {
         log.info("Fetching cart: {}", cartId);
         
         CartPlugin plugin = cartPluginManager.getDefaultPlugin();
-        Cart cart = plugin.getCart(cartId);
-        
-        if (cart == null) {
-            log.warn("Cart not found: {}", cartId);
-            return ResponseEntity.notFound().build();
-        }
-        
-        return ResponseEntity.ok(Map.of(
-            "cart_id", cart.getId(),
-            "customer_id", cart.getCustomerId(),
-            "items", cart.getItems(),
-            "total", cart.getTotal()
-        ));
+        return plugin.getCart(cartId)
+            .map(cart -> ResponseEntity.ok(Map.of(
+                "cart_id", cart.getId(),
+                "customer_id", cart.getCustomerId(),
+                "items", cart.getItems(),
+                "total", cart.getTotal()
+            )))
+            .defaultIfEmpty(ResponseEntity.notFound().build());
     }
 
     /**

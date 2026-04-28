@@ -7,6 +7,7 @@ import com.vnova.execution.commerce.plugin.CartPlugin;
 import com.vnova.execution.commerce.plugin.CartPluginManager;
 
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Mono;
 
 /**
  * Execution Layer service for CART_VIEW operations.
@@ -31,14 +32,11 @@ public class CartViewHandler {
     /**
      * View cart contents.
      */
-    public CartResponse viewCart(String sessionId) {
+    public Mono<CartResponse> viewCart(String sessionId) {
         log.info("Viewing cart - session: {}", sessionId);
         
         CartPlugin cartPlugin = cartPluginManager.getDefaultPlugin();
-        CartResponse cartResponse = cartPlugin.viewCart(sessionId);
-        
-        log.debug("Cart view: total_items={}", cartResponse.getTotalItems());
-        
-        return cartResponse;
+        return cartPlugin.viewCart(sessionId)
+            .doOnNext(cartResponse -> log.debug("Cart view: total_items={}", cartResponse.getTotalItems()));
     }
 }

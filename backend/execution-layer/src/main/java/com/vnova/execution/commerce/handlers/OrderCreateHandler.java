@@ -6,6 +6,7 @@ import com.vnova.execution.commerce.plugin.OrderPlugin;
 import com.vnova.execution.commerce.plugin.OrderPluginManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 /**
  * Execution Layer service for ORDER_CREATE operations.
@@ -30,17 +31,14 @@ public class OrderCreateHandler {
     /**
      * Create a new order.
      */
-    public OrderCreateResponse createOrder(OrderCreateRequest request) {
+    public Mono<OrderCreateResponse> createOrder(OrderCreateRequest request) {
         log.info("Creating order for checkout_session_id={}, payment_token={}",
                 request.getCheckoutSessionId(), maskToken(request.getPaymentToken()));
         
         OrderPlugin orderPlugin = orderPluginManager.getDefaultPlugin();
-        OrderCreateResponse createResponse = orderPlugin.createOrder(request);
-        
-        log.info("Order created: order_id={}, status={}", 
-                 createResponse.getOrderId(), createResponse.getStatus());
-        
-        return createResponse;
+        return orderPlugin.createOrder(request)
+            .doOnNext(createResponse -> log.info("Order created: order_id={}, status={}",
+                 createResponse.getOrderId(), createResponse.getStatus()));
     }
 
     private String maskToken(String token) {

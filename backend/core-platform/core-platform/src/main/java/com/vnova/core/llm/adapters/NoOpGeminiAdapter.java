@@ -10,6 +10,7 @@ import com.vnova.contracts.llm.LLMAdapter;
 import com.vnova.contracts.llm.LLMProvider;
 import com.vnova.contracts.llm.LLMRequest;
 import com.vnova.contracts.llm.LLMResponse;
+import reactor.core.publisher.Mono;
 
 /**
  * Development fallback adapter to allow the application to start without a real
@@ -38,5 +39,10 @@ public class NoOpGeminiAdapter implements LLMAdapter {
     @Override
     public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
         return CompletableFuture.completedFuture(generate(request));
+    }
+
+    @Override
+    public Mono<LLMResponse> generateReactive(LLMRequest request) {
+        return Mono.just(generate(request));
     }
 }

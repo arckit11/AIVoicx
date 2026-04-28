@@ -7,6 +7,7 @@ import com.vnova.ai.llm.support.RequestContext;
 import com.vnova.ai.llm.support.RequestContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -35,7 +36,7 @@ class LlmAuditServiceTest {
     void captureProviderResponse_persistsSuccessAuditRecord() {
         LlmAuditRepository repository = mock(LlmAuditRepository.class);
         LlmAuditEventPublisher publisher = mock(LlmAuditEventPublisher.class);
-        when(repository.save(any(LlmAuditRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.save(any(LlmAuditRecord.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
         LlmAuditService service = new LlmAuditService(
                 repository,
@@ -87,7 +88,7 @@ class LlmAuditServiceTest {
     void captureRequestBlocked_doesNotStorePromptBody() {
         LlmAuditRepository repository = mock(LlmAuditRepository.class);
         LlmAuditEventPublisher publisher = mock(LlmAuditEventPublisher.class);
-        when(repository.save(any(LlmAuditRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.save(any(LlmAuditRecord.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
         LlmAuditService service = new LlmAuditService(
                 repository,
@@ -128,7 +129,7 @@ class LlmAuditServiceTest {
     void captureProviderFailure_redactsSecretsFromErrorMessage() {
         LlmAuditRepository repository = mock(LlmAuditRepository.class);
         LlmAuditEventPublisher publisher = mock(LlmAuditEventPublisher.class);
-        when(repository.save(any(LlmAuditRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.save(any(LlmAuditRecord.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
         LlmAuditService service = new LlmAuditService(
                 repository,
@@ -163,7 +164,7 @@ class LlmAuditServiceTest {
     @Test
     void repositoryFailure_doesNotBreakMainFlow() {
         LlmAuditRepository repository = mock(LlmAuditRepository.class);
-        doThrow(new IllegalStateException("db down")).when(repository).save(any(LlmAuditRecord.class));
+        when(repository.save(any(LlmAuditRecord.class))).thenReturn(Mono.error(new IllegalStateException("db down")));
 
         LlmAuditService service = new LlmAuditService(
                 repository,

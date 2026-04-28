@@ -2,7 +2,6 @@ package com.vnova.execution.commerce.controller;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +15,8 @@ import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 
 import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * ProductController - Independent REST API for product catalog operations.
@@ -52,68 +53,62 @@ public class ProductController {
      * List all products from the configured catalog plugin.
      */
     @GetMapping
-    public ResponseEntity<List<Product>> getAllProducts() {
+    public Flux<Product> getAllProducts() {
         log.info("Fetching all products");
         ProductCatalogPlugin plugin = pluginManager.getDefaultPlugin();
-        List<Product> products = plugin.getAllProducts();
-        return ResponseEntity.ok(products);
+        return plugin.getAllProducts();
     }
 
     /**
      * Get a product by ID.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProductById(@PathVariable String id) {
+    public Mono<ResponseEntity<Product>> getProductById(@PathVariable String id) {
         log.info("Fetching product by ID: {}", id);
         ProductCatalogPlugin plugin = pluginManager.getDefaultPlugin();
-        Optional<Product> product = plugin.getProductById(id);
-        
-        if (product.isEmpty()) {
-            log.warn("Product not found: {}", id);
-            return ResponseEntity.notFound().build();
-        }
-        
-        return ResponseEntity.ok(product.get());
+        return plugin.getProductById(id)
+                .map(ResponseEntity::ok)
+                .switchIfEmpty(Mono.fromSupplier(() -> {
+                    log.warn("Product not found: {}", id);
+                    return ResponseEntity.notFound().build();
+                }));
     }
 
     /**
      * Filter products by category.
      */
     @GetMapping("/category/{category}")
-    public ResponseEntity<List<Product>> getProductsByCategory(@PathVariable String category) {
+    public Flux<Product> getProductsByCategory(@PathVariable String category) {
         log.info("Fetching products in category: {}", category);
         ProductCatalogPlugin plugin = pluginManager.getDefaultPlugin();
-        List<Product> products = plugin.getProductsByCategory(category);
-        return ResponseEntity.ok(products);
+        return plugin.getProductsByCategory(category);
     }
 
     /**
      * Search products by keyword.
      */
     @GetMapping("/search")
-    public ResponseEntity<Map<String, Object>> searchProducts(
+    public Mono<ResponseEntity<Map<String, Object>>> searchProducts(
             @RequestParam(value = "q", required = false, defaultValue = "") String keyword,
             @RequestParam(value = "limit", required = false, defaultValue = "20") int limit) {
         
         log.info("Searching products with keyword: '{}', limit: {}", keyword, limit);
         
         ProductCatalogPlugin plugin = pluginManager.getDefaultPlugin();
-        List<Product> allProducts = plugin.getAllProducts();
-        
-        // Filter by keyword if provided
-        List<Product> results = allProducts.stream()
-            .filter(p -> keyword.isEmpty() || 
-                    p.getName().toLowerCase().contains(keyword.toLowerCase()) ||
-                    (p.getDescription() != null && p.getDescription().toLowerCase().contains(keyword.toLowerCase())))
-            .limit(limit)
-            .toList();
-        
-        return ResponseEntity.ok(Map.of(
-            "keyword", keyword,
-            "total_matches", results.size(),
-            "limit", limit,
-            "products", results
-        ));
+        String normalizedKeyword = keyword.toLowerCase();
+
+        return plugin.getAllProducts()
+            .filter(p -> keyword.isEmpty() ||
+                    p.getName().toLowerCase().contains(normalizedKeyword) ||
+                    (p.getDescription() != null && p.getDescription().toLowerCase().contains(normalizedKeyword)))
+            .take(limit)
+            .collectList()
+            .map(results -> ResponseEntity.ok(Map.of(
+                "keyword", keyword,
+                "total_matches", results.size(),
+                "limit", limit,
+                "products", results
+            )));
     }
 
     /**

@@ -74,6 +74,31 @@ public class AuditEventService {
                 .subscribe();
     }
 
+    public Mono<AuditEvent> recordDecisionEventReactive(
+            String executionId,
+            String tenantId,
+            String sessionId,
+            String agentId,
+            String eventType,
+            String status,
+            String inputPayload,
+            String outputPayload,
+            String metadata) {
+        return recordEventReactive(
+                executionId,
+                sessionId,
+                tenantId,
+                normalizeAgentId(agentId, DECISION_AGENT_ID),
+                null,
+                DECISION_CATEGORY,
+                eventType,
+                eventType,
+                status,
+                inputPayload,
+                outputPayload,
+                metadata);
+    }
+
     public Mono<AuditEvent> recordActionEventReactive(
             String executionId,
             String sessionId,

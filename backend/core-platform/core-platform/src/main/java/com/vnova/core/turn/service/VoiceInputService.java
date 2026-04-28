@@ -40,8 +40,8 @@ public class VoiceInputService {
 
     private static final Logger log = LoggerFactory.getLogger(VoiceInputService.class);
     private static final String STORAGE_DIR = "/tmp/voice-inputs";
-    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-    private static final long MAX_CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB
+    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
+    private static final long MAX_CHUNK_SIZE = 2 * 1024 * 1024;
     private static final int MAX_TOTAL_CHUNKS = 2000;
     private static final Duration MAX_UPLOAD_AGE = Duration.ofMinutes(15);
     private static final List<String> ALLOWED_EXTENSIONS = List.of(".wav", ".mp3", ".m4a", ".pcm");
@@ -158,7 +158,6 @@ public class VoiceInputService {
                     log.info("Voice chunk received | upload={} | session={} | turn={} | chunk={}/{} | size={}KB",
                             uploadId, sessionId, state.turnId, chunkIndex, totalChunks, String.format("%.2f", chunkSize / 1024.0));
                     if (chunkIndex < totalChunks) {
-                        // Fetch tenantId from session for observability
                         return sessionRepository.findById(sessionId)
                                 .map(session -> new TurnResponse(
                                         state.turnId,
@@ -169,7 +168,7 @@ public class VoiceInputService {
                                 .defaultIfEmpty(new TurnResponse(
                                         state.turnId,
                                         sessionId,
-                                        UUID.randomUUID(), // Fallback if session not found
+                                        UUID.randomUUID(),
                                         ProcessingState.QUEUED,
                                         "Chunk " + chunkIndex + " of " + totalChunks + " received"));
                     }
@@ -441,22 +440,7 @@ public class VoiceInputService {
         );
 
         return orchestrator.processVoiceInput(request)
-<<<<<<< HEAD
-            .map(completedRequest -> {
-                String resultJson = "{}";
-                if (completedRequest.getMetadata() != null && completedRequest.getMetadata().containsKey("intent_json")) {
-                    resultJson = (String) completedRequest.getMetadata().get("intent_json");
-                }
-                return new TurnResponse(
-                    completedRequest.getTurnId(),
-                    completedRequest.getSessionId(),
-                    com.vnova.core.turn.dto.ProcessingState.COMPLETED,
-                    resultJson
-                );
-            });
-=======
                 .flatMap(completedRequest ->
-                        // Fetch tenantId from session for observability
                         sessionRepository.findById(completedRequest.getSessionId())
                                 .map(session -> new TurnResponse(
                                         completedRequest.getTurnId(),
@@ -467,11 +451,9 @@ public class VoiceInputService {
                                 .defaultIfEmpty(new TurnResponse(
                                         completedRequest.getTurnId(),
                                         completedRequest.getSessionId(),
-                                        UUID.randomUUID(), // Fallback if session not found
+                                        UUID.randomUUID(),
                                         ProcessingState.QUEUED,
-                                        "Voice turn processing initiated"))
-                );
->>>>>>> acf23970f9e98c197cb1c821674e7b09b2c43b4c
+                                        "Voice turn processing initiated")));
     }
 
     private static final class ChunkUploadState {

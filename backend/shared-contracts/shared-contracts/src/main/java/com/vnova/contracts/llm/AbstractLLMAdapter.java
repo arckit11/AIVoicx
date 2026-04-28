@@ -1,6 +1,8 @@
 package com.vnova.contracts.llm;
 
 import java.util.concurrent.CompletableFuture;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Base abstract class for {@link LLMAdapter} implementations.
@@ -49,5 +51,11 @@ public abstract class AbstractLLMAdapter implements LLMAdapter {
     @Override
     public CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
         return CompletableFuture.supplyAsync(() -> generate(request));
+    }
+
+    @Override
+    public Mono<LLMResponse> generateReactive(LLMRequest request) {
+        return Mono.fromCallable(() -> generate(request))
+                .subscribeOn(Schedulers.boundedElastic());
     }
 }

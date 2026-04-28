@@ -1,19 +1,16 @@
 package com.vnova.core.execution.service;
 
-import java.time.Instant;
-import java.util.UUID;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.vnova.core.execution.entity.ExecutionTraceEntity;
 import com.vnova.core.execution.repository.ExecutionTraceRepository;
 import com.vnova.core.logging.AuditEventService;
 import com.vnova.core.logging.ExecutionStepLog;
 import com.vnova.core.logging.ExecutionStepLogger;
-
+import java.time.Instant;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
@@ -70,7 +67,7 @@ public class ExecutionRecorder {
                 status,
                 inputPayload,
                 outputPayload,
-                errorMessage).block();
+                errorMessage).toFuture().join();
     }
 
     public ExecutionStepLog recordStep(
@@ -94,7 +91,7 @@ public class ExecutionRecorder {
                 status,
                 inputPayload,
                 outputPayload,
-                errorMessage).block();
+                errorMessage).toFuture().join();
     }
 
     public Mono<ExecutionStepLog> recordStepReactive(

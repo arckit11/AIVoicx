@@ -1,7 +1,6 @@
 package com.vnova.core.bootstrap;
 
 import java.util.Map;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -15,11 +14,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Fail-fast database validator that runs on application startup.
- * Ensures the configured database is reachable and responding correctly
- * before the application is fully available for traffic.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 5) // Run very early, but allow basic infrastructure setup
+@Order(Ordered.HIGHEST_PRECEDENCE + 5)
 @EnableConfigurationProperties(DatabaseValidationRunner.DatabaseValidationConfig.class)
 public class DatabaseValidationRunner implements ApplicationRunner {
 
@@ -41,8 +38,7 @@ public class DatabaseValidationRunner implements ApplicationRunner {
 
         log.info("[BOOTSTRAP] Validating database connectivity...");
         try {
-            // Attempt a simple connectivity check
-            Map<String, Object> result = databaseClient.sql("SELECT 1").fetch().first().block();
+            Map<String, Object> result = databaseClient.sql("SELECT 1").fetch().first().toFuture().join();
 
             if (result != null && !result.isEmpty()) {
                 log.info("[BOOTSTRAP] Database validated successfully");

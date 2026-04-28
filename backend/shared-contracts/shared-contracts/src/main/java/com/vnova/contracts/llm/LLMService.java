@@ -1,6 +1,7 @@
 package com.vnova.contracts.llm;
 
 import java.util.concurrent.CompletableFuture;
+import reactor.core.publisher.Mono;
 
 /**
  * Vendor-agnostic interface for Large Language Model interactions.
@@ -73,5 +74,20 @@ public interface LLMService {
      */
     default CompletableFuture<LLMResponse> generateAsync(LLMRequest request) {
         return CompletableFuture.supplyAsync(() -> generate(request));
+    }
+
+    /**
+     * Generates a response through a reactive contract.
+     *
+     * <p>
+     * Implementations may override this for native Reactor-based execution.
+     * The default bridge delegates to {@link #generateAsync(LLMRequest)}.
+     * </p>
+     *
+     * @param request the prompt, configuration, and parameters for the LLM call
+     * @return a mono that emits the model response
+     */
+    default Mono<LLMResponse> generateReactive(LLMRequest request) {
+        return Mono.fromFuture(() -> generateAsync(request));
     }
 }
