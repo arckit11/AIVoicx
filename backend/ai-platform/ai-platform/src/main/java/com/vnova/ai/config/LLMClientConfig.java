@@ -10,6 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.vnova.ai.client.FallbackLLMClient;
 import com.vnova.ai.client.LLMClient;
@@ -17,6 +18,7 @@ import com.vnova.ai.client.LatencyAwareLLMClient;
 import com.vnova.ai.client.RetryableLLMClient;
 import com.vnova.ai.client.SafeLLMClient;
 import com.vnova.ai.client.TimeoutLLMClient;
+import com.vnova.ai.client.GeminiLLMClient;
 import com.vnova.ai.metrics.LLMMetrics;
 
 /**
@@ -56,10 +58,21 @@ public class LLMClientConfig {
     private static final Logger log = LoggerFactory.getLogger(LLMClientConfig.class);
 
     /**
+     * Registers the raw provider adapter used as the innermost LLM client.
+     */
+    @Bean(name = "rawLLMClient")
+    public LLMClient rawLLMClient(LlmProperties properties, LLMTimeoutProperties timeoutProperties) {
+        return new GeminiLLMClient(
+                properties.getApiKey(),
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+                Duration.ofMillis(timeoutProperties.getRequestTimeoutMillis()));
+    }
+
+    /**
      * Wraps the raw provider adapter with timeout enforcement.
      */
     @Bean
-    public TimeoutLLMClient timeoutLLMClient(LLMClient rawClient,
+    public TimeoutLLMClient timeoutLLMClient(@Qualifier("rawLLMClient") LLMClient rawClient,
             LLMTimeoutProperties timeoutProperties) {
         Duration requestTimeout = Duration.ofMillis(timeoutProperties.getRequestTimeoutMillis());
         log.info("Wrapping LLM provider '{}' with timeout = {} ms",
@@ -108,6 +121,7 @@ public class LLMClientConfig {
     public RetryableLLMClient retryableLLMClient(SafeLLMClient safeClient,
             LLMResilienceProperties resilienceProperties,
             ApplicationEventPublisher eventPublisher) {
+        resilienceProperties.validate();
         log.info("Enabling LLM resilience policy: {}", resilienceProperties);
         return new RetryableLLMClient(safeClient, resilienceProperties, eventPublisher);
     }
@@ -136,6 +150,7 @@ public class LLMClientConfig {
             LLMTimeoutProperties timeoutProperties,
             ApplicationEventPublisher eventPublisher,
             ApplicationContext applicationContext) {
+        resilienceProperties.validate();
 
         if (!resilienceProperties.isFallbackEnabled()) {
             log.info("LLM fallback is disabled — using primary provider only");
@@ -166,15 +181,5 @@ public class LLMClientConfig {
         log.info("LLM fallback enabled: primary='{}' → fallback='{}' (timeout={}ms)",
                 retryClient.providerName(), fallbackName, requestTimeout.toMillis());
         return new FallbackLLMClient(retryClient, safeFallback, fallbackName, eventPublisher);
-    }
-
-    /**
-     * Validates cross-field resilience constraints at startup.
-     */
-    @Bean
-    public LLMResilienceProperties validatedResilienceProperties(LLMResilienceProperties props) {
-        props.validate();
-        log.info("LLM resilience configuration validated: {}", props);
-        return props;
     }
 }

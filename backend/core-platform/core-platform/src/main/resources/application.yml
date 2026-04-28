@@ -70,15 +70,15 @@ spring:
     web-application-type: reactive
     allow-bean-definition-overriding: true
   datasource:
-    url: jdbc:postgresql://localhost:5432/voixdb
-    username: voixuser
-    password: voixpass123
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:voixdb}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:voixuser}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:voixpass123}}
     hikari:
       maximum-pool-size: 2
   r2dbc:
-    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://localhost:5432/vnova}
-    username: ${SPRING_R2DBC_USERNAME:voixuser}
-    password: ${SPRING_R2DBC_PASSWORD:voixpass123}
+    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:voixdb}}
+    username: ${SPRING_R2DBC_USERNAME:${DB_USERNAME:voixuser}}
+    password: ${SPRING_R2DBC_PASSWORD:${DB_PASSWORD:voixpass123}}
     pool:
       enabled: true
       initial-size: 1
@@ -89,6 +89,11 @@ spring:
     baseline-on-migrate: true
     outOfOrder: true
     validateOnMigrate: false
+
+management:
+  health:
+    redis:
+      enabled: false
 
 logging:
   level:
