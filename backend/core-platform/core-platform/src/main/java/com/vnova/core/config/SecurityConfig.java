@@ -18,21 +18,21 @@ import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import com.vnova.core.authorization.ReactiveJwtAuthenticationWebFilter;
+import com.vnova.core.authorization.JwtUtility;
 
 @Configuration
 @EnableWebFluxSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final ReactiveJwtAuthenticationWebFilter jwtAuthenticationWebFilter;
-
-    public SecurityConfig(ReactiveJwtAuthenticationWebFilter jwtAuthenticationWebFilter) {
-        this.jwtAuthenticationWebFilter = jwtAuthenticationWebFilter;
-    }
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public ReactiveJwtAuthenticationWebFilter reactiveJwtAuthenticationWebFilter(JwtUtility jwtUtility) {
+        return new ReactiveJwtAuthenticationWebFilter(jwtUtility);
     }
 
     @Bean
@@ -65,7 +65,8 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(
             ServerHttpSecurity http,
-            CorsConfigurationSource corsConfigurationSource) {
+            CorsConfigurationSource corsConfigurationSource,
+            ReactiveJwtAuthenticationWebFilter jwtAuthenticationWebFilter) {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
@@ -78,7 +79,6 @@ public class SecurityConfig {
                         .pathMatchers("/api/fake-orders/**").permitAll()
                         .pathMatchers("/internal/**").permitAll()
                         .pathMatchers("/api/system/**").permitAll()
-                        .pathMatchers("/v1/sessions/**").permitAll()
                         .pathMatchers("/v1/plugins/**").permitAll()
                         .pathMatchers("/v1/voice/**").permitAll()
                         .pathMatchers("/actuator/**").permitAll()

@@ -15,7 +15,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
@@ -26,7 +25,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-@Component
 public class ReactiveJwtAuthenticationWebFilter implements WebFilter {
 
     private static final String CORRELATION_ID_HEADER = "X-Correlation-ID";
@@ -40,7 +38,6 @@ public class ReactiveJwtAuthenticationWebFilter implements WebFilter {
             "/actuator",
             "/api/v1/products",
             "/api/fake-orders",
-            "/v1/sessions",
             "/v1/plugins"
     );
 
