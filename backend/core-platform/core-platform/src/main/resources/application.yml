@@ -70,13 +70,13 @@ spring:
     web-application-type: reactive
     allow-bean-definition-overriding: true
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:voixdb}}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:103.86.177.181}:${DB_PORT:5435}/${DB_NAME:voixdb}}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:voixuser}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:voixpass123}}
     hikari:
       maximum-pool-size: 2
   r2dbc:
-    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:voixdb}}
+    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:103.86.177.181}:${DB_PORT:5435}/${DB_NAME:voixdb}}
     username: ${SPRING_R2DBC_USERNAME:${DB_USERNAME:voixuser}}
     password: ${SPRING_R2DBC_PASSWORD:${DB_PASSWORD:voixpass123}}
     pool:
