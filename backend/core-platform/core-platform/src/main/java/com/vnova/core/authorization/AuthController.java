@@ -5,6 +5,8 @@ import com.vnova.core.authorization.dto.LoginResponse;
 import com.vnova.core.authorization.dto.RegisterRequest;
 import com.vnova.core.exception.CoreException;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +18,8 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping({"/auth", "/api/v1/auth"})
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
 
@@ -32,6 +36,7 @@ public class AuthController {
 
         return authService.authenticate(request.email(), request.password())
                 .map(ResponseEntity::ok)
+                .doOnError(error -> log.error("Login failed for email={}", request.email(), error))
                 .defaultIfEmpty(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
 
@@ -44,8 +49,12 @@ public class AuthController {
 
         return authService.register(request.email(), request.phone(), request.password(), request.tenantId())
                 .map(ResponseEntity::ok)
-                .onErrorResume(CoreException.class, e ->
-                        Mono.just(ResponseEntity.status(e.getStatus()).build()))
+                .doOnError(error -> log.error("Registration failed for email={}", request.email(), error))
+                .onErrorResume(CoreException.class, e -> {
+                    log.warn("Registration rejected for email={} status={} message={}",
+                            request.email(), e.getStatus(), e.getMessage());
+                    return Mono.just(ResponseEntity.status(e.getStatus()).build());
+                })
                 .onErrorResume(IllegalArgumentException.class,
                         e -> Mono.just(ResponseEntity.badRequest().build()))
                 .onErrorResume(IllegalStateException.class,

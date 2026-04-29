@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -17,16 +18,17 @@ public class ShutdownEventListener implements ApplicationListener<ContextClosedE
     private static final Logger log = LoggerFactory.getLogger(ShutdownEventListener.class);
     private static final String PREFIX = "[BOOTSTRAP]";
 
-    private final SessionTracker sessionTracker;
+    private final ObjectProvider<SessionTracker> sessionTrackerProvider;
 
-    public ShutdownEventListener(SessionTracker sessionTracker) {
-        this.sessionTracker = sessionTracker;
+    public ShutdownEventListener(ObjectProvider<SessionTracker> sessionTrackerProvider) {
+        this.sessionTrackerProvider = sessionTrackerProvider;
     }
 
     @Override
     public void onApplicationEvent(@org.springframework.lang.NonNull ContextClosedEvent event) {
         String bootId = BootContext.getBootId();
-        long activeSessions = sessionTracker.getActiveSessionCount();
+        SessionTracker sessionTracker = sessionTrackerProvider.getIfAvailable();
+        long activeSessions = sessionTracker != null ? sessionTracker.getActiveSessionCount() : 0L;
         Instant timestamp = Instant.now();
 
         log.info("{} Shutdown sequence initiated | Active Sessions={} | BootID={} | Timestamp={}",

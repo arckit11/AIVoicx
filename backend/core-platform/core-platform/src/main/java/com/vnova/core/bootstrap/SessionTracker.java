@@ -1,6 +1,5 @@
 package com.vnova.core.bootstrap;
 
-import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
@@ -11,7 +10,6 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Tracks the number of active WebSessions in the system.
  */
-@Component
 public class SessionTracker implements WebFilter {
 
     private final AtomicLong activeSessions = new AtomicLong(0);

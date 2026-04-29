@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+import org.springframework.data.r2dbc.core.ReactiveInsertOperation;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.vnova.core.authorization.dto.LoginResponse;
@@ -26,15 +28,18 @@ class AuthServiceTest {
     void registerInsertsUserCredentialAndReturnsBearerToken() {
         UserCredentialRepository repository = mock(UserCredentialRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        R2dbcEntityTemplate r2dbcEntityTemplate = mock(R2dbcEntityTemplate.class);
+        ReactiveInsertOperation.ReactiveInsert<UserCredentialEntity> reactiveInsert = mock(ReactiveInsertOperation.ReactiveInsert.class);
         SecurityProperties securityProperties = new SecurityProperties();
         securityProperties.setJwtSecret("dev-secret-key-12345678901234567890");
         securityProperties.setTokenExpirationSeconds(3600);
         JwtUtility jwtUtility = new JwtUtility(securityProperties);
-        AuthService authService = new AuthService(repository, passwordEncoder, jwtUtility);
+        AuthService authService = new AuthService(repository, passwordEncoder, jwtUtility, r2dbcEntityTemplate);
 
         when(passwordEncoder.encode("Pass@123")).thenReturn("encoded-password");
         when(repository.findByEmailIgnoreCase("register-test@example.com")).thenReturn(Mono.empty());
-        when(repository.save(any(UserCredentialEntity.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        when(r2dbcEntityTemplate.insert(UserCredentialEntity.class)).thenReturn(reactiveInsert);
+        when(reactiveInsert.using(any(UserCredentialEntity.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
         LoginResponse response = authService.register(
                 "register-test@example.com",
@@ -44,7 +49,7 @@ class AuthServiceTest {
                 .block();
 
         ArgumentCaptor<UserCredentialEntity> captor = ArgumentCaptor.forClass(UserCredentialEntity.class);
-        Mockito.verify(repository).save(captor.capture());
+        Mockito.verify(reactiveInsert).using(captor.capture());
 
         UserCredentialEntity insertedEntity = captor.getValue();
         assertNotNull(insertedEntity.getId());

@@ -1,4 +1,5 @@
 package com.vnova.core.authorization;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 
 import com.vnova.core.authorization.dto.LoginResponse;
 import com.vnova.core.authorization.entity.UserCredentialEntity;
@@ -23,14 +24,17 @@ public class AuthService {
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtility jwtUtility;
+    private final R2dbcEntityTemplate r2dbcEntityTemplate;
 
     public AuthService(
             UserCredentialRepository userCredentialRepository,
             PasswordEncoder passwordEncoder,
-            JwtUtility jwtUtility) {
+            JwtUtility jwtUtility,
+            R2dbcEntityTemplate r2dbcEntityTemplate) {
         this.userCredentialRepository = userCredentialRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtility = jwtUtility;
+        this.r2dbcEntityTemplate = r2dbcEntityTemplate;
     }
 
     public Mono<LoginResponse> authenticate(String email, String password) {
@@ -78,7 +82,8 @@ public class AuthService {
                                 HttpStatus.CONFLICT));
                     }
 
-                    return userCredentialRepository.save(entity)
+                    return r2dbcEntityTemplate.insert(UserCredentialEntity.class)
+                            .using(entity)
                             .flatMap(this::safeLoginResponse);
                 });
     }
