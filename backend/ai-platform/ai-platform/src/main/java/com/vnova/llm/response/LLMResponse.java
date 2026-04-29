@@ -57,9 +57,10 @@ public class LLMResponse {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof LLMResponse that)) {
+        if (!(o instanceof LLMResponse)) {
             return false;
         }
+        LLMResponse that = (LLMResponse) o;
         return Double.compare(that.confidence, confidence) == 0
                 && Objects.equals(intent, that.intent)
                 && Objects.equals(action, that.action)

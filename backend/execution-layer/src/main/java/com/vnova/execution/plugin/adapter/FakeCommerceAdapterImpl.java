@@ -1,10 +1,19 @@
 package com.vnova.execution.plugin.adapter;
 
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
+import com.vnova.execution.commerce.model.CartResponse;
+import com.vnova.execution.commerce.model.OrderCreateRequest;
+import com.vnova.execution.commerce.model.OrderCreateResponse;
+import com.vnova.execution.commerce.plugin.CartPlugin;
+import com.vnova.execution.commerce.plugin.CartPluginManager;
+import com.vnova.execution.commerce.plugin.OrderPlugin;
+import com.vnova.execution.commerce.plugin.OrderPluginManager;
 import com.vnova.execution.plugin.adapter.dto.AddToCartRequest;
 import com.vnova.execution.plugin.adapter.dto.CheckoutRequest;
 import com.vnova.execution.plugin.adapter.dto.RemoveFromCartRequest;
@@ -22,9 +31,16 @@ public class FakeCommerceAdapterImpl implements FakeCommerceAdapter {
     
     private static final Logger log = LoggerFactory.getLogger(FakeCommerceAdapterImpl.class);
 private final ExecutionResponseFormatter formatter;
+private final CartPluginManager cartPluginManager;
+private final OrderPluginManager orderPluginManager;
 
-    public FakeCommerceAdapterImpl(ExecutionResponseFormatter formatter) {
+    public FakeCommerceAdapterImpl(
+            ExecutionResponseFormatter formatter,
+            CartPluginManager cartPluginManager,
+            OrderPluginManager orderPluginManager) {
         this.formatter = formatter;
+        this.cartPluginManager = cartPluginManager;
+        this.orderPluginManager = orderPluginManager;
     }
 
     @Override
@@ -76,14 +92,43 @@ private final ExecutionResponseFormatter formatter;
     public ExecutionResponse checkout(Map<String, Object> payload, String sessionId) {
         return executeSafely("CHECKOUT", sessionId, () -> {
             log.info("Transforming CHECKOUT payload for session {}", sessionId);
-            CheckoutRequest request = toCheckoutRequest(sessionId);
+            CheckoutRequest request = toCheckoutRequest(payload, sessionId);
 
-            log.info("Calling Fake Commerce CHECKOUT for session {}", sessionId);
-            return Map.of(
-                "status", "SUCCESS",
-                "message", "Fake checkout executed",
-                "session_id", request.getSessionId()
-            );
+            if (request.getPaymentToken() == null || request.getPaymentToken().isBlank()) {
+                throw new IllegalArgumentException("Field 'paymentToken' is required for CHECKOUT action");
+            }
+
+            log.info("Loading cart state for session {}", sessionId);
+            CartPlugin cartPlugin = cartPluginManager.getDefaultPlugin();
+            CartResponse cartResponse = cartPlugin.viewCart(sessionId).block();
+
+            if (cartResponse == null || cartResponse.getTotalItems() == null || cartResponse.getTotalItems() == 0
+                    || cartResponse.getTotal() == null || cartResponse.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Cannot checkout an empty cart");
+            }
+
+            log.info("Creating order for checkout session {}", sessionId);
+            OrderPlugin orderPlugin = orderPluginManager.getDefaultPlugin();
+            OrderCreateResponse orderResponse = orderPlugin.createOrder(
+                    new OrderCreateRequest(request.getSessionId(), request.getPaymentToken()))
+                    .block();
+
+            Map<String, Object> checkoutData = new LinkedHashMap<>();
+            checkoutData.put("status", "SUCCESS");
+            checkoutData.put("message", "Checkout completed successfully");
+            checkoutData.put("session_id", request.getSessionId());
+            checkoutData.put("order", Map.of(
+                    "order_id", orderResponse.getOrderId(),
+                    "checkout_session_id", orderResponse.getCheckoutSessionId(),
+                    "status", orderResponse.getStatus(),
+                    "created_at", orderResponse.getCreatedAt(),
+                    "message", orderResponse.getMessage()));
+            checkoutData.put("cart", Map.of(
+                    "total", cartResponse.getTotal(),
+                    "total_items", cartResponse.getTotalItems(),
+                    "items", cartResponse.getItems()));
+
+            return checkoutData;
         });
     }
 
@@ -119,9 +164,15 @@ private final ExecutionResponseFormatter formatter;
         return request;
     }
 
-    private CheckoutRequest toCheckoutRequest(String sessionId) {
+    private CheckoutRequest toCheckoutRequest(Map<String, Object> payload, String sessionId) {
         CheckoutRequest request = new CheckoutRequest();
         request.setSessionId(sessionId);
+        request.setPaymentToken(getOptionalString(payload, "paymentToken"));
+
+        if (request.getPaymentToken() == null) {
+            request.setPaymentToken(getOptionalString(payload, "payment_token"));
+        }
+
         return request;
     }
 

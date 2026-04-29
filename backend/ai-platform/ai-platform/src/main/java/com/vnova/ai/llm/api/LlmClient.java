@@ -4,7 +4,7 @@ import reactor.core.publisher.Mono;
 
 public interface LlmClient {
     default LlmResponse generate(LlmRequest request) {
-        return generateReactive(request).toFuture().join();
+        return generateReactive(request).block();
     }
 
     Mono<LlmResponse> generateReactive(LlmRequest request);

@@ -30,9 +30,9 @@ import org.slf4j.LoggerFactory;
  *
  * KEY ISOLATION POINT:
  * - This handler processes a complete checkout
- * - But it does NOT call AddToCartHandler to get cart contents
- * - Cart contents come from request payload (not from other handlers)
- * - Completely independent execution flow
+ * - It delegates checkout orchestration to the commerce adapter
+ * - Cart state is loaded from the cart plugin, not from another handler
+ * - Payment validation and order creation are handled by the configured order plugin
  *
  * DEPENDENCIES:
  * - FakeCommerceAdapter (adapter layer for commerce operations)
