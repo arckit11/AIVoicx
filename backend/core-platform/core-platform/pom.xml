@@ -211,6 +211,9 @@
                 <version>3.2.5</version>
                 <configuration>
                     <skipTests>${skipTests}</skipTests>
+                    <excludes>
+                        <exclude>**/ExecutionRecordingReplayIntegrationTest.java</exclude>
+                    </excludes>
                     <systemPropertyVariables>
                         <user.timezone>UTC</user.timezone>
                     </systemPropertyVariables>

@@ -83,7 +83,7 @@ public class CommerceController {
         try {
             OrderPlugin plugin = orderPluginManager.getDefaultPlugin();
             return plugin.createOrder(request)
-                    .map(response -> ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    .map(response -> ResponseEntity.status(HttpStatus.CREATED).body(Map.<String, Object>of(
                             "order_id", response.getOrderId(),
                             "checkout_session_id", response.getCheckoutSessionId(),
                             "status", response.getStatus(),

@@ -25,21 +25,30 @@ import java.time.Instant;
  *
  * @since 1.0.0
  */
-public record LLMErrorEvent(
-        String tenantId,
-        String sessionId,
-        String provider,
-        String model,
-        LLMErrorType errorType,
-        String errorMessage,
-        Instant timestamp,
-        String correlationId) {
+public final class LLMErrorEvent {
+
+    private final String tenantId;
+    private final String sessionId;
+    private final String provider;
+    private final String model;
+    private final LLMErrorType errorType;
+    private final String errorMessage;
+    private final Instant timestamp;
+    private final String correlationId;
 
     /**
-     * Compact constructor enforcing basic non-nullability where logically
+     * Constructor enforcing basic non-nullability where logically
      * applicable for event pipelines.
      */
-    public LLMErrorEvent {
+    public LLMErrorEvent(
+            String tenantId,
+            String sessionId,
+            String provider,
+            String model,
+            LLMErrorType errorType,
+            String errorMessage,
+            Instant timestamp,
+            String correlationId) {
         if (provider == null || provider.isBlank())
             throw new IllegalArgumentException("provider must not be blank");
         if (model == null || model.isBlank())
@@ -48,6 +57,47 @@ public record LLMErrorEvent(
             throw new IllegalArgumentException("errorType must not be null");
         if (timestamp == null)
             timestamp = Instant.now();
+
+        this.tenantId = tenantId;
+        this.sessionId = sessionId;
+        this.provider = provider;
+        this.model = model;
+        this.errorType = errorType;
+        this.errorMessage = errorMessage;
+        this.timestamp = timestamp;
+        this.correlationId = correlationId;
+    }
+
+    public String tenantId() {
+        return tenantId;
+    }
+
+    public String sessionId() {
+        return sessionId;
+    }
+
+    public String provider() {
+        return provider;
+    }
+
+    public String model() {
+        return model;
+    }
+
+    public LLMErrorType errorType() {
+        return errorType;
+    }
+
+    public String errorMessage() {
+        return errorMessage;
+    }
+
+    public Instant timestamp() {
+        return timestamp;
+    }
+
+    public String correlationId() {
+        return correlationId;
     }
 
     /**

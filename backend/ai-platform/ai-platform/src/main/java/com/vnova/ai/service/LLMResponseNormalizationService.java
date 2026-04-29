@@ -46,10 +46,16 @@ public class LLMResponseNormalizationService {
             logger.debug("Received raw LLM response. Vendor: [{}], Raw Response: [{}]", vendor, rawResponse);
         }
 
+        if (vendor == null) {
+            String errorMsg = "Unsupported LLMVendor or missing adapter configuration: "
+                    + "null";
+            logger.error(errorMsg);
+            throw new LLMResponseParsingException(errorMsg);
+        }
+
         LLMResponseAdapter adapter = adapters.get(vendor);
         if (adapter == null) {
-            String errorMsg = "Unsupported LLMVendor or missing adapter configuration: "
-                    + (vendor != null ? vendor.name() : "null");
+            String errorMsg = "Unsupported LLMVendor or missing adapter configuration: " + vendor.name();
             logger.error(errorMsg);
             throw new LLMResponseParsingException(errorMsg);
         }

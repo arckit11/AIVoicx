@@ -66,11 +66,18 @@ public class ErrorHandlingComplianceTest {
             );
 
             assertThat(error)
-                    .hasFieldOrProperty("error_code").isEqualTo("TEST_ERROR")
-                    .hasFieldOrProperty("error_message").isEqualTo("This is a test error message")
-                    .hasFieldOrProperty("correlation_id").isEqualTo("corr-123")
-                    .hasFieldOrProperty("path").isEqualTo("/api/orders")
-                    .hasFieldOrProperty("timestamp");
+                    .extracting(
+                            ErrorResponse::getError_code,
+                            ErrorResponse::getError_message,
+                            ErrorResponse::getCorrelation_id,
+                            ErrorResponse::getPath
+                    )
+                    .containsExactly(
+                            "TEST_ERROR",
+                            "This is a test error message",
+                            "corr-123",
+                            "/api/orders"
+                    );
 
             assertThat(error.getTimestamp()).isNotNull();
         }

@@ -19,6 +19,7 @@ import com.vnova.ai.llm.usage.LlmUsageService;
 import com.vnova.ai.llm.usage.TokenUsage;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -62,7 +63,7 @@ class GeminiLlmClientSecurityAuditTest {
 
                 verify(fixture.apiClient, never()).generateContent(any(), any());
                 verify(fixture.usageService, never()).capture(any(), any());
-                verify(fixture.auditService).captureRequestBlocked(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
+                verify(fixture.auditService).captureRequestBlockedReactive(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
                                 any());
 
                 ArgumentCaptor<LlmTraceStage> stageCaptor = ArgumentCaptor.forClass(LlmTraceStage.class);
@@ -110,10 +111,11 @@ class GeminiLlmClientSecurityAuditTest {
                 candidate.content.parts = java.util.List.of(part);
                 raw.candidates = java.util.List.of(candidate);
 
-                when(fixture.apiClient.generateContent("gemini-2.5-flash", "hello world")).thenReturn(raw);
+                when(fixture.apiClient.generateContentReactive("gemini-2.5-flash", "hello world", "corr-1"))
+                                .thenReturn(Mono.just(raw));
                 TokenUsage usage = sampleUsage();
                 when(fixture.usageMapper.map("gemini-2.5-flash", raw.usageMetadata)).thenReturn(usage);
-                doNothing().when(fixture.usageService).capture(any(), any());
+                when(fixture.usageService.captureReactive(any(), any())).thenReturn(Mono.empty());
 
                 LlmResponse response = client.generate(request);
 
@@ -125,16 +127,16 @@ class GeminiLlmClientSecurityAuditTest {
                 assertThat(response.tokenUsage()).isEqualTo(usage);
                 assertThat(response.rawResponseId()).isEqualTo("resp-1");
 
-                verify(fixture.apiClient).generateContent("gemini-2.5-flash", "hello world");
-                verify(fixture.usageService).capture(eq(request), any(LlmResponse.class));
-                verify(fixture.auditService).captureRequestReceived(eq(request), eq("gemini"), eq("gemini-2.5-flash"));
-                verify(fixture.auditService).capturePromptSanitized(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
+                verify(fixture.apiClient).generateContentReactive("gemini-2.5-flash", "hello world", "corr-1");
+                verify(fixture.usageService).captureReactive(eq(request), any(LlmResponse.class));
+                verify(fixture.auditService).captureRequestReceivedReactive(eq(request), eq("gemini"), eq("gemini-2.5-flash"));
+                verify(fixture.auditService).capturePromptSanitizedReactive(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
                                 eq(sanitizationResult));
-                verify(fixture.auditService).captureProviderCallStarted(eq(request), eq("gemini"),
+                verify(fixture.auditService).captureProviderCallStartedReactive(eq(request), eq("gemini"),
                                 eq("gemini-2.5-flash"), eq(sanitizationResult));
-                verify(fixture.auditService).captureProviderResponse(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
+                verify(fixture.auditService).captureProviderResponseReactive(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
                                 eq(sanitizationResult), eq("request-1"));
-                verify(fixture.auditService, never()).captureProviderFailure(any(), any(), any(), any(), any());
+                verify(fixture.auditService, never()).captureProviderFailureReactive(any(), any(), any(), any(), any());
                 verify(fixture.logMetadataMapper, atLeastOnce()).map(
                                 anyString(),
                                 eq(request),
@@ -186,16 +188,16 @@ class GeminiLlmClientSecurityAuditTest {
                                 SanitizationAction.ALLOW,
                                 false);
                 when(fixture.sanitizer.sanitize(request, "gemini", "gemini-2.5-flash")).thenReturn(sanitizationResult);
-                when(fixture.apiClient.generateContent("gemini-2.5-flash", "hello world"))
-                                .thenThrow(new IllegalStateException("provider unavailable"));
+                when(fixture.apiClient.generateContentReactive("gemini-2.5-flash", "hello world", "corr-1"))
+                                .thenReturn(Mono.error(new IllegalStateException("provider unavailable")));
 
                 assertThatThrownBy(() -> client.generate(request))
                                 .isInstanceOf(IllegalStateException.class)
                                 .hasMessageContaining("provider unavailable");
 
-                verify(fixture.auditService).captureProviderFailure(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
+                verify(fixture.auditService).captureProviderFailureReactive(eq(request), eq("gemini"), eq("gemini-2.5-flash"),
                                 eq(sanitizationResult), any(Throwable.class));
-                verify(fixture.usageService, never()).capture(any(), any());
+                verify(fixture.usageService, never()).captureReactive(any(), any());
 
                 ArgumentCaptor<LlmTraceStage> stageCaptor = ArgumentCaptor.forClass(LlmTraceStage.class);
                 verify(fixture.traceEmitter, times(5)).emit(
@@ -226,6 +228,18 @@ class GeminiLlmClientSecurityAuditTest {
                 LlmProperties properties = llmProperties();
                 PromptSanitizer sanitizer = mock(PromptSanitizer.class);
                 LlmAuditService auditService = mock(LlmAuditService.class);
+                when(auditService.captureRequestReceivedReactive(any(), anyString(), anyString()))
+                                .thenReturn(Mono.empty());
+                when(auditService.capturePromptSanitizedReactive(any(), anyString(), anyString(), any()))
+                                .thenReturn(Mono.empty());
+                when(auditService.captureRequestBlockedReactive(any(), anyString(), anyString(), any()))
+                                .thenReturn(Mono.empty());
+                when(auditService.captureProviderCallStartedReactive(any(), anyString(), anyString(), any()))
+                                .thenReturn(Mono.empty());
+                when(auditService.captureProviderResponseReactive(any(), anyString(), anyString(), any(), anyString()))
+                                .thenReturn(Mono.empty());
+                when(auditService.captureProviderFailureReactive(any(), anyString(), anyString(), any(), any()))
+                                .thenReturn(Mono.empty());
                 CorrelationContextManager correlationContextManager = mock(CorrelationContextManager.class);
                 CorrelationScope scope = mock(CorrelationScope.class);
                 when(scope.correlationId()).thenReturn("corr-1");

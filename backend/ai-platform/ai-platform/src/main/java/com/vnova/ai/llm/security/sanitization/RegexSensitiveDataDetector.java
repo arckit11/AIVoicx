@@ -46,31 +46,31 @@ public class RegexSensitiveDataDetector implements SensitiveDataDetector {
     static final SanitizationRule CARD_RULE = new SanitizationRule(
             "card_number",
             Pattern.compile("\\b(?:\\d[ -]*?){13,19}\\b"),
-            SanitizationAction.REDACT,
+            SanitizationAction.BLOCK,
             "[REDACTED:CARD]");
 
     static final SanitizationRule CVV_RULE = new SanitizationRule(
-            "cvv",
-            Pattern.compile("(?i)\\b(?:cvv|cvc|security\\s*code)\\b\\s*[:=]?\\s*\\d{3,4}\\b"),
-            SanitizationAction.REDACT,
+            "cvv_code",
+            Pattern.compile("(?i)\\b(?:cvv|cvc|security\\s*code)\\b\\s*(?:is\\s*)?[:=]?\\s*\\d{3,4}\\b"),
+            SanitizationAction.BLOCK,
             "[REDACTED:CVV]");
 
     static final SanitizationRule OTP_RULE = new SanitizationRule(
-            "otp",
-            Pattern.compile("(?i)\\b(?:otp|one[ -]?time[ -]?password|verification\\s*code)\\b\\s*[:=]?\\s*\\d{4,8}\\b"),
-            SanitizationAction.REDACT,
+            "otp_code",
+            Pattern.compile("(?i)\\b(?:otp|one[ -]?time[ -]?password|verification\\s*code)\\b\\s*(?:is\\s*)?[:=]?\\s*\\d{4,8}\\b"),
+            SanitizationAction.BLOCK,
             "[REDACTED:OTP]");
 
     static final SanitizationRule PIN_RULE = new SanitizationRule(
-            "pin",
-            Pattern.compile("(?i)\\bpin\\b\\s*[:=]?\\s*\\d{4,6}\\b"),
-            SanitizationAction.REDACT,
+            "banking_pin",
+            Pattern.compile("(?i)\\b(?:pin|atm\\s*pin|banking\\s*pin)\\b\\s*(?:is\\s*)?[:=]?\\s*\\d{4,6}\\b"),
+            SanitizationAction.BLOCK,
             "[REDACTED:PIN]");
 
     static final SanitizationRule BANK_ACCOUNT_RULE = new SanitizationRule(
-            "bank_account",
-            Pattern.compile("(?i)\\b(?:account\\s*number|bank\\s*account)\\b\\s*[:=]?\\s*[A-Z0-9\\-]{6,20}\\b"),
-            SanitizationAction.REDACT,
+            "bank_account_number",
+            Pattern.compile("(?i)\\b(?:account\\s*number|bank\\s*account(?:\\s*number)?)\\b\\s*(?:is\\s*)?[:=]?\\s*[A-Z0-9\\-]{6,20}\\b"),
+            SanitizationAction.BLOCK,
             "[REDACTED:BANK_ACCOUNT]");
 
     static final SanitizationRule SENSITIVE_FIELD_RULE = new SanitizationRule(

@@ -5,7 +5,7 @@ COPY pom.xml mvnw ./
 COPY .mvn .mvn
 COPY backend backend
 
-RUN chmod +x mvnw && ./mvnw -pl backend/core-platform/core-platform -am package -DskipTests
+RUN mvn -pl backend/core-platform/core-platform -am package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
