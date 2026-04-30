@@ -1,8 +1,11 @@
 package com.vnova.execution.commerce.service;
 
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vnova.execution.commerce.dto.ProductAssistantRequest;
 import com.vnova.execution.commerce.dto.ProductAssistantResponse;
 import com.vnova.execution.commerce.dto.ProductSearchRequest;
@@ -21,6 +24,7 @@ public class GeminiProductAssistantService {
 
     private final GeminiProductAssistantClient geminiProductAssistantClient;
     private final ProductSearchService productSearchService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public GeminiProductAssistantService(
             GeminiProductAssistantClient geminiProductAssistantClient,
@@ -32,9 +36,13 @@ public class GeminiProductAssistantService {
     public Mono<ProductAssistantResponse> handle(ProductAssistantRequest request) {
         return geminiProductAssistantClient
                 .requestProductSearchTool(request.getTranscript(), request.getLimit(), request.getCategory())
+                .onErrorResume(IllegalStateException.class, error ->
+                        Mono.just(fallbackToolCall(request)))
                 .flatMap(toolCall -> executeToolCall(request, toolCall)
                         .flatMap(searchResponse -> geminiProductAssistantClient
                                 .requestFinalAnswer(request.getTranscript(), toolCall.functionCall(), searchResponse)
+                                .onErrorResume(IllegalStateException.class,
+                                        error -> Mono.just(fallbackAssistantReply(searchResponse)))
                                 .map(reply -> buildAssistantResponse(request, toolCall, searchResponse, reply))));
     }
 
@@ -70,6 +78,57 @@ public class GeminiProductAssistantService {
         response.setModel(reply.model());
         response.setResponseId(reply.responseId());
         return response;
+    }
+
+    private GeminiFunctionCallResult fallbackToolCall(ProductAssistantRequest request) {
+        Map<String, Object> argumentsPayload = new java.util.LinkedHashMap<>();
+        argumentsPayload.put("query", request.getTranscript().trim());
+        argumentsPayload.put("limit", clampLimit(null, request.getLimit()));
+        if (request.getCategory() != null && !request.getCategory().isBlank()) {
+            argumentsPayload.put("category", request.getCategory().trim());
+        }
+        JsonNode arguments = objectMapper.valueToTree(argumentsPayload);
+        return new GeminiFunctionCallResult(
+                new GeminiFunctionCall(null, TOOL_NAME, arguments, null),
+                "fallback-local-search",
+                null);
+    }
+
+    private GeminiAssistantReply fallbackAssistantReply(ProductSearchResponse searchResponse) {
+        return new GeminiAssistantReply(
+                summarizeSearchResponse(searchResponse),
+                "fallback-local-search",
+                null);
+    }
+
+    private String summarizeSearchResponse(ProductSearchResponse searchResponse) {
+        if (searchResponse.getProducts() == null || searchResponse.getProducts().isEmpty()) {
+            return "I couldn't find any matching products right now.";
+        }
+
+        StringBuilder summary = new StringBuilder("I found ");
+        int count = searchResponse.getProducts().size();
+        summary.append(count).append(count == 1 ? " matching product: " : " matching products: ");
+
+        for (int i = 0; i < count; i++) {
+            com.vnova.execution.commerce.dto.ProductSearchResultItem product = searchResponse.getProducts().get(i);
+            if (i > 0) {
+                summary.append(i == count - 1 ? ", and " : ", ");
+            }
+            summary.append(product.getName());
+            if (product.getPrice() != null) {
+                summary.append(" for ");
+                if (product.getCurrency() != null && !product.getCurrency().isBlank()) {
+                    summary.append(product.getCurrency()).append(' ');
+                }
+                summary.append(product.getPrice());
+            }
+            if (product.getAvailability() != null && !product.getAvailability().isBlank()) {
+                summary.append(" (").append(product.getAvailability().replace('_', ' ').toLowerCase()).append(')');
+            }
+        }
+
+        return summary.toString();
     }
 
     private String readString(JsonNode node, String fieldName) {

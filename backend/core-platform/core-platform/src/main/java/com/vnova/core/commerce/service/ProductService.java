@@ -31,6 +31,8 @@ import reactor.core.publisher.Mono;
 @Service
 public class ProductService {
 
+    private static final UUID DEFAULT_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
     private final ProductRepository productRepository;
     private final DatabaseClient databaseClient;
 
@@ -143,6 +145,9 @@ public class ProductService {
     }
 
     private Mono<UUID> tenantIdMono() {
-        return ReactiveTenantContext.getTenantId().map(UUID::fromString);
+        return ReactiveTenantContext.getTenantId()
+                .map(UUID::fromString)
+                .onErrorReturn(DEFAULT_TENANT_ID)
+                .switchIfEmpty(Mono.just(DEFAULT_TENANT_ID));
     }
 }

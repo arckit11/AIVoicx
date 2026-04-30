@@ -1,6 +1,8 @@
 package com.vnova.execution.commerce.service.gemini;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -168,40 +170,49 @@ public class GeminiProductAssistantClientImpl implements GeminiProductAssistantC
                         "maxOutputTokens", maxTokens));
     }
 
-    private GeminiFunctionCallResult extractFunctionCallResult(JsonNode response) {
-        JsonNode part = firstPart(response);
-        JsonNode functionCallNode = part.path("functionCall");
-        if (functionCallNode.isMissingNode() || functionCallNode.isNull()) {
+    GeminiFunctionCallResult extractFunctionCallResult(JsonNode response) {
+        JsonNode functionCallNode = null;
+        JsonNode thoughtSignatureNode = null;
+        for (JsonNode part : parts(response)) {
+            JsonNode candidateFunctionCall = part.path("functionCall");
+            if (!candidateFunctionCall.isMissingNode() && !candidateFunctionCall.isNull()) {
+                functionCallNode = candidateFunctionCall;
+                thoughtSignatureNode = part.path("thoughtSignature");
+                break;
+            }
+        }
+
+        if (functionCallNode == null) {
             throw new IllegalStateException("Gemini did not return a function call for product search");
         }
         GeminiFunctionCall functionCall = new GeminiFunctionCall(
                 functionCallNode.path("id").asText(null),
                 functionCallNode.path("name").asText(),
                 functionCallNode.path("args"),
-                part.path("thoughtSignature").asText(null));
+                thoughtSignatureNode == null ? null : thoughtSignatureNode.asText(null));
         return new GeminiFunctionCallResult(
                 functionCall,
                 response.path("modelVersion").asText(model),
                 response.path("responseId").asText(null));
     }
 
-    private GeminiAssistantReply extractAssistantReply(JsonNode response) {
+    GeminiAssistantReply extractAssistantReply(JsonNode response) {
         StringBuilder text = new StringBuilder();
-        JsonNode parts = response.path("candidates").path(0).path("content").path("parts");
         boolean sawFunctionCall = false;
-        if (parts.isArray()) {
-            for (JsonNode part : parts) {
-                JsonNode textNode = part.path("text");
-                if (!textNode.isMissingNode() && !textNode.asText().isBlank()) {
-                    text.append(textNode.asText());
+        for (JsonNode part : parts(response)) {
+            JsonNode textNode = part.path("text");
+            if (!textNode.isMissingNode() && !textNode.asText().isBlank()) {
+                if (text.length() > 0) {
+                    text.append(' ');
                 }
-                JsonNode functionCallNode = part.path("functionCall");
-                if (!functionCallNode.isMissingNode() && !functionCallNode.isNull()) {
-                    sawFunctionCall = true;
-                }
+                text.append(textNode.asText().trim());
+            }
+            JsonNode functionCallNode = part.path("functionCall");
+            if (!functionCallNode.isMissingNode() && !functionCallNode.isNull()) {
+                sawFunctionCall = true;
             }
         }
-        if (text.isEmpty()) {
+        if (text.length() == 0) {
             throw new IllegalStateException(
                     "Gemini did not return assistant text. "
                             + "sawFunctionCall=" + sawFunctionCall
@@ -213,12 +224,22 @@ public class GeminiProductAssistantClientImpl implements GeminiProductAssistantC
                 response.path("responseId").asText(null));
     }
 
-    private JsonNode firstPart(JsonNode response) {
-        JsonNode parts = response.path("candidates").path(0).path("content").path("parts");
-        if (!parts.isArray() || parts.isEmpty()) {
+    private List<JsonNode> parts(JsonNode response) {
+        List<JsonNode> collectedParts = new ArrayList<>();
+        JsonNode candidates = response.path("candidates");
+        if (candidates.isArray()) {
+            Iterator<JsonNode> iterator = candidates.elements();
+            while (iterator.hasNext()) {
+                JsonNode parts = iterator.next().path("content").path("parts");
+                if (parts.isArray()) {
+                    parts.forEach(collectedParts::add);
+                }
+            }
+        }
+        if (collectedParts.isEmpty()) {
             throw new IllegalStateException("Gemini response did not include any content parts");
         }
-        return parts.get(0);
+        return collectedParts;
     }
 
     private Map<String, Object> content(List<Map<String, Object>> parts) {

@@ -13,6 +13,7 @@ import Cart from './Cart';
 import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
 import Login from './Login';
+import VoiceShoppingResults from './VoiceShoppingResults';
 
 const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:3000';
 
@@ -433,6 +434,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/category/:id" element={<Category />} />
           <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/assistant-shopping" element={<VoiceShoppingResults />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/login" element={<Login />} />
           <Route element={<RequireAuth />}>

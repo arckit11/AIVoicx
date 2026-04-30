@@ -55,6 +55,7 @@ export interface Product {
   description: string;
   availability: boolean;
   stockState?: string;
+  stockQuantity?: number;
 }
 
 function mapFallbackProduct(product: any): Product {
@@ -68,6 +69,7 @@ function mapFallbackProduct(product: any): Product {
     description: product.description,
     availability: true,
     stockState: 'IN_STOCK',
+    stockQuantity: 999,
   };
 }
 
@@ -82,6 +84,7 @@ function mapBackendProduct(product: BackendProduct, fallbackCategory = 'electron
     description: product.description,
     availability: product.stockState === 'IN_STOCK' || product.stockState === 'LOW_STOCK',
     stockState: product.stockState,
+    stockQuantity: product.stockQuantity,
   };
 }
 

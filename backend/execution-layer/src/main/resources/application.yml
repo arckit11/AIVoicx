@@ -1,5 +1,5 @@
 server:
-  port: 8083
+  port: ${SERVER_PORT:8083}
 
 spring:
   application:
@@ -25,19 +25,6 @@ vnova:
     base-url: ${VNOVA_LLM_BASE_URL:https://generativelanguage.googleapis.com}
     gemini:
       api-key: ${VNOVA_LLM_GEMINI_API_KEY:${VNOVA_LLM_API_KEY:}}
-
-# Execution Layer Configuration
-commerce:
-  # Available modes: FAKE, REAL, SHOPIFY
-  order-mode: FAKE
-server:
-  port: ${SERVER_PORT:8083}
-
-spring:
-  application:
-    name: execution-layer
-  profiles:
-    active: dev
 
 # Execution Layer Configuration
 commerce:
