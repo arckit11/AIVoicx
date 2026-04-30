@@ -11,6 +11,7 @@ export interface Product {
   description: string;
   availability?: boolean;
   stockState?: string;
+  stockQuantity?: number;
   sizes?: string[];
 }
 
@@ -25,6 +26,8 @@ export interface AssistantState {
   isSpeaking: boolean;
   transcript: string;
   response: string | null;
+  shoppingQuery: string | null;
+  shoppingProducts: Product[];
 }
 
 export interface VoiceAuthState {
@@ -81,6 +84,8 @@ interface CartStore {
   setSpeaking: (isSpeaking: boolean) => void;
   setTranscript: (transcript: string) => void;
   setAssistantResponse: (response: string | null) => void;
+  setAssistantShoppingResults: (query: string, products: Product[]) => void;
+  clearAssistantShoppingResults: () => void;
 
   voiceAuth: VoiceAuthState;
   startVoiceSignIn: () => void;
@@ -176,11 +181,29 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
     isSpeaking: false,
     transcript: '',
     response: null,
+    shoppingQuery: null,
+    shoppingProducts: [],
   },
   setListening: (isListening) => set((state) => ({ assistant: { ...state.assistant, isListening } })),
   setSpeaking: (isSpeaking) => set((state) => ({ assistant: { ...state.assistant, isSpeaking } })),
   setTranscript: (transcript) => set((state) => ({ assistant: { ...state.assistant, transcript } })),
   setAssistantResponse: (response) => set((state) => ({ assistant: { ...state.assistant, response } })),
+  setAssistantShoppingResults: (query, products) =>
+    set((state) => ({
+      assistant: {
+        ...state.assistant,
+        shoppingQuery: query,
+        shoppingProducts: products,
+      },
+    })),
+  clearAssistantShoppingResults: () =>
+    set((state) => ({
+      assistant: {
+        ...state.assistant,
+        shoppingQuery: null,
+        shoppingProducts: [],
+      },
+    })),
 
   voiceAuth: {
     mode: 'idle',

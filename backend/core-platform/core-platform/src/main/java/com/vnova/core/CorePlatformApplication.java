@@ -30,7 +30,7 @@ import jakarta.annotation.PostConstruct;
             classes = com.vnova.core.config.CorsConfig.class)
     })
 @ConfigurationPropertiesScan({ "com.vnova.core", "com.vnova.core.bootstrap", "com.vnova.ai" })
-@EnableR2dbcRepositories
+@EnableR2dbcRepositories(basePackages = { "com.vnova.core", "com.vnova.execution.plugin.data" })
 public class CorePlatformApplication {
 
     static {

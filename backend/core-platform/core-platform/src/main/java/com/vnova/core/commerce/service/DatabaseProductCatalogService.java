@@ -18,6 +18,7 @@ public class DatabaseProductCatalogService {
 
     private static final String DEFAULT_CURRENCY = "INR";
     private static final String DEFAULT_IMAGE_URL = "";
+    private static final UUID DEFAULT_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     private final DatabaseClient databaseClient;
 
@@ -151,7 +152,10 @@ public class DatabaseProductCatalogService {
     }
 
         private Mono<UUID> tenantIdMono() {
-                return ReactiveTenantContext.getTenantId().map(UUID::fromString);
+                return ReactiveTenantContext.getTenantId()
+                                .map(UUID::fromString)
+                                .onErrorReturn(DEFAULT_TENANT_ID)
+                                .switchIfEmpty(Mono.just(DEFAULT_TENANT_ID));
         }
 
     private static Product mapRowToProduct(

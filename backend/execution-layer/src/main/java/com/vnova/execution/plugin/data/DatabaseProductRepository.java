@@ -3,14 +3,12 @@ package com.vnova.execution.plugin.data;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import com.vnova.execution.plugin.model.StockState;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-@Repository
 public interface DatabaseProductRepository extends Repository<DatabaseProductEntity, String> {
 
     @Query("""

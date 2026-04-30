@@ -6,16 +6,19 @@ import { assistantService } from './services/assistantService';
 import { commerceService } from './services/commerceService';
 import { authService } from './services/authService';
 import { sessionService } from './services/sessionService';
+import { searchProductsWithAssistant } from './services/shoppingAssistantService';
 
 export default function VoiceAssistant() {
   const {
     assistant,
     setListening,
     setAssistantResponse,
+    setAssistantShoppingResults,
     addItem,
     removeItem,
     items,
     products,
+    setProducts,
     login,
     setSessionId,
     voiceAuth,
@@ -70,6 +73,12 @@ export default function VoiceAssistant() {
     }
 
     return normalized;
+  };
+
+  const isProductDiscoveryRequest = (transcript: string) => {
+    const normalized = transcript.trim().toLowerCase();
+    return /\b(show|find|search|browse|looking for|look for|recommend|suggest|need|want)\b/.test(normalized)
+      && /\b(product|products|headphone|headphones|earbuds|speaker|keyboard|mouse|charger|stand|cable|electronics|accessories)\b/.test(normalized);
   };
 
   const getAuthNavigationTarget = (transcript: string): '/login' | '/login?mode=signup' | null => {
@@ -653,6 +662,8 @@ export default function VoiceAssistant() {
   };
 
   const handleBargein = () => {
+    window.speechSynthesis?.cancel();
+
     if (isPlayingAudio && audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -665,6 +676,21 @@ export default function VoiceAssistant() {
         }
       }
     }
+  };
+
+  const speakAssistantText = (text: string) => {
+    if (!('speechSynthesis' in window) || !text.trim()) {
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1;
+    utterance.pitch = 1.02;
+    utterance.onstart = () => useCartStore.getState().setSpeaking(true);
+    utterance.onend = () => useCartStore.getState().setSpeaking(false);
+    utterance.onerror = () => useCartStore.getState().setSpeaking(false);
+    window.speechSynthesis.speak(utterance);
   };
 
   const toggleListening = async () => {
@@ -722,6 +748,22 @@ export default function VoiceAssistant() {
         return;
       }
 
+      if (isProductDiscoveryRequest(transcript)) {
+        setAssistantResponse('Finding the best matches for you...');
+        const assistantResult = await searchProductsWithAssistant(transcript, 4);
+        setAssistantShoppingResults(assistantResult.query, assistantResult.products);
+        setAssistantResponse(assistantResult.assistantResponse);
+        setProducts(
+          [
+            ...assistantResult.products,
+            ...products,
+          ].filter((product, index, allProducts) => allProducts.findIndex((candidate) => candidate.id === product.id) === index),
+        );
+        speakAssistantText(assistantResult.assistantResponse);
+        navigate('/assistant-shopping');
+        return;
+      }
+
       const activeSessionId = await assistantService.ensureSession();
       const completionEvent = await assistantService.processTurnAsync(
         transcript,
@@ -746,11 +788,11 @@ export default function VoiceAssistant() {
       }
     } catch (error: any) {
       const errorMsg = error.message || "Sorry, I couldn't process that. Please try again.";
-      setAssistantResponse(errorMsg);
-      setErrorMessage(errorMsg);
-    } finally {
-      setIsProcessing(false);
-    }
+    setAssistantResponse(errorMsg);
+    setErrorMessage(errorMsg);
+  } finally {
+    setIsProcessing(false);
+  }
   };
 
   const playAudioResponse = async (turnId: string): Promise<void> => {

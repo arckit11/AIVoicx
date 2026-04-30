@@ -88,4 +88,81 @@ class GeminiProductAssistantServiceTest {
         assertEquals("I found one good option: Red Running Shoe for INR 1999, and it is in stock.",
                 response.getAssistantResponse());
     }
+
+    @Test
+    void handle_fallsBackToTranscriptSearchWhenGeminiSkipsToolCall() {
+        ProductAssistantRequest request = new ProductAssistantRequest();
+        request.setTranscript("show me headphones");
+        request.setLimit(2);
+
+        ProductSearchResponse searchResponse = new ProductSearchResponse();
+        searchResponse.setQuery("show me headphones");
+        searchResponse.setLimit(2);
+        searchResponse.setTotalMatches(1);
+        ProductSearchResultItem item = new ProductSearchResultItem();
+        item.setId("p-2");
+        item.setName("Noise Cancelling Headphones");
+        item.setAvailability("IN_STOCK");
+        item.setCurrency("INR");
+        item.setStockQuantity(5);
+        item.setPrice(java.math.BigDecimal.valueOf(4999));
+        searchResponse.setProducts(java.util.List.of(item));
+
+        when(geminiClient.requestProductSearchTool(eq(request.getTranscript()), eq(2), eq(null)))
+                .thenReturn(Mono.error(new IllegalStateException("Gemini did not return a function call for product search")));
+        when(productSearchService.search(any())).thenReturn(Mono.just(searchResponse));
+        when(geminiClient.requestFinalAnswer(eq(request.getTranscript()), any(), eq(searchResponse)))
+                .thenReturn(Mono.just(new GeminiAssistantReply(
+                        "I found Noise Cancelling Headphones for INR 4999.",
+                        "gemini-2.5-flash",
+                        "resp-final")));
+
+        ProductAssistantResponse response = geminiProductAssistantService.handle(request).block();
+
+        assertNotNull(response);
+        assertEquals("search_products", response.getToolName());
+        assertEquals("show me headphones", response.getSearchResult().getQuery());
+        assertEquals("I found Noise Cancelling Headphones for INR 4999.", response.getAssistantResponse());
+    }
+
+    @Test
+    void handle_fallsBackToLocalSummaryWhenGeminiSkipsFinalText() {
+        ProductAssistantRequest request = new ProductAssistantRequest();
+        request.setTranscript("show me headphones");
+        request.setLimit(1);
+
+        GeminiFunctionCall functionCall = new GeminiFunctionCall(
+                "call-2",
+                "search_products",
+                objectMapper.valueToTree(java.util.Map.of(
+                        "query", "headphones",
+                        "limit", 1)),
+                null);
+
+        ProductSearchResponse searchResponse = new ProductSearchResponse();
+        searchResponse.setQuery("headphones");
+        searchResponse.setLimit(1);
+        searchResponse.setTotalMatches(1);
+        ProductSearchResultItem item = new ProductSearchResultItem();
+        item.setId("p-3");
+        item.setName("Studio Headphones");
+        item.setAvailability("LOW_STOCK");
+        item.setCurrency("INR");
+        item.setStockQuantity(2);
+        item.setPrice(java.math.BigDecimal.valueOf(6999));
+        searchResponse.setProducts(java.util.List.of(item));
+
+        when(geminiClient.requestProductSearchTool(eq(request.getTranscript()), eq(1), eq(null)))
+                .thenReturn(Mono.just(new GeminiFunctionCallResult(functionCall, "gemini-2.5-flash", "resp-tool")));
+        when(productSearchService.search(any())).thenReturn(Mono.just(searchResponse));
+        when(geminiClient.requestFinalAnswer(eq(request.getTranscript()), eq(functionCall), eq(searchResponse)))
+                .thenReturn(Mono.error(new IllegalStateException("Gemini did not return assistant text")));
+
+        ProductAssistantResponse response = geminiProductAssistantService.handle(request).block();
+
+        assertNotNull(response);
+        assertEquals("fallback-local-search", response.getModel());
+        assertEquals("I found 1 matching product: Studio Headphones for INR 6999 (low stock)",
+                response.getAssistantResponse());
+    }
 }
