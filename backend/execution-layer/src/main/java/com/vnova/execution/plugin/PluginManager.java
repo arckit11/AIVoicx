@@ -3,8 +3,12 @@ package com.vnova.execution.plugin;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import com.vnova.execution.plugin.impl.DatabaseProductCatalogPlugin;
 import com.vnova.execution.plugin.impl.FakeProductCatalogPlugin;
 import com.vnova.execution.plugin.impl.ShopifyProductCatalogPlugin;
 
@@ -14,16 +18,24 @@ import com.vnova.execution.plugin.impl.ShopifyProductCatalogPlugin;
  */
 @Component("executionPluginManager")
 public class PluginManager {
-    
+
+    private static final Logger log = LoggerFactory.getLogger(PluginManager.class);
+
     private final Map<PluginType, ProductCatalogPlugin> pluginRegistry;
-    
-    public PluginManager(FakeProductCatalogPlugin fakePlugin, 
-                         ShopifyProductCatalogPlugin shopifyPlugin) {
+    private final PluginType defaultPluginType;
+
+    public PluginManager(
+            FakeProductCatalogPlugin fakePlugin,
+            DatabaseProductCatalogPlugin databasePlugin,
+            ShopifyProductCatalogPlugin shopifyPlugin,
+            @Value("${commerce.product-mode:FAKE}") String configuredProductMode) {
         this.pluginRegistry = new HashMap<>();
-        
-        // Register all available plugins
+
         pluginRegistry.put(PluginType.FAKE, fakePlugin);
+        pluginRegistry.put(PluginType.REAL, databasePlugin);
         pluginRegistry.put(PluginType.SHOPIFY, shopifyPlugin);
+
+        this.defaultPluginType = resolveDefaultPluginType(configuredProductMode);
     }
     
     /**
@@ -45,6 +57,17 @@ public class PluginManager {
      * Get default plugin (FAKE for testing/development)
      */
     public ProductCatalogPlugin getDefaultPlugin() {
-        return getPlugin(PluginType.FAKE);
+        return getPlugin(defaultPluginType);
+    }
+
+    private PluginType resolveDefaultPluginType(String configuredProductMode) {
+        try {
+            PluginType pluginType = PluginType.fromCode(configuredProductMode);
+            log.info("Configured default product plugin: {}", pluginType);
+            return pluginType;
+        } catch (IllegalArgumentException ex) {
+            log.warn("Unknown commerce.product-mode='{}'. Falling back to FAKE.", configuredProductMode);
+            return PluginType.FAKE;
+        }
     }
 }

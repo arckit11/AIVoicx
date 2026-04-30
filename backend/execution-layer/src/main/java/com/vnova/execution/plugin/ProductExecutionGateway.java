@@ -3,7 +3,6 @@ package com.vnova.execution.plugin;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-import com.vnova.execution.plugin.impl.FakeProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 import com.vnova.execution.plugin.model.StockState;
 
@@ -25,11 +24,9 @@ import reactor.core.publisher.Mono;
 public class ProductExecutionGateway {
     
     private final PluginManager pluginManager;
-    private final FakeProductCatalogPlugin fakeProductPlugin;
-    
-    public ProductExecutionGateway(PluginManager pluginManager, FakeProductCatalogPlugin fakeProductPlugin) {
+
+    public ProductExecutionGateway(PluginManager pluginManager) {
         this.pluginManager = pluginManager;
-        this.fakeProductPlugin = fakeProductPlugin;
     }
     
     /**
@@ -59,7 +56,7 @@ public class ProductExecutionGateway {
      * ✓ EXTENDED: NEW - Filter by any matching category in product.categories list
      */
     public Flux<Product> getProductsByCategoryMulti(String category) {
-        return fakeProductPlugin.getProductsByCategoryMulti(category);
+        return pluginManager.getDefaultPlugin().getProductsByCategoryMulti(category);
     }
     
     /**

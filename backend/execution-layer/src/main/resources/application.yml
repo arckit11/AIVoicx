@@ -6,6 +6,25 @@ spring:
     name: execution-layer
   profiles:
     active: dev
+  r2dbc:
+    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:103.86.177.181}:${DB_PORT:5435}/${DB_NAME:voixdb}}
+    username: ${SPRING_R2DBC_USERNAME:${DB_USERNAME:voixuser}}
+    password: ${SPRING_R2DBC_PASSWORD:${DB_PASSWORD:voixpass123}}
+    pool:
+      enabled: true
+      initial-size: 1
+      max-size: 2
+
+vnova:
+  llm:
+    api-key: ${VNOVA_LLM_API_KEY:}
+    model: ${VNOVA_LLM_MODEL:gemini-2.5-flash}
+    max-tokens: ${VNOVA_LLM_MAX_TOKENS:1024}
+    temperature: ${VNOVA_LLM_TEMPERATURE:0.1}
+    request-timeout-ms: ${VNOVA_LLM_REQUEST_TIMEOUT_MS:30000}
+    base-url: ${VNOVA_LLM_BASE_URL:https://generativelanguage.googleapis.com}
+    gemini:
+      api-key: ${VNOVA_LLM_GEMINI_API_KEY:${VNOVA_LLM_API_KEY:}}
 
 # Execution Layer Configuration
 commerce:

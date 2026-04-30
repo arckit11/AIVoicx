@@ -6,30 +6,48 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vnova.execution.commerce.dto.ProductSearchRequest;
+import com.vnova.execution.commerce.dto.ProductSearchResponse;
+import com.vnova.execution.commerce.dto.ProductAssistantRequest;
+import com.vnova.execution.commerce.dto.ProductAssistantResponse;
+import com.vnova.execution.commerce.service.GeminiProductAssistantService;
+import com.vnova.execution.commerce.service.ProductSearchService;
 import com.vnova.execution.plugin.PluginManager;
 import com.vnova.execution.plugin.ProductCatalogPlugin;
 import com.vnova.execution.plugin.model.Product;
 
+import jakarta.validation.Valid;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RestController
+@Validated
 @RequestMapping("/api/execution/products")
 public class ExecutionProductController {
 
     private static final Logger log = LoggerFactory.getLogger(ExecutionProductController.class);
 
     private final PluginManager pluginManager;
+    private final ProductSearchService productSearchService;
+    private final GeminiProductAssistantService geminiProductAssistantService;
 
     @Autowired
-    public ExecutionProductController(PluginManager pluginManager) {
+    public ExecutionProductController(
+            PluginManager pluginManager,
+            ProductSearchService productSearchService,
+            GeminiProductAssistantService geminiProductAssistantService) {
         this.pluginManager = pluginManager;
+        this.productSearchService = productSearchService;
+        this.geminiProductAssistantService = geminiProductAssistantService;
     }
 
     @GetMapping
@@ -52,21 +70,29 @@ public class ExecutionProductController {
     }
 
     @GetMapping("/search")
-    public Mono<ResponseEntity<Map<String, Object>>> searchProducts(
+    public Mono<ResponseEntity<ProductSearchResponse>> searchProducts(
             @RequestParam(value = "q", required = false, defaultValue = "") String keyword,
-            @RequestParam(value = "limit", required = false, defaultValue = "20") int limit) {
-        String normalizedKeyword = keyword.toLowerCase();
-        return pluginManager.getDefaultPlugin().getAllProducts()
-                .filter(p -> keyword.isEmpty()
-                        || p.getName().toLowerCase().contains(normalizedKeyword)
-                        || (p.getDescription() != null && p.getDescription().toLowerCase().contains(normalizedKeyword)))
-                .take(limit)
-                .collectList()
-                .map(results -> ResponseEntity.ok(Map.of(
-                        "keyword", keyword,
-                        "total_matches", results.size(),
-                        "limit", limit,
-                        "products", results)));
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "limit", required = false, defaultValue = "5") int limit) {
+        ProductSearchRequest request = new ProductSearchRequest();
+        request.setQuery(keyword);
+        request.setCategory(category);
+        request.setLimit(Math.max(1, Math.min(limit, 5)));
+        return productSearchService.search(request).map(ResponseEntity::ok);
+    }
+
+    @PostMapping("/tool-search")
+    public Mono<ResponseEntity<ProductSearchResponse>> toolSearchProducts(
+            @Valid @RequestBody ProductSearchRequest request) {
+        log.debug("Running tool-search for transcript/query input");
+        return productSearchService.search(request).map(ResponseEntity::ok);
+    }
+
+    @PostMapping("/assistant-search")
+    public Mono<ResponseEntity<ProductAssistantResponse>> assistantSearchProducts(
+            @Valid @RequestBody ProductAssistantRequest request) {
+        log.debug("Running Gemini assistant-search for transcript input");
+        return geminiProductAssistantService.handle(request).map(ResponseEntity::ok);
     }
 
     @GetMapping("/health")
