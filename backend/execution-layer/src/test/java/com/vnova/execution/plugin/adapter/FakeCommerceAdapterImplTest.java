@@ -49,6 +49,60 @@ class FakeCommerceAdapterImplTest {
     }
 
     @Test
+    void addToCart_withValidProduct_updatesBackendCartState() {
+        CartResponse cartResponse = new CartResponse();
+        cartResponse.setSessionId("session-123");
+        cartResponse.setTotalItems(2);
+        cartResponse.setTotal(BigDecimal.valueOf(50.00));
+        cartResponse.setItems(List.of(Map.of("sku_id", "SKU-1", "quantity", 2, "line_total", BigDecimal.valueOf(50.00))));
+        cartResponse.setMessage("Item added to cart");
+
+        when(cartPlugin.addToCart(any())).thenReturn(Mono.just(cartResponse));
+
+        ExecutionResponse response = adapter.addToCart(Map.of("productId", "SKU-1", "quantity", 2), "session-123");
+
+        assertNotNull(response);
+        assertTrue(response.isSuccess());
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) response.getData();
+        assertEquals("SUCCESS", data.get("status"));
+        assertEquals("session-123", data.get("session_id"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> cart = (Map<String, Object>) data.get("cart");
+        assertEquals(BigDecimal.valueOf(50.00), cart.get("total"));
+        assertEquals(2, cart.get("total_items"));
+    }
+
+    @Test
+    void removeFromCart_withValidProduct_updatesBackendCartState() {
+        CartResponse cartResponse = new CartResponse();
+        cartResponse.setSessionId("session-123");
+        cartResponse.setTotalItems(0);
+        cartResponse.setTotal(BigDecimal.ZERO);
+        cartResponse.setItems(List.of());
+        cartResponse.setMessage("Item removed from cart");
+
+        when(cartPlugin.removeFromCart(any())).thenReturn(Mono.just(cartResponse));
+
+        ExecutionResponse response = adapter.removeFromCart(Map.of("productId", "SKU-1"), "session-123");
+
+        assertNotNull(response);
+        assertTrue(response.isSuccess());
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) response.getData();
+        assertEquals("SUCCESS", data.get("status"));
+        assertEquals("session-123", data.get("session_id"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> cart = (Map<String, Object>) data.get("cart");
+        assertEquals(BigDecimal.ZERO, cart.get("total"));
+        assertEquals(0, cart.get("total_items"));
+    }
+
+    @Test
     void checkout_withValidCartAndPaymentToken_returnsOrderAndCartSummary() {
         CartResponse cartResponse = new CartResponse();
         cartResponse.setSessionId("session-123");

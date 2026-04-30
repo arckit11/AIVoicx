@@ -12,7 +12,7 @@ export default function Checkout() {
   const total = getCartTotal();
   const finalTotal = (total + (total > 100 ? 0 : 15) + (total * 0.08)).toFixed(2);
 
-  const handleNext = (e: React.FormEvent) => {
+  const handleNext = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     updatePayment({ step: 'payment' });
   };
@@ -21,19 +21,22 @@ export default function Checkout() {
     updatePayment({ step: 'shipping' });
   };
 
-  const handlePlaceOrder = async (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: FormEvent) => {
     e.preventDefault();
     setIsProcessing(true);
 
     try {
       const checkoutResponse = await commerceService.checkout(sessionId || undefined);
-      const checkoutSessionId =
-        (checkoutResponse.data as { session_id?: string } | undefined)?.session_id ||
+      const checkoutData = checkoutResponse.data as {
+        session_id?: string;
+        order?: { order_id?: string; orderId?: string };
+      } | undefined;
+      const orderId =
+        checkoutData?.order?.order_id ||
+        checkoutData?.order?.orderId ||
+        checkoutData?.session_id ||
         sessionId ||
         `session-${crypto.randomUUID()}`;
-
-      const orderResponse = await commerceService.createOrder(checkoutSessionId);
-      const orderId = orderResponse.order_id || orderResponse.orderId || checkoutSessionId;
 
       clearCart();
       resetCheckout();

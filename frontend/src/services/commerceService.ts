@@ -59,8 +59,12 @@ export const commerceService = {
     return executeAction('REMOVE_FROM_CART', { productId }, sessionId);
   },
 
-  async checkout(sessionId?: string) {
-    return executeAction<{ session_id?: string }>('CHECKOUT', {}, sessionId);
+  async checkout(sessionId?: string, paymentToken?: string) {
+    return executeAction<{ session_id?: string; order?: { order_id?: string; orderId?: string } }>(
+      'CHECKOUT',
+      { paymentToken: paymentToken || buildTestPaymentToken() },
+      sessionId,
+    );
   },
 
   async createOrder(checkoutSessionId: string, paymentToken?: string) {
