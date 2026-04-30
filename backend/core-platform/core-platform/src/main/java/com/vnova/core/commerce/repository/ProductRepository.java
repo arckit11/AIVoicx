@@ -1,63 +1,74 @@
 package com.vnova.core.commerce.repository;
 
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
 import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.vnova.core.commerce.model.Product;
-import com.vnova.core.commerce.model.StockState;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
- * Repository for Product entity providing CRUD operations and custom queries
- * for filtering by stock state and categories.
+ * Repository for Product entity providing CRUD operations using Spring Data R2DBC.
+ * 
+ * Database schema:
+ * - Table: commerce_schema.product
+ * - ID: product_id (UUID)
+ * - Stock: Fetched from commerce_schema.inventory table via JOIN
+ * 
+ * Note: Stock state is calculated in the service layer based on inventory quantity
  */
 @Repository
-public interface ProductRepository extends R2dbcRepository<Product, String> {
+public interface ProductRepository extends R2dbcRepository<Product, UUID> {
     
     /**
-     * Find all products with a specific stock state.
+     * Find all products in a specific category (case-insensitive).
      *
-     * @param stockState the stock state to filter by
-     * @return flux of products matching the stock state
-     */
-    Flux<Product> findByStockState(StockState stockState);
-    
-    /**
-     * Find all products belonging to a specific category.
-     * Uses native SQL query to access the many-to-many relationship.
-     *
-     * @param categoryId the UUID of the category
+     * @param category the category name to filter by
      * @return flux of products in the category
      */
-    @Query("SELECT p.* FROM products p JOIN product_categories pc ON p.id = pc.product_id WHERE pc.category_id = :categoryId")
-    Flux<Product> findByCategoryId(@Param("categoryId") UUID categoryId);
+        @Query("""
+                SELECT * FROM commerce_schema.product
+                WHERE tenant_id = :tenantId
+                    AND LOWER(category) = LOWER(:category)
+                ORDER BY name
+                """)
+        Flux<Product> findByTenantIdAndCategory(@Param("tenantId") UUID tenantId, @Param("category") String category);
     
     /**
-     * Find products by both stock state and category.
-     * Combines stock state filtering and category membership.
+     * Search products by name or description using ILIKE (PostgreSQL).
+     * Both name and description are searched with the query pattern.
      *
-     * @param stockState the stock state to filter by
-     * @param categoryId the UUID of the category
-     * @return flux of products matching both filters
+     * @param query the search query
+     * @return flux of matching products
      */
-    @Query("SELECT p.* FROM products p JOIN product_categories pc ON p.id = pc.product_id " +
-           "WHERE p.stock_state = :stockState AND pc.category_id = :categoryId")
-    Flux<Product> findByStockStateAndCategoryId(
-        @Param("stockState") String stockState,
-        @Param("categoryId") UUID categoryId
-    );
+    @Query("""
+        SELECT * FROM commerce_schema.product
+          WHERE tenant_id = :tenantId
+             AND (
+                     name ILIKE '%' || :query || '%'
+                 OR description ILIKE '%' || :query || '%'
+             )
+        ORDER BY name
+        """)
+     Flux<Product> searchByTenantIdAndNameOrDescription(@Param("tenantId") UUID tenantId, @Param("query") String query);
     
     /**
-     * Find products with multiple stock states.
-     * Useful for querying products that are either in stock or low stock.
+     * Find all products ordered by name.
      *
-     * @param stockStates list of stock states
-     * @return flux of products matching any of the stock states
+     * @return flux of all products
      */
-    Flux<Product> findByStockStateIn(List<StockState> stockStates);
+        @Query("SELECT * FROM commerce_schema.product WHERE tenant_id = :tenantId ORDER BY name")
+        Flux<Product> findAllOrdered(@Param("tenantId") UUID tenantId);
+
+        @Query("""
+                SELECT * FROM commerce_schema.product
+                WHERE tenant_id = :tenantId
+                    AND product_id = :productId
+                """)
+        Mono<Product> findByTenantIdAndProductId(@Param("tenantId") UUID tenantId, @Param("productId") UUID productId);
 }
