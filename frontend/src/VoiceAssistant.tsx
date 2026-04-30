@@ -4,9 +4,30 @@ import { AlertCircle, Loader, MessageSquare, Mic, Sparkles, X } from 'lucide-rea
 import { useCartStore } from './store';
 import { assistantService } from './services/assistantService';
 import { commerceService } from './services/commerceService';
+import { authService } from './services/authService';
+import { sessionService } from './services/sessionService';
 
 export default function VoiceAssistant() {
-  const { assistant, setListening, setAssistantResponse, addItem, removeItem, items, products } = useCartStore();
+  const {
+    assistant,
+    setListening,
+    setAssistantResponse,
+    addItem,
+    removeItem,
+    items,
+    products,
+    login,
+    setSessionId,
+    voiceAuth,
+    startVoiceSignIn,
+    setVoiceAuthPendingEmail,
+    confirmVoiceAuthEmail,
+    retryVoiceAuthEmail,
+    setVoiceAuthPendingPassword,
+    confirmVoiceAuthPassword,
+    retryVoiceAuthPassword,
+    resetVoiceAuth,
+  } = useCartStore();
   const navigate = useNavigate();
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -49,6 +70,423 @@ export default function VoiceAssistant() {
     }
 
     return normalized;
+  };
+
+  const getAuthNavigationTarget = (transcript: string): '/login' | '/login?mode=signup' | null => {
+    const normalized = transcript.trim().toLowerCase();
+
+    if (/\b(sign\s*up|signup|register|create (?:an )?account)\b/.test(normalized)) {
+      return '/login?mode=signup';
+    }
+
+    if (/\b(log\s*in|login|sign\s*in|signin)\b/.test(normalized)) {
+      return '/login';
+    }
+
+    return null;
+  };
+
+  const isAffirmative = (transcript: string) =>
+    /\b(yes|yeah|yep|correct|right|confirm|confirmed|that'?s right|looks good|go ahead|continue)\b/i.test(transcript.trim());
+
+  const isNegative = (transcript: string) =>
+    /\b(no|nope|nah|incorrect|wrong|change|retry|start over|not correct)\b/i.test(transcript.trim());
+
+  const normalizeSpokenEmail = (transcript: string) => {
+    const tokenMap: Record<string, string> = {
+      at: '@',
+      '@': '@',
+      dot: '.',
+      period: '.',
+      point: '.',
+      underscore: '_',
+      dash: '-',
+      hyphen: '-',
+      minus: '-',
+      plus: '+',
+    };
+
+    const joinPairs: Record<string, string> = {
+      'g mail': 'gmail',
+      'google mail': 'gmail',
+      'out look': 'outlook',
+      'hot mail': 'hotmail',
+      'yahoo mail': 'yahoomail',
+      'i cloud': 'icloud',
+      'pro ton': 'proton',
+      'pro tonmail': 'protonmail',
+    };
+
+    const joinTriples: Record<string, string> = {
+      'g mail com': 'gmailcom',
+      'out look com': 'outlookcom',
+      'hot mail com': 'hotmailcom',
+      'i cloud com': 'icloudcom',
+    };
+
+    const normalized = transcript
+      .trim()
+      .toLowerCase()
+      .replace(/[,:;]/g, ' ')
+      .replace(/\s+at the rate\s+/g, ' at ')
+      .replace(/\s+/g, ' ');
+
+    const rawTokens = normalized.split(' ').filter(Boolean);
+    const collapsedTokens: string[] = [];
+
+    for (let index = 0; index < rawTokens.length; index += 1) {
+      const triple = rawTokens.slice(index, index + 3).join(' ');
+      if (joinTriples[triple]) {
+        collapsedTokens.push(joinTriples[triple]);
+        index += 2;
+        continue;
+      }
+
+      const pair = rawTokens.slice(index, index + 2).join(' ');
+      if (joinPairs[pair]) {
+        collapsedTokens.push(joinPairs[pair]);
+        index += 1;
+        continue;
+      }
+
+      collapsedTokens.push(rawTokens[index]);
+    }
+
+    const tokens = collapsedTokens.flatMap((token) => {
+      if (token === 'gmailcom') return ['gmail', 'com'];
+      if (token === 'outlookcom') return ['outlook', 'com'];
+      if (token === 'hotmailcom') return ['hotmail', 'com'];
+      if (token === 'icloudcom') return ['icloud', 'com'];
+      return [token];
+    });
+    let result = '';
+
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+
+      if (tokenMap[token]) {
+        result += tokenMap[token];
+        continue;
+      }
+
+      if (
+        token === 'co'
+        && (tokens[index + 1] === 'in' || tokens[index + 1] === 'uk' || tokens[index + 1] === 'jp')
+      ) {
+        result += `.co.${tokens[index + 1]}`;
+        index += 1;
+        continue;
+      }
+
+      if (token === 'com' || token === 'org' || token === 'net' || token === 'edu' || token === 'gov') {
+        if (!result.endsWith('.')) {
+          result += '.';
+        }
+        result += token;
+        continue;
+      }
+
+      if (token === 'in' || token === 'uk' || token === 'jp' || token === 'io' || token === 'ai') {
+        if (!result.endsWith('.')) {
+          result += '.';
+        }
+        result += token;
+        continue;
+      }
+
+      if (/^[a-z0-9]$/.test(token)) {
+        result += token;
+        continue;
+      }
+
+      result += token.replace(/[^a-z0-9@._+-]/g, '');
+    }
+
+    return result;
+  };
+
+  const formatEmailForSpeech = (email: string) =>
+    email
+      .replace(/@/g, ' at ')
+      .replace(/\./g, ' dot ')
+      .replace(/_/g, ' underscore ')
+      .replace(/-/g, ' dash ')
+      .replace(/\+/g, ' plus ');
+
+  const normalizeSpokenPassword = (transcript: string) => {
+    const tokenMap: Record<string, string> = {
+      zero: '0',
+      one: '1',
+      two: '2',
+      three: '3',
+      four: '4',
+      five: '5',
+      six: '6',
+      seven: '7',
+      eight: '8',
+      nine: '9',
+      ten: '10',
+      exclamation: '!',
+      'exclamation mark': '!',
+      at: '@',
+      hash: '#',
+      hashtag: '#',
+      pound: '#',
+      dollar: '$',
+      percent: '%',
+      caret: '^',
+      ampersand: '&',
+      star: '*',
+      asterisk: '*',
+      underscore: '_',
+      dash: '-',
+      hyphen: '-',
+      minus: '-',
+      plus: '+',
+      equals: '=',
+      question: '?',
+      'question mark': '?',
+      dot: '.',
+      period: '.',
+      comma: ',',
+      slash: '/',
+      'forward slash': '/',
+      'back slash': '\\',
+      colon: ':',
+      semicolon: ';',
+      quote: "'",
+      'single quote': "'",
+      apostrophe: "'",
+      'double quote': '"',
+      space: ' ',
+      'open bracket': '[',
+      'close bracket': ']',
+      'open parenthesis': '(',
+      'close parenthesis': ')',
+      'open brace': '{',
+      'close brace': '}',
+      less: '<',
+      greater: '>',
+      tilde: '~',
+      backtick: '`',
+      pipe: '|',
+    };
+
+    const raw = transcript
+      .trim()
+      .replace(/[,:;]/g, ' $& ')
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+
+    const baseTokens = raw.split(' ').filter(Boolean);
+    const tokens: string[] = [];
+
+    for (let index = 0; index < baseTokens.length; index += 1) {
+      const triple = baseTokens.slice(index, index + 3).join(' ');
+      if (triple === 'capital letter') {
+        tokens.push('capital_letter');
+        index += 1;
+        continue;
+      }
+
+      const pair = baseTokens.slice(index, index + 2).join(' ');
+      if (pair === 'capital letter') {
+        tokens.push('capital_letter');
+        index += 1;
+        continue;
+      }
+      if (pair === 'upper case' || pair === 'uppercase') {
+        tokens.push('uppercase');
+        index += 1;
+        continue;
+      }
+      if (pair === 'lower case' || pair === 'lowercase') {
+        tokens.push('lowercase');
+        index += 1;
+        continue;
+      }
+      if (pair === 'exclamation mark' || pair === 'question mark' || pair === 'forward slash' || pair === 'back slash'
+        || pair === 'single quote' || pair === 'double quote' || pair === 'open bracket' || pair === 'close bracket'
+        || pair === 'open parenthesis' || pair === 'close parenthesis' || pair === 'open brace' || pair === 'close brace') {
+        tokens.push(pair);
+        index += 1;
+        continue;
+      }
+
+      tokens.push(baseTokens[index]);
+    }
+
+    let result = '';
+    let uppercaseNext = false;
+    let lowercaseNext = false;
+
+    for (const token of tokens) {
+      if (token === 'capital' || token === 'uppercase' || token === 'capital_letter') {
+        uppercaseNext = true;
+        lowercaseNext = false;
+        continue;
+      }
+
+      if (token === 'lowercase') {
+        lowercaseNext = true;
+        uppercaseNext = false;
+        continue;
+      }
+
+      let value = '';
+
+      if (tokenMap[token]) {
+        value = tokenMap[token];
+      } else if (/^[a-z]$/.test(token)) {
+        value = token;
+      } else if (/^\d+$/.test(token)) {
+        value = token;
+      } else {
+        value = token.replace(/\s+/g, '');
+      }
+
+      if (value.length === 1 && /[a-z]/.test(value)) {
+        if (uppercaseNext) {
+          value = value.toUpperCase();
+        } else if (lowercaseNext) {
+          value = value.toLowerCase();
+        }
+      }
+
+      uppercaseNext = false;
+      lowercaseNext = false;
+      result += value;
+    }
+
+    return result;
+  };
+
+  const getPasswordSummary = (password: string) => {
+    const count = password.length;
+    const uppercase = (password.match(/[A-Z]/g) || []).length;
+    const lowercase = (password.match(/[a-z]/g) || []).length;
+    const digits = (password.match(/[0-9]/g) || []).length;
+    const symbols = (password.match(/[^A-Za-z0-9]/g) || []).length;
+    const pieces = [
+      count === 1 ? '1 character' : `${count} characters`,
+      uppercase ? `${uppercase} uppercase` : null,
+      lowercase ? `${lowercase} lowercase` : null,
+      digits ? `${digits} numbers` : null,
+      symbols ? `${symbols} symbols` : null,
+    ].filter(Boolean);
+
+    return pieces.join(', ');
+  };
+
+  const completeVoiceLogin = async (email: string, password: string) => {
+    const response = await authService.login(email, password);
+    const claims = authService.parseJwt(response.access_token);
+    if (!claims) {
+      throw new Error('Received an invalid login token from the server');
+    }
+
+    login(response.access_token, {
+      userId: claims.user_id,
+      tenantId: claims.tenant_id,
+      email: claims.email,
+      roles: claims.roles || [],
+    });
+
+    try {
+      const session = await sessionService.createSession(claims.tenant_id, claims.user_id);
+      setSessionId(session.session_id);
+    } catch (sessionErr: any) {
+      const errorMsg = sessionErr?.message || String(sessionErr);
+      setAssistantResponse(`Signed in, but session setup failed: ${errorMsg}. Voice features may be limited.`);
+      resetVoiceAuth();
+      navigate('/');
+      return;
+    }
+
+    setAssistantResponse(`Signed in successfully. Welcome back, ${claims.email}.`);
+    resetVoiceAuth();
+    navigate('/');
+  };
+
+  const handleVoiceSignInStep = async (transcript: string): Promise<boolean> => {
+    if (voiceAuth.mode !== 'signin') {
+      return false;
+    }
+
+    switch (voiceAuth.step) {
+      case 'awaiting_email': {
+        const normalizedEmail = normalizeSpokenEmail(transcript);
+        if (!normalizedEmail.includes('@') || !normalizedEmail.includes('.')) {
+          setAssistantResponse('I did not catch a valid email. Please say your email address again.');
+          return true;
+        }
+
+        setVoiceAuthPendingEmail(normalizedEmail);
+        setAssistantResponse(`I heard ${formatEmailForSpeech(normalizedEmail)}. Is that correct?`);
+        return true;
+      }
+
+      case 'confirming_email':
+        if (isAffirmative(transcript)) {
+          confirmVoiceAuthEmail();
+          setAssistantResponse('Great. Now say your password.');
+          return true;
+        }
+
+        if (isNegative(transcript)) {
+          retryVoiceAuthEmail();
+          setAssistantResponse('Okay. Please say your email address again.');
+          return true;
+        }
+
+        setAssistantResponse('Please say yes to confirm your email, or no to try again.');
+        return true;
+
+      case 'awaiting_password': {
+        const normalizedPassword = normalizeSpokenPassword(transcript);
+        if (normalizedPassword.length < 8) {
+          setAssistantResponse('I heard a password shorter than 8 characters. Please say your password again.');
+          return true;
+        }
+
+        setVoiceAuthPendingPassword(normalizedPassword);
+        setAssistantResponse(`I heard a password with ${getPasswordSummary(normalizedPassword)}. Is that correct?`);
+        return true;
+      }
+
+      case 'confirming_password':
+        if (isAffirmative(transcript)) {
+          const email = voiceAuth.email;
+          const password = voiceAuth.pendingPassword;
+          confirmVoiceAuthPassword();
+          setAssistantResponse('Signing you in...');
+
+          try {
+            await completeVoiceLogin(email, password);
+          } catch (error: any) {
+            const errorMsg = error?.message || 'Unable to sign in.';
+            setAssistantResponse(`${errorMsg} Say login to try again.`);
+            resetVoiceAuth();
+          }
+          return true;
+        }
+
+        if (isNegative(transcript)) {
+          retryVoiceAuthPassword();
+          setAssistantResponse('Okay. Please say your password again.');
+          return true;
+        }
+
+        setAssistantResponse('Please say yes to confirm your password, or no to try again.');
+        return true;
+
+      case 'submitting':
+        setAssistantResponse('I am still signing you in.');
+        return true;
+
+      default:
+        return false;
+    }
   };
 
   const parseFilters = (query: string) => {
@@ -265,6 +703,25 @@ export default function VoiceAssistant() {
     useCartStore.getState().setTranscript(transcript);
 
     try {
+      if (await handleVoiceSignInStep(transcript)) {
+        return;
+      }
+
+      const authNavigationTarget = getAuthNavigationTarget(transcript);
+      const isAuthenticated = useCartStore.getState().isAuthenticated;
+      if (authNavigationTarget === '/login' && !isAuthenticated) {
+        startVoiceSignIn();
+        setAssistantResponse('Opening sign in. Please say your email address.');
+        navigate('/login');
+        return;
+      }
+
+      if (authNavigationTarget === '/login?mode=signup' && !isAuthenticated) {
+        setAssistantResponse('Opening sign up...');
+        navigate(authNavigationTarget);
+        return;
+      }
+
       const activeSessionId = await assistantService.ensureSession();
       const completionEvent = await assistantService.processTurnAsync(
         transcript,
