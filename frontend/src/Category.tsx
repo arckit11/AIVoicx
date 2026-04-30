@@ -34,8 +34,10 @@ export default function Category() {
   const { products } = useCartStore();
   const addItem = useCartStore(state => state.addItem);
   const query = searchParams.get('q')?.trim().toLowerCase() || '';
-  const minPrice = Number(searchParams.get('minPrice') || '');
-  const maxPrice = Number(searchParams.get('maxPrice') || '');
+  const minPriceParam = searchParams.get('minPrice')?.trim();
+  const maxPriceParam = searchParams.get('maxPrice')?.trim();
+  const minPrice = minPriceParam ? Number(minPriceParam) : Number.NaN;
+  const maxPrice = maxPriceParam ? Number(maxPriceParam) : Number.NaN;
   const stock = searchParams.get('stock')?.trim().toUpperCase() || '';
 
   const categoryProducts = products.filter((product) => {

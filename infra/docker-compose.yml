@@ -86,7 +86,10 @@ services:
       args:
         VITE_CORE_BASE_URL: ${VITE_CORE_BASE_URL:-http://localhost:8080}
         VITE_EXECUTION_BASE_URL: ${VITE_EXECUTION_BASE_URL:-http://localhost:8083/api/execution/commerce}
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8083/api/execution}
+        # Generic API base (auth/voice/etc). Product catalog is served by core-platform under `/api/v1/products`.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
+        # Optional explicit override for the product catalog endpoint.
+        VITE_PRODUCTS_BASE_URL: ${VITE_PRODUCTS_BASE_URL:-}
     container_name: vnova-frontend
     restart: unless-stopped
     ports:

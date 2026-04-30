@@ -1,6 +1,16 @@
 import { PRODUCTS } from '../data';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/execution';
+const CORE_BASE_URL = (import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:3000') as string;
+
+function buildProductsBaseUrl(coreBaseUrl: string): string {
+  const trimmed = coreBaseUrl.replace(/\/$/, '');
+  if (trimmed.endsWith('/api/v1')) {
+    return `${trimmed}/products`;
+  }
+  return `${trimmed}/api/v1/products`;
+}
+
+const PRODUCTS_BASE_URL = (import.meta.env.VITE_PRODUCTS_BASE_URL as string | undefined) || buildProductsBaseUrl(CORE_BASE_URL);
 
 function buildAuthHeaders(): HeadersInit {
   const token = localStorage.getItem('vnova_auth_token');
@@ -95,23 +105,30 @@ function extractProducts(data: unknown): BackendProduct[] {
 
 export async function fetchProducts(): Promise<Product[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products`, {
+    const response = await fetch(PRODUCTS_BASE_URL, {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
-      throw new Error(`Failed to fetch products from ${API_BASE_URL}/products: ${response.status} ${response.statusText}`);
+      let responseBody = '';
+      try {
+        responseBody = (await response.text()).trim();
+      } catch {
+        // ignore
+      }
+      const suffix = responseBody ? ` - ${responseBody.slice(0, 500)}` : '';
+      throw new Error(`Failed to fetch products from ${PRODUCTS_BASE_URL}: ${response.status} ${response.statusText}${suffix}`);
     }
     const data = await response.json();
     return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product));
   } catch (error) {
     console.error('Error fetching products:', error);
-    return PRODUCTS.map(mapFallbackProduct);
+    throw error;
   }
 }
 
 export async function fetchProductById(id: string): Promise<Product | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/${id}`, {
+    const response = await fetch(`${PRODUCTS_BASE_URL}/${id}`, {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
@@ -131,11 +148,13 @@ export async function fetchProductById(id: string): Promise<Product | null> {
 
 export async function fetchProductsByCategory(category: string): Promise<Product[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/products/category/${category}`, {
+    const response = await fetch(`${PRODUCTS_BASE_URL}/category/${category}`, {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
-      throw new Error(`Failed to fetch category products from ${API_BASE_URL}/products/category/${category}: ${response.status} ${response.statusText}`);
+      throw new Error(
+        `Failed to fetch category products from ${PRODUCTS_BASE_URL}/category/${category}: ${response.status} ${response.statusText}`,
+      );
     }
     const data = await response.json();
     return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product, category));
@@ -143,6 +162,44 @@ export async function fetchProductsByCategory(category: string): Promise<Product
     console.error('Error fetching category products:', error);
     return PRODUCTS
       .filter((product) => product.category.toLowerCase() === category.toLowerCase())
+      .map(mapFallbackProduct);
+  }
+}
+
+/**
+ * Search products by name or description.
+ * Calls the Core API search endpoint at /api/v1/products/search?q=<query>
+ * 
+ * Migration from fake ecommerce: Now calls Core API instead of execution layer
+ * 
+ * @param query - Search query string
+ * @returns Promise of matching Product array
+ */
+export async function searchProducts(query: string): Promise<Product[]> {
+  if (!query || query.trim().length === 0) {
+    return [];
+  }
+
+  try {
+    const response = await fetch(`${PRODUCTS_BASE_URL}/search?q=${encodeURIComponent(query)}`, {
+      headers: buildAuthHeaders(),
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Failed to search products: ${response.status} ${response.statusText}`,
+      );
+    }
+    const data = await response.json();
+    return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product));
+  } catch (error) {
+    console.error('Error searching products:', error);
+    // Fallback: search in local PRODUCTS data
+    const lowerQuery = query.toLowerCase();
+    return PRODUCTS
+      .filter((product) => 
+        product.name.toLowerCase().includes(lowerQuery) ||
+        product.description?.toLowerCase().includes(lowerQuery)
+      )
       .map(mapFallbackProduct);
   }
 }
