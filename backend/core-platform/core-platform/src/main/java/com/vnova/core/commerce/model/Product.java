@@ -6,15 +6,22 @@ import org.springframework.data.relational.core.mapping.Table;
 
 import java.math.BigDecimal;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Product entity representing an item in the product catalog.
+ * Maps to commerce_schema.product table in the database.
+ * 
+ * Architecture:
+ * - Source of truth: Database (commerce_schema.product)
+ * - Used by: Core API (not execution layer for product fetching)
+ * - Stock managed via: commerce_schema.inventory (LEFT JOIN)
  */
-@Table("products")
+@Table(value = "product", schema = "commerce_schema")
 public class Product {
     @Id
-    @Column("id")
-    private String id;
+    @Column("product_id")
+    private UUID id;
 
     @Column("name")
     private String name;
@@ -27,39 +34,22 @@ public class Product {
 
     @Column("description")
     private String description;
-
-    @Column("stock_quantity")
-    private Integer stockQuantity;
-
-    @Column("stock_state")
-    private StockState stockState;
     
     public Product() {}
     
-    public Product(String id, String name, String category, BigDecimal price, String description) {
+    public Product(UUID id, String name, String category, BigDecimal price, String description) {
         this.id = id;
         this.name = name;
         this.category = category;
         this.price = price;
         this.description = description;
-    }
-
-    public Product(String id, String name, String category, BigDecimal price, String description, 
-                   Integer stockQuantity, StockState stockState) {
-        this.id = id;
-        this.name = name;
-        this.category = category;
-        this.price = price;
-        this.description = description;
-        this.stockQuantity = stockQuantity;
-        this.stockState = stockState;
     }
     
-    public String getId() {
+    public UUID getId() {
         return id;
     }
     
-    public void setId(String id) {
+    public void setId(UUID id) {
         this.id = id;
     }
     
@@ -95,24 +85,6 @@ public class Product {
         this.description = description;
     }
 
-    public Integer getStockQuantity() {
-        return stockQuantity;
-    }
-
-    public void setStockQuantity(Integer stockQuantity) {
-        this.stockQuantity = stockQuantity;
-    }
-
-    public StockState getStockState() {
-        return stockState;
-    }
-
-    public void setStockState(StockState stockState) {
-        this.stockState = stockState;
-    }
-
-
-
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -129,13 +101,11 @@ public class Product {
     @Override
     public String toString() {
         return "Product{" +
-                "id='" + id + '\'' +
+                "id=" + id +
                 ", name='" + name + '\'' +
                 ", category='" + category + '\'' +
                 ", price=" + price +
                 ", description='" + description + '\'' +
-                ", stockQuantity=" + stockQuantity +
-                ", stockState=" + stockState +
                 '}';
     }
 }

@@ -7,61 +7,98 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.vnova.execution.plugin.ProductExecutionGateway;
-import com.vnova.execution.plugin.model.Product;
+import com.vnova.core.commerce.dto.ProductResponse;
+import com.vnova.core.commerce.service.ProductService;
 
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
 
+import java.util.UUID;
+
 /**
- * REST API controller for product catalog operations.
- * Provides endpoints for browsing, searching, and filtering products.
+ * Core API - Product Catalog Controller
+ * 
+ * REST endpoints for product catalog operations.
+ * 
+ * Base URL: /api/v1/products
+ * 
+ * Architecture:
+ * - Data Source: Database (NOT fake ecommerce API)
+ * - Products are fetched from: commerce_schema.product
+ * - Stock information from: commerce_schema.inventory
+ * - Execution layer is NOT used for product fetching
+ * 
+ * Frontend calls this controller instead of execution layer for product data.
  */
-@RestController(value = "coreProductController")
+@RestController
 @RequestMapping("/api/v1/products")
 public class ProductController {
     
-    private final ProductExecutionGateway productGateway;
+    private final ProductService productService;
     
-    public ProductController(ProductExecutionGateway productGateway) {
-        this.productGateway = productGateway;
+    public ProductController(ProductService productService) {
+        this.productService = productService;
     }
     
     /**
      * GET /api/v1/products
-     * Retrieve all products
+     * 
+     * Retrieve all products with stock information.
+     * Returns all products from the database.
+     * 
+     * @return Flux of ProductResponse objects
      */
     @GetMapping
-    public Flux<Product> getAllProducts() {
-        return productGateway.getAllProducts();
+    public Flux<ProductResponse> getAllProducts() {
+        return productService.getAllProducts();
     }
     
     /**
-     * GET /api/v1/products/{productId}
-     * Retrieve a specific product by ID
+     * GET /api/v1/products/{id}
+     * 
+     * Retrieve a specific product by ID with stock information.
+     * Returns 404 if product is not found.
+     * 
+     * @param id UUID of the product
+     * @return ResponseEntity with ProductResponse or 404
      */
-    @GetMapping("/{productId}")
-    public Mono<ResponseEntity<Product>> getProductById(@PathVariable String productId) {
-        return productGateway.getProductById(productId)
-                .map(ResponseEntity::ok)
-                .defaultIfEmpty(ResponseEntity.notFound().build());
-    }
-    
-    /**
-     * GET /api/v1/products/category/{category}
-     * Retrieve all products in a category
-     */
-    @GetMapping("/category/{category}")
-    public Flux<Product> getProductsByCategory(@PathVariable String category) {
-        return productGateway.getProductsByCategory(category);
+    @GetMapping("/{id}")
+    public Mono<ResponseEntity<ProductResponse>> getProductById(@PathVariable String id) {
+        try {
+            UUID productId = UUID.fromString(id);
+            return productService.getProductById(productId)
+                    .map(ResponseEntity::ok)
+                    .defaultIfEmpty(ResponseEntity.notFound().build());
+        } catch (IllegalArgumentException e) {
+            return Mono.just(ResponseEntity.badRequest().build());
+        }
     }
     
     /**
      * GET /api/v1/products/search?q=query
-     * Search products by name or description
+     * 
+     * Search products by name or description.
+     * Supports partial matching and is case-insensitive.
+     * 
+     * @param q search query string (required)
+     * @return Flux of matching ProductResponse objects
      */
     @GetMapping("/search")
-    public Flux<Product> searchProducts(@RequestParam(name = "q") String query) {
-        return productGateway.searchProducts(query);
+    public Flux<ProductResponse> searchProducts(@RequestParam(value = "q", required = true) String q) {
+        return productService.searchProducts(q);
+    }
+    
+    /**
+     * GET /api/v1/products/category/{category}
+     * 
+     * Retrieve all products in a specific category.
+     * Category filtering is case-insensitive.
+     * 
+     * @param category the category name
+     * @return Flux of ProductResponse objects in the category
+     */
+    @GetMapping("/category/{category}")
+    public Flux<ProductResponse> getProductsByCategory(@PathVariable String category) {
+        return productService.getProductsByCategory(category);
     }
 }

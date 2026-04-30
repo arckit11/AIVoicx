@@ -24,7 +24,7 @@ import reactor.core.publisher.Mono;
 public class R2dbcTenantConfig {
 
     private static final String REQUEST_CONTEXT_KEY = "vnova.request.context";
-    private static final String DEFAULT_TENANT_ID = "00000000-0000-0000-0000-000000000000";
+    private static final String DEFAULT_TENANT_ID = "00000000-0000-0000-0000-000000000001";
 
     @Bean(name = "baseConnectionFactory")
     public ConnectionFactory baseConnectionFactory(R2dbcProperties properties) {

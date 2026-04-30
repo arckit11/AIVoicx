@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Search, User, Menu, Mic } from 'lucide-react';
 import { useCartStore } from './store';
 import { fetchProducts } from './services/productService';
@@ -232,6 +232,7 @@ function RequireAuth() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
   const {
     items,
     products,
@@ -245,21 +246,32 @@ function Layout({ children }: { children: React.ReactNode }) {
   } = useCartStore();
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleCatalogSearch = () => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      navigate('/category/all');
+      return;
+    }
+
+    navigate(`/category/all?q=${encodeURIComponent(trimmed)}`);
+  };
 
   useEffect(() => {
-    const initializeProducts = async () => {
-      setProductsLoading(true);
-      try {
-        const fetchedProducts = await fetchProducts();
-        setProducts(fetchedProducts);
-        setProductsError(null);
-      } catch (error) {
-        console.error('Failed to load products:', error);
-        setProductsError('Failed to load products');
-      } finally {
-        setProductsLoading(false);
-      }
-    };
+      const initializeProducts = async () => {
+        setProductsLoading(true);
+        try {
+          const fetchedProducts = await fetchProducts();
+          setProducts(fetchedProducts);
+          setProductsError(null);
+        } catch (error) {
+          console.error('Failed to load products:', error);
+          setProductsError(error instanceof Error ? error.message : 'Failed to load products');
+        } finally {
+          setProductsLoading(false);
+        }
+      };
 
     if (products.length === 0) {
       initializeProducts();
@@ -290,9 +302,29 @@ function Layout({ children }: { children: React.ReactNode }) {
               <Link to="/tracking" className="hidden sm:block px-4 py-2 bg-indigo-50 text-indigo-700 rounded-full text-xs font-bold hover:bg-indigo-100 transition-all">
                 Track Order
               </Link>
-              <button className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-full transition-all">
-                <Search className="w-5 h-5" />
-              </button>
+
+              <div className="flex items-center gap-2 bg-gray-50 border border-gray-100 rounded-full px-3 py-1.5 max-w-[180px] sm:max-w-none">
+                <Search className="w-4 h-4 text-gray-400" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleCatalogSearch();
+                    }
+                  }}
+                  placeholder="Search products"
+                  className="w-20 sm:w-40 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleCatalogSearch}
+                  className="text-xs font-bold text-indigo-700 hover:text-indigo-900 transition-colors"
+                >
+                  Go
+                </button>
+              </div>
 
               <div className="relative">
                 {isAuthenticated ? (
@@ -354,7 +386,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         {productsError && (
           <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8">
             <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-              Product catalog could not be loaded from the backend. Check that the execution-layer API is running and that `VITE_API_BASE_URL` points to the correct server.
+              {productsError}
             </div>
           </div>
         )}
