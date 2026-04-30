@@ -7,6 +7,10 @@ import com.vnova.core.authorization.ReactiveRequestContext;
 import com.vnova.core.authorization.RequestContext;
 import com.vnova.core.exception.CoreException;
 import com.vnova.core.exception.ErrorCodes;
+import com.vnova.core.memory.entity.LegacyUserEntity;
+import com.vnova.core.memory.entity.SessionEntity;
+import com.vnova.core.memory.repository.LegacyUserRepository;
+import com.vnova.core.memory.repository.SessionRepository;
 import com.vnova.core.session.dto.CloseSessionRequest;
 import com.vnova.core.session.dto.CloseSessionResponse;
 import com.vnova.core.session.dto.CreateSessionRequest;
@@ -46,11 +50,17 @@ public class ConversationSessionService {
     private static final String SESSION_STATUS_ACTIVE = "ACTIVE";
 
     private final ConversationSessionRepository repository;
+    private final SessionRepository legacySessionRepository;
+    private final LegacyUserRepository legacyUserRepository;
     private final ObjectMapper objectMapper;
 
     public ConversationSessionService(ConversationSessionRepository repository,
+                                       SessionRepository legacySessionRepository,
+                                       LegacyUserRepository legacyUserRepository,
                                        ObjectMapper objectMapper) {
         this.repository = repository;
+        this.legacySessionRepository = legacySessionRepository;
+        this.legacyUserRepository = legacyUserRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -96,6 +106,7 @@ public class ConversationSessionService {
                             sessionId, request.tenantId(), correlationId);
 
                     return repository.save(entity)
+                            .flatMap(this::ensureLegacySessionExists)
                             .map(saved -> new CreateSessionResponse(
                                     saved.getSessionId(),
                                     saved.getTenantId().toString(),
@@ -312,6 +323,60 @@ public class ConversationSessionService {
         } catch (JsonProcessingException e) {
             log.warn("Failed to deserialize session metadata, returning empty map: {}", e.getMessage());
             return Map.of();
+        }
+    }
+
+    private Mono<ConversationSessionEntity> ensureLegacySessionExists(ConversationSessionEntity conversationSession) {
+        return ensureLegacyUserExists(conversationSession)
+                .then(legacySessionRepository.findById(conversationSession.getSessionId()))
+                .switchIfEmpty(Mono.defer(() -> {
+                    SessionEntity legacySession = new SessionEntity();
+                    Instant createdAt = conversationSession.getCreatedAt() != null
+                            ? conversationSession.getCreatedAt()
+                            : Instant.now();
+                    legacySession.setId(conversationSession.getSessionId());
+                    legacySession.setTenantId(conversationSession.getTenantId());
+                    legacySession.setUserId(parseUserId(conversationSession.getUserId()));
+                    legacySession.setSessionIdValue(conversationSession.getSessionId().toString());
+                    legacySession.setStartedAt(createdAt);
+                    legacySession.setLastActiveAt(createdAt);
+                    legacySession.setCreatedAt(createdAt);
+                    legacySession.setUpdatedAt(conversationSession.getUpdatedAt() != null
+                            ? conversationSession.getUpdatedAt()
+                            : createdAt);
+                    legacySession.markNew();
+                    return legacySessionRepository.save(legacySession);
+                }))
+                .thenReturn(conversationSession);
+    }
+
+    private Mono<Void> ensureLegacyUserExists(ConversationSessionEntity conversationSession) {
+        UUID userId = parseUserId(conversationSession.getUserId());
+        return legacyUserRepository.findById(userId)
+                .switchIfEmpty(Mono.defer(() -> {
+                    Instant createdAt = conversationSession.getCreatedAt() != null
+                            ? conversationSession.getCreatedAt()
+                            : Instant.now();
+                    LegacyUserEntity legacyUser = new LegacyUserEntity();
+                    legacyUser.setId(userId);
+                    legacyUser.setTenantId(conversationSession.getTenantId());
+                    legacyUser.setExternalId(userId.toString());
+                    legacyUser.setDisplayName("conversation-session-user");
+                    legacyUser.setCreatedAt(createdAt);
+                    legacyUser.setUpdatedAt(conversationSession.getUpdatedAt() != null
+                            ? conversationSession.getUpdatedAt()
+                            : createdAt);
+                    legacyUser.markNew();
+                    return legacyUserRepository.save(legacyUser);
+                }))
+                .then();
+    }
+
+    private UUID parseUserId(String userId) {
+        try {
+            return UUID.fromString(userId);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException("Conversation session has invalid user_id: " + userId, ex);
         }
     }
 }

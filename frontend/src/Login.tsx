@@ -1,18 +1,27 @@
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Phone, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { authService } from './services/authService';
 import { sessionService } from './services/sessionService';
 import { useCartStore } from './store';
 
 export default function Login() {
-  const [isLogin, setIsLogin] = useState(true);
+  const location = useLocation();
+  const [isLogin, setIsLogin] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return params.get('mode') !== 'signup';
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const navigate = useNavigate();
-  const { login, isAuthenticated } = useCartStore();
+  const { login, isAuthenticated, voiceAuth } = useCartStore();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setIsLogin(params.get('mode') !== 'signup');
+  }, [location.search]);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -20,6 +29,19 @@ export default function Login() {
     confirmPassword: '',
     phone: ''
   });
+
+  useEffect(() => {
+    if (voiceAuth.mode !== 'signin') {
+      return;
+    }
+
+    setIsLogin(true);
+    setFormData((current) => ({
+      ...current,
+      email: voiceAuth.email || voiceAuth.pendingEmail || current.email,
+      password: voiceAuth.password || voiceAuth.pendingPassword || current.password,
+    }));
+  }, [voiceAuth]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -165,6 +187,12 @@ export default function Login() {
               {isLogin ? 'Enter your details to access your account' : 'Join Voix Nova for a premium experience'}
             </p>
           </div>
+
+          {isLogin && voiceAuth.mode === 'signin' && voiceAuth.step !== 'idle' && (
+            <div className="mb-6 rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-medium text-indigo-900">
+              Voice sign-in is active. Use the assistant button to confirm your email and password.
+            </div>
+          )}
 
           {/* Toggle Tabs */}
           <div className="flex bg-gray-100/80 p-1.5 rounded-2xl mb-8 backdrop-blur-sm">

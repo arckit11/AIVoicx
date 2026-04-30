@@ -27,6 +27,15 @@ export interface AssistantState {
   response: string | null;
 }
 
+export interface VoiceAuthState {
+  mode: 'idle' | 'signin';
+  step: 'idle' | 'awaiting_email' | 'confirming_email' | 'awaiting_password' | 'confirming_password' | 'submitting';
+  email: string;
+  password: string;
+  pendingEmail: string;
+  pendingPassword: string;
+}
+
 export interface PaymentState {
   step: 'shipping' | 'payment' | 'processing';
   cardName: string;
@@ -72,6 +81,17 @@ interface CartStore {
   setSpeaking: (isSpeaking: boolean) => void;
   setTranscript: (transcript: string) => void;
   setAssistantResponse: (response: string | null) => void;
+
+  voiceAuth: VoiceAuthState;
+  startVoiceSignIn: () => void;
+  setVoiceAuthPendingEmail: (email: string) => void;
+  confirmVoiceAuthEmail: () => void;
+  retryVoiceAuthEmail: () => void;
+  setVoiceAuthPendingPassword: (password: string) => void;
+  confirmVoiceAuthPassword: () => void;
+  retryVoiceAuthPassword: () => void;
+  setVoiceAuthSubmitting: () => void;
+  resetVoiceAuth: () => void;
 
   // Sessions
   sessionId: string | null;
@@ -161,6 +181,85 @@ export const useCartStore = create<CartStore & AuthState>((set, get) => ({
   setSpeaking: (isSpeaking) => set((state) => ({ assistant: { ...state.assistant, isSpeaking } })),
   setTranscript: (transcript) => set((state) => ({ assistant: { ...state.assistant, transcript } })),
   setAssistantResponse: (response) => set((state) => ({ assistant: { ...state.assistant, response } })),
+
+  voiceAuth: {
+    mode: 'idle',
+    step: 'idle',
+    email: '',
+    password: '',
+    pendingEmail: '',
+    pendingPassword: '',
+  },
+  startVoiceSignIn: () => set({
+    voiceAuth: {
+      mode: 'signin',
+      step: 'awaiting_email',
+      email: '',
+      password: '',
+      pendingEmail: '',
+      pendingPassword: '',
+    },
+  }),
+  setVoiceAuthPendingEmail: (email) => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      pendingEmail: email,
+      step: 'confirming_email',
+    },
+  })),
+  confirmVoiceAuthEmail: () => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      email: state.voiceAuth.pendingEmail,
+      pendingEmail: '',
+      step: 'awaiting_password',
+    },
+  })),
+  retryVoiceAuthEmail: () => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      pendingEmail: '',
+      step: 'awaiting_email',
+    },
+  })),
+  setVoiceAuthPendingPassword: (password) => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      pendingPassword: password,
+      step: 'confirming_password',
+    },
+  })),
+  confirmVoiceAuthPassword: () => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      password: state.voiceAuth.pendingPassword,
+      pendingPassword: '',
+      step: 'submitting',
+    },
+  })),
+  retryVoiceAuthPassword: () => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      pendingPassword: '',
+      step: 'awaiting_password',
+    },
+  })),
+  setVoiceAuthSubmitting: () => set((state) => ({
+    voiceAuth: {
+      ...state.voiceAuth,
+      step: 'submitting',
+    },
+  })),
+  resetVoiceAuth: () => set({
+    voiceAuth: {
+      mode: 'idle',
+      step: 'idle',
+      email: '',
+      password: '',
+      pendingEmail: '',
+      pendingPassword: '',
+    },
+  }),
 
   // Payment
   payment: {
