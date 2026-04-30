@@ -25,11 +25,9 @@ import reactor.core.publisher.Mono;
 public class ProductExecutionGateway {
     
     private final PluginManager pluginManager;
-    private final FakeProductCatalogPlugin fakeProductPlugin;
-    
-    public ProductExecutionGateway(PluginManager pluginManager, FakeProductCatalogPlugin fakeProductPlugin) {
+
+    public ProductExecutionGateway(PluginManager pluginManager) {
         this.pluginManager = pluginManager;
-        this.fakeProductPlugin = fakeProductPlugin;
     }
     
     /**

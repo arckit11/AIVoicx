@@ -6,6 +6,7 @@ package com.vnova.execution.plugin;
  */
 public enum PluginType {
     FAKE("fake", "Fake in-memory product catalog for testing"),
+    REAL("real", "Postgres-backed product catalog for live product search"),
     SHOPIFY("shopify", "Shopify storefront integration");
     
     private final String code;
@@ -26,7 +27,7 @@ public enum PluginType {
     
     public static PluginType fromCode(String code) {
         for (PluginType type : values()) {
-            if (type.code.equalsIgnoreCase(code)) {
+            if (type.code.equalsIgnoreCase(code) || type.name().equalsIgnoreCase(code)) {
                 return type;
             }
         }
