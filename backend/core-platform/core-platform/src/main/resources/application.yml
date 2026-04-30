@@ -10,13 +10,14 @@ vnova:
   database:
     validation-enabled: false
   stt:
-    provider: stub
+    provider: google-cloud  
   tts:
-    provider: stub
-    voice-name: default
+    provider: google-cloud
+    voice-name: en-US-Neural2-C
     sample-rate: 16000
     audio-format: mp3
     language-code: en-US
+    audio-encoding: MP3
     speaking-rate: 1.0
     pitch: 0.0
     rate-limit:
@@ -36,8 +37,8 @@ vnova:
     voice-id: "${VNOVA_ELEVENLABS_VOICE_ID:}"
   google:
     cloud:
-      credentials-file: ""
-      project-id: ""
+      credentials-file: "${GOOGLE_CLOUD_CREDENTIALS_FILE:}"
+      project-id: "${GOOGLE_CLOUD_PROJECT_ID:}"
   llm:
     api-key: "${VNOVA_LLM_API_KEY:}"
     model: "${VNOVA_LLM_MODEL:gemini-2.5-flash}"

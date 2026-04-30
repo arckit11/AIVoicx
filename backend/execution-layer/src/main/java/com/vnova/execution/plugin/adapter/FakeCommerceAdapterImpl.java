@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 
 import com.vnova.execution.commerce.model.CartResponse;
+import com.vnova.execution.commerce.model.CartRequest;
 import com.vnova.execution.commerce.model.OrderCreateRequest;
 import com.vnova.execution.commerce.model.OrderCreateResponse;
 import com.vnova.execution.commerce.plugin.CartPlugin;
@@ -65,11 +66,23 @@ private final OrderPluginManager orderPluginManager;
             AddToCartRequest request = toAddToCartRequest(payload, sessionId);
 
             log.info("Calling Fake Commerce ADD_TO_CART for session {}", sessionId);
+            CartPlugin cartPlugin = cartPluginManager.getDefaultPlugin();
+            CartResponse cartResponse = cartPlugin.addToCart(
+                    new CartRequest(request.getSessionId(), request.getProductId(), request.getQuantity()))
+                    .block();
+
+            if (cartResponse == null || cartResponse.getTotalItems() == null || cartResponse.getTotalItems() == 0) {
+                throw new IllegalArgumentException("Product with ID " + request.getProductId() + " not found");
+            }
+
             return Map.of(
-                "status", "SUCCESS",
-                "message", "Fake add to cart executed",
-                "session_id", request.getSessionId()
-            );
+                    "status", "SUCCESS",
+                    "message", cartResponse.getMessage(),
+                    "session_id", cartResponse.getSessionId(),
+                    "cart", Map.of(
+                            "total", cartResponse.getTotal(),
+                            "total_items", cartResponse.getTotalItems(),
+                            "items", cartResponse.getItems()));
         });
     }
 
@@ -80,11 +93,23 @@ private final OrderPluginManager orderPluginManager;
             RemoveFromCartRequest request = toRemoveFromCartRequest(payload, sessionId);
 
             log.info("Calling Fake Commerce REMOVE_FROM_CART for session {}", sessionId);
+            CartPlugin cartPlugin = cartPluginManager.getDefaultPlugin();
+            CartResponse cartResponse = cartPlugin.removeFromCart(
+                    new CartRequest(request.getSessionId(), request.getProductId(), null))
+                    .block();
+
+            if (cartResponse == null) {
+                throw new IllegalArgumentException("Unable to remove product from cart");
+            }
+
             return Map.of(
-                "status", "SUCCESS",
-                "message", "Fake remove from cart executed",
-                "session_id", request.getSessionId()
-            );
+                    "status", "SUCCESS",
+                    "message", cartResponse.getMessage(),
+                    "session_id", cartResponse.getSessionId(),
+                    "cart", Map.of(
+                            "total", cartResponse.getTotal(),
+                            "total_items", cartResponse.getTotalItems(),
+                            "items", cartResponse.getItems()));
         });
     }
 
