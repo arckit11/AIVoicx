@@ -3,6 +3,7 @@ import { useCartStore } from '../store';
 const CORE_BASE_URL = import.meta.env.VITE_CORE_BASE_URL || 'http://localhost:3000';
 const API_BASE_URL = `${CORE_BASE_URL}/v1`;
 const SSE_TIMEOUT_MS = 60000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface QueuedTurnResponse {
   turn_id: string;
@@ -32,6 +33,30 @@ export interface TurnCompletionEvent {
 }
 
 export const assistantService = {
+  async parseErrorResponse(response: Response): Promise<string> {
+    const rawText = await response.text();
+
+    if (!rawText) {
+      return response.statusText;
+    }
+
+    try {
+      const parsed = JSON.parse(rawText);
+      return (
+        parsed?.error?.message
+        || parsed?.message
+        || parsed?.error?.errorCode
+        || rawText
+      );
+    } catch {
+      return rawText;
+    }
+  },
+
+  isUuid(value: string | null | undefined): value is string {
+    return !!value && UUID_PATTERN.test(value);
+  },
+
   getApiBaseUrl(): string {
     return CORE_BASE_URL;
   },
@@ -77,8 +102,12 @@ export const assistantService = {
   async ensureSession(): Promise<string> {
     const store = useCartStore.getState();
     const activeSessionId = store.sessionId || localStorage.getItem('vnova_active_session_id');
-    if (activeSessionId) {
+    if (this.isUuid(activeSessionId)) {
       return activeSessionId;
+    }
+
+    if (activeSessionId) {
+      useCartStore.getState().setSessionId(null);
     }
 
     const user = store.user;
@@ -89,10 +118,10 @@ export const assistantService = {
     return this.createSession(user.tenantId, user.userId, 'voice');
   },
 
-  async sendTurn(content: string, sessionId: string): Promise<QueuedTurnResponse> {
+  async postTurn(content: string, sessionId: string): Promise<Response> {
     const token = useCartStore.getState().token;
 
-    const response = await fetch(`${API_BASE_URL}/turns`, {
+    return fetch(`${API_BASE_URL}/turns`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -109,10 +138,27 @@ export const assistantService = {
         },
       }),
     });
+  },
+
+  async sendTurn(content: string, sessionId: string): Promise<QueuedTurnResponse> {
+    let response = await this.postTurn(content, sessionId);
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Failed to send turn: ${errorText || response.statusText}`);
+      const errorText = await this.parseErrorResponse(response);
+
+      if (response.status >= 500 || response.status === 404) {
+        const user = useCartStore.getState().user;
+        if (user) {
+          useCartStore.getState().setSessionId(null);
+          const freshSessionId = await this.createSession(user.tenantId, user.userId, 'voice');
+          response = await this.postTurn(content, freshSessionId);
+        }
+      }
+
+      if (!response.ok) {
+        const retryErrorText = await this.parseErrorResponse(response);
+        throw new Error(`Failed to send turn: ${retryErrorText || errorText || response.statusText}`);
+      }
     }
 
     const data = await response.json();

@@ -3,6 +3,7 @@ package com.vnova.core.turn.service;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -312,7 +313,11 @@ public class TurnService {
         try {
             return UUID.fromString(userId);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalStateException("Conversation session has invalid user_id: " + userId, ex);
+            UUID fallbackUserId = UUID.nameUUIDFromBytes(("conversation-session-user:" + userId)
+                    .getBytes(StandardCharsets.UTF_8));
+            log.warn("Conversation session user_id is not a UUID. Falling back to deterministic UUID mapping during turn processing. original_user_id={} fallback_user_id={}",
+                    userId, fallbackUserId);
+            return fallbackUserId;
         }
     }
 

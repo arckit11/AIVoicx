@@ -28,6 +28,7 @@ import io.r2dbc.postgresql.codec.Json;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 
@@ -376,7 +377,11 @@ public class ConversationSessionService {
         try {
             return UUID.fromString(userId);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalStateException("Conversation session has invalid user_id: " + userId, ex);
+            UUID fallbackUserId = UUID.nameUUIDFromBytes(("conversation-session-user:" + userId)
+                    .getBytes(StandardCharsets.UTF_8));
+            log.warn("Conversation session user_id is not a UUID. Falling back to deterministic UUID mapping. original_user_id={} fallback_user_id={}",
+                    userId, fallbackUserId);
+            return fallbackUserId;
         }
     }
 }
