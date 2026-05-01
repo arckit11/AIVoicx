@@ -8,7 +8,7 @@ import com.vnova.core.turn.pipeline.SpeechToTextProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -27,7 +27,8 @@ import java.util.Map;
  * and normalizes the response into a {@link TranscriptResult}.
  */
 @Component
-@ConditionalOnProperty(name = "vnova.stt.provider", havingValue = "google")
+@ConditionalOnExpression(
+        "'${vnova.stt.provider:stub}' == 'google' or '${vnova.stt.provider:stub}' == 'google-cloud'")
 public class GoogleCloudSttProvider implements SpeechToTextProvider {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleCloudSttProvider.class);
@@ -40,7 +41,7 @@ public class GoogleCloudSttProvider implements SpeechToTextProvider {
     public GoogleCloudSttProvider(
             WebClient.Builder webClientBuilder,
             ObjectMapper objectMapper,
-            @Value("${vnova.stt.google.api-key}") String apiKey,
+            @Value("${vnova.stt.google.api-key:}") String apiKey,
             @Value("${vnova.stt.google.language-code:en-US}") String languageCode
     ) {
         this.webClient = webClientBuilder

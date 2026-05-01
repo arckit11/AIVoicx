@@ -31,9 +31,10 @@ import java.util.UUID;
 public class GoogleCloudTtsProvider implements TextToSpeechProvider {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleCloudTtsProvider.class);
-    private static final String OUTPUT_DIR = "/tmp/voice-outputs";
+    private static final String OUTPUT_DIR = System.getProperty("java.io.tmpdir") + "/voice-outputs";
 
-    private final TextToSpeechClient ttsClient;
+    private volatile TextToSpeechClient ttsClient;
+    private final String credentialsFile;
     private final String voiceName;
     private final String languageCode;
     private final AudioEncoding audioEncoding;
@@ -48,6 +49,7 @@ public class GoogleCloudTtsProvider implements TextToSpeechProvider {
             @Value("${vnova.tts.speaking-rate:1.0}") double speakingRate,
             @Value("${vnova.tts.pitch:0.0}") float pitch
     ) throws IOException {
+        this.credentialsFile = credentialsFile;
         this.voiceName = voiceName;
         this.languageCode = languageCode;
         this.audioEncoding = parseAudioEncoding(audioEncoding);
@@ -63,9 +65,6 @@ public class GoogleCloudTtsProvider implements TextToSpeechProvider {
 
         log.info("Initializing Google Cloud TTS provider | voice={} | language={} | encoding={} | speaking_rate={} | pitch={}",
                 voiceName, languageCode, audioEncoding, speakingRate, pitch);
-
-        // Initialize client with credentials
-        this.ttsClient = initializeClient(credentialsFile);
     }
 
     /**
@@ -90,6 +89,20 @@ public class GoogleCloudTtsProvider implements TextToSpeechProvider {
         } catch (IOException e) {
             log.error("Failed to initialize Google Cloud TTS client | error={}", e.getMessage(), e);
             throw new IllegalStateException("Cannot initialize Google Cloud TTS client", e);
+        }
+    }
+
+    private TextToSpeechClient getOrCreateClient() throws IOException {
+        TextToSpeechClient existingClient = ttsClient;
+        if (existingClient != null) {
+            return existingClient;
+        }
+
+        synchronized (this) {
+            if (ttsClient == null) {
+                ttsClient = initializeClient(credentialsFile);
+            }
+            return ttsClient;
         }
     }
 
@@ -161,7 +174,7 @@ public class GoogleCloudTtsProvider implements TextToSpeechProvider {
                 textToBeSynthesized.length(), voiceName, languageCode, audioEncoding);
 
         // Call API
-        SynthesizeSpeechResponse response = ttsClient.synthesizeSpeech(request);
+        SynthesizeSpeechResponse response = getOrCreateClient().synthesizeSpeech(request);
 
         // Save audio to file
         String audioPath = saveAudioFile(response.getAudioContent().toByteArray());

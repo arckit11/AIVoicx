@@ -11,6 +11,9 @@ vnova:
     validation-enabled: false
   stt:
     provider: google-cloud  
+    google:
+      api-key: "${VNOVA_STT_GOOGLE_API_KEY:}"
+      language-code: "${VNOVA_STT_GOOGLE_LANGUAGE_CODE:en-US}"
   tts:
     provider: google-cloud
     voice-name: en-US-Neural2-C
