@@ -31,7 +31,7 @@ commerce:
   # Available modes: FAKE, REAL, SHOPIFY
   order-mode: FAKE
   cart-mode: FAKE
-  product-mode: FAKE
+  product-mode: REAL
 
 # Logging
 logging:

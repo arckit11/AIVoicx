@@ -2,6 +2,7 @@ package com.vnova.execution.commerce.service;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ import reactor.core.publisher.Mono;
 public class ProductSearchService {
 
     private static final int DEFAULT_LIMIT = 5;
+    private static final Pattern MULTI_SPACE = Pattern.compile("\\s+");
 
     private final ProductExecutionGateway productExecutionGateway;
 
@@ -26,7 +28,7 @@ public class ProductSearchService {
     }
 
     public Mono<ProductSearchResponse> search(ProductSearchRequest request) {
-        String query = firstNonBlank(request.getQuery(), request.getTranscript());
+        String query = deriveSearchQuery(request);
         String category = normalize(request.getCategory());
         int limit = request.getLimit() == null ? DEFAULT_LIMIT : request.getLimit();
 
@@ -79,6 +81,32 @@ public class ProductSearchService {
     private String firstNonBlank(String first, String second) {
         String normalizedFirst = normalize(first);
         return normalizedFirst != null ? normalizedFirst : normalize(second);
+    }
+
+    private String deriveSearchQuery(ProductSearchRequest request) {
+        String explicitQuery = normalize(request.getQuery());
+        if (explicitQuery != null) {
+            return sanitizeSearchQuery(explicitQuery);
+        }
+
+        return sanitizeSearchQuery(request.getTranscript());
+    }
+
+    private String sanitizeSearchQuery(String value) {
+        String normalized = normalize(value);
+        if (normalized == null) {
+            return null;
+        }
+
+        String sanitized = normalized.toLowerCase()
+                .replaceAll("[^a-z0-9\\s-]", " ")
+                .replaceAll("^(show|find|search|browse|look for|looking for|get|give me|need|want|please)\\s+", "")
+                .replaceAll("^(me|all|some|the)\\s+", "")
+                .replaceAll("\\s+(products|product|items|item)$", "")
+                .trim();
+
+        sanitized = MULTI_SPACE.matcher(sanitized).replaceAll(" ");
+        return sanitized.isEmpty() ? normalized : sanitized;
     }
 
     private String normalize(String value) {
