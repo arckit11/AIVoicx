@@ -29,10 +29,10 @@ public class TurnEntity implements Persistable<UUID> {
     @Column("session_id")
     private UUID sessionId;
 
-    @Column("turn_number")
+    @Transient
     private Integer turnNumber;
 
-    @Column("turn_id")
+    @Transient
     private String turnIdValue;
 
     @Transient

@@ -90,7 +90,7 @@ export const assistantService = {
     }
 
     const data = await response.json();
-    const sessionId = data.data?.session_id;
+    const sessionId = data?.data?.session_id || data?.session_id || data?.sessionId;
     if (!sessionId) {
       throw new Error('No session_id received from server');
     }

@@ -338,7 +338,6 @@ public class ConversationSessionService {
                     legacySession.setId(conversationSession.getSessionId());
                     legacySession.setTenantId(conversationSession.getTenantId());
                     legacySession.setUserId(parseUserId(conversationSession.getUserId()));
-                    legacySession.setSessionIdValue(conversationSession.getSessionId().toString());
                     legacySession.setStartedAt(createdAt);
                     legacySession.setLastActiveAt(createdAt);
                     legacySession.setCreatedAt(createdAt);

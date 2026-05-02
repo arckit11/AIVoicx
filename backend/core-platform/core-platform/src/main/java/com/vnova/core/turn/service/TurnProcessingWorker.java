@@ -1,5 +1,6 @@
 package com.vnova.core.turn.service;
 
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 
@@ -152,18 +153,19 @@ public class TurnProcessingWorker implements InitializingBean {
         LLMResponse response = llmService.generate(llmRequest);
 
         String intent = "UNKNOWN_INTENT";
-        String action = "SEARCH_PRODUCTS";
+        String rawAction = "CATALOG_SEARCH";
         double confidence = 0.8;
 
         if (response.getMetadata() != null) {
             intent = String.valueOf(response.getMetadata().getOrDefault("intent", "UNKNOWN_INTENT"));
-            action = String.valueOf(response.getMetadata().getOrDefault("action", "SEARCH_PRODUCTS"));
+            rawAction = String.valueOf(response.getMetadata().getOrDefault("action", "CATALOG_SEARCH"));
             Object conf = response.getMetadata().get("confidence");
             if (conf != null) {
                 confidence = Double.parseDouble(conf.toString());
             }
         }
 
+        String action = normalizeAction(rawAction);
         if (!actionValidationService.isValidAction(action)) {
             throw new IllegalArgumentException("Invalid action: " + action);
         }
@@ -184,6 +186,17 @@ public class TurnProcessingWorker implements InitializingBean {
                 timeProvider)).block();
 
         loggingContext.logTurnCompleted(log, finalIntent, finalAction, finalConfidence);
+    }
+
+    private String normalizeAction(String action) {
+        if (action == null || action.isBlank()) {
+            return "CATALOG_SEARCH";
+        }
+        String normalized = action.trim().replace('-', '_').replace(' ', '_').toUpperCase(Locale.ROOT);
+        if ("SEARCH_PRODUCTS".equals(normalized)) {
+            return "CATALOG_SEARCH";
+        }
+        return normalized;
     }
 
     public void stop() {

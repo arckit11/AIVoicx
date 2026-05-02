@@ -95,7 +95,6 @@ class ConversationSessionServiceTest {
         assertEquals(conversation.getSessionId(), legacySession.getId());
         assertEquals(conversation.getTenantId(), legacySession.getTenantId());
         assertEquals(userId, legacySession.getUserId());
-        assertEquals(conversation.getSessionId().toString(), legacySession.getSessionIdValue());
         assertEquals(conversation.getCreatedAt(), legacySession.getStartedAt());
         assertEquals(conversation.getCreatedAt(), legacySession.getLastActiveAt());
         assertEquals(userId, legacyUser.getId());

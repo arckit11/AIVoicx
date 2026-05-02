@@ -77,7 +77,7 @@ export default function VoiceAssistant() {
 
   const isProductDiscoveryRequest = (transcript: string) => {
     const normalized = transcript.trim().toLowerCase();
-    return /\b(show|find|search|browse|looking for|look for|recommend|suggest|need|want)\b/.test(normalized)
+    return /\b(list|show|find|search|browse|display|looking for|look for|recommend|suggest|need|want)\b/.test(normalized)
       && /\b(product|products|headphone|headphones|earbuds|speaker|keyboard|mouse|charger|stand|cable|electronics|accessories)\b/.test(normalized);
   };
 
@@ -867,26 +867,33 @@ export default function VoiceAssistant() {
 
       return matchesCategory && matchesMinPrice && matchesMaxPrice && matchesStock;
     });
-    const isFilterRequest = /show|find|search|looking|browse|under|below|above|over|between|available|stock/i.test(originalTranscript);
+    const isFilterRequest = /show|find|search|looking|browse|list|display|under|below|above|over|between|available|stock/i.test(originalTranscript);
+    const normalizedIntent = typeof intent === 'string' ? intent.trim().toUpperCase() : '';
+    const normalizedTarget = typeof target === 'string' ? target.trim().toLowerCase() : '';
 
-    switch (intent) {
+    switch (normalizedIntent) {
       case 'NAVIGATE':
         if (isFilterRequest) {
           navigateToFilteredResults(matchingProducts, parsedFilters, target);
           break;
         }
 
-        if (target === 'home') {
+        if (['home', 'main', 'homepage', 'landing'].includes(normalizedTarget)) {
           navigate('/');
-        } else if (target === 'cart') {
+        } else if (['cart', 'cart_view', 'view_cart', 'cartview'].includes(normalizedTarget)) {
           navigate('/cart');
-        } else if (target === 'checkout') {
+        } else if (['checkout', 'payment'].includes(normalizedTarget)) {
           navigate('/checkout');
-        } else if (target === 'tracking') {
+        } else if (['tracking', 'order_tracking', 'track_order'].includes(normalizedTarget)) {
           navigate('/tracking');
         } else if (target) {
           navigate(`/category/${target}`);
         }
+        break;
+
+      case 'VIEW_CART':
+      case 'CART_VIEW':
+        navigate('/cart');
         break;
 
       case 'ADD_TO_CART': {
@@ -914,7 +921,7 @@ export default function VoiceAssistant() {
         break;
 
       default:
-        if (matchingProducts.length > 0 && isFilterRequest) {
+        if ((normalizedTarget === 'catalog_search' || normalizedIntent === 'PRODUCT_SEARCH' || normalizedIntent === 'UNSUPPORTED') && (matchingProducts.length > 0 || parsedFilters.category)) {
           navigateToFilteredResults(matchingProducts, parsedFilters, target);
         }
         break;
@@ -924,6 +931,11 @@ export default function VoiceAssistant() {
       const productNames = matchingProducts.slice(0, 3).map((product: any) => product.name).join(', ');
       const extraCount = matchingProducts.length > 3 ? ` and ${matchingProducts.length - 3} more` : '';
       setAssistantResponse(feedback || `Showing available products: ${productNames}${extraCount}.`);
+      return;
+    }
+
+    if (normalizedTarget === 'catalog_search' && parsedFilters.category) {
+      setAssistantResponse(feedback || `Showing ${parsedFilters.category} products.`);
       return;
     }
 

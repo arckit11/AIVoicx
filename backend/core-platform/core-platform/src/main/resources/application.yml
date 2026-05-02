@@ -3,7 +3,7 @@ server:
 
 vnova:
   security:
-    jwt-secret: "${VNOVA_JWT_SECRET:dev-secret-key-12345678901234567890}"
+    jwt-secret: "${VNOVA_JWT_SECRET:your-very-secure-jwt-secret-key-32-bytes-minimum-for-hmac-sha!}"
     token-expiration-seconds: ${VNOVA_TOKEN_EXPIRATION_SECONDS:3600}
   memory:
     fail-on-startup: false
@@ -43,7 +43,7 @@ vnova:
       credentials-file: "${GOOGLE_CLOUD_CREDENTIALS_FILE:}"
       project-id: "${GOOGLE_CLOUD_PROJECT_ID:}"
   llm:
-    api-key: "${VNOVA_LLM_API_KEY:}"
+    api-key: "${VNOVA_LLM_GEMINI_API_KEY:}"
     model: "${VNOVA_LLM_MODEL:gemini-2.5-flash}"
     max-tokens: ${VNOVA_LLM_MAX_TOKENS:2048}
     temperature: ${VNOVA_LLM_TEMPERATURE:0.1}
@@ -51,12 +51,25 @@ vnova:
     request-timeout-ms: ${VNOVA_LLM_REQUEST_TIMEOUT_MS:30000}
     base-url: "${VNOVA_LLM_BASE_URL:https://generativelanguage.googleapis.com}"
     gemini:
-      api-key: "${VNOVA_LLM_GEMINI_API_KEY:${VNOVA_LLM_API_KEY:}}"
+      api-key: "${VNOVA_LLM_GEMINI_API_KEY:}"
       endpoint: "${VNOVA_LLM_GEMINI_ENDPOINT:https://generativelanguage.googleapis.com/v1/models}"
 
 commerce:
   order-mode: FAKE
   cart-mode: FAKE
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      database:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10000
+        permittedNumberOfCallsInHalfOpenState: 3
+        slowCallRateThreshold: 50
+        slowCallDurationThreshold: 2000
 
 memory:
   session:
@@ -80,13 +93,19 @@ spring:
     hikari:
       maximum-pool-size: 2
   r2dbc:
-    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:103.86.177.181}:${DB_PORT:5435}/${DB_NAME:voixdb}}
+    url: ${SPRING_R2DBC_URL:r2dbc:postgresql://${DB_HOST:103.86.177.181}:${DB_PORT:5435}/${DB_NAME:voixdb}?tcpKeepAlives=true&connectTimeout=30s&socketTimeout=30s}
     username: ${SPRING_R2DBC_USERNAME:${DB_USERNAME:voixuser}}
     password: ${SPRING_R2DBC_PASSWORD:${DB_PASSWORD:voixpass123}}
     pool:
       enabled: true
-      initial-size: 1
-      max-size: 2
+      initial-size: 2
+      max-size: 10
+      max-idle-time: 600000ms
+      max-create-connection-time: 30000ms
+      max-acquire-time: 60000ms
+      max-life-time: 1800000ms
+      validation-query: "SELECT 1"
+      validation-depth: local
   flyway:
     enabled: true
     locations: classpath:db/core-platform-migration

@@ -118,8 +118,8 @@ public class ExecutionTraceProbeRunner implements CommandLineRunner {
 
     private reactor.core.publisher.Mono<Void> seedSession(UUID tenantId, UUID userId, UUID sessionId) {
         return databaseClient.sql("""
-                INSERT INTO sessions (id, tenant_id, user_id, started_at, last_active_at, created_at, updated_at, session_id)
-                VALUES (:id, :tenantId, :userId, :now, :now, :now, :now, :sessionKey)
+                INSERT INTO sessions (id, tenant_id, user_id, started_at, last_active_at, created_at, updated_at)
+                VALUES (:id, :tenantId, :userId, :now, :now, :now, :now)
                 ON CONFLICT (id) DO NOTHING
                 """)
                 .bind("id", sessionId)

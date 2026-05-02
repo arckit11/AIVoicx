@@ -91,7 +91,7 @@ public class DefaultLLMService implements LLMService {
         clearMdc();
 
         return adapter.generateReactive(request)
-                .timeout(Duration.ofSeconds(5))
+                .timeout(Duration.ofMillis(getConfiguredTimeoutMs()))
                 .map(response -> {
                     restoreMdc(callerMdc);
                     try {
@@ -183,6 +183,13 @@ public class DefaultLLMService implements LLMService {
             long promptSeed = request.getPrompt().hashCode();
             request.withDeterministicSeed(sessionSeed ^ promptSeed);
         }
+    }
+
+    private long getConfiguredTimeoutMs() {
+        if (llmProperties != null && llmProperties.getRequestTimeoutMs() != null) {
+            return llmProperties.getRequestTimeoutMs();
+        }
+        return 30_000L;
     }
 
     private void recordLLMExecution(
@@ -279,11 +286,12 @@ public class DefaultLLMService implements LLMService {
 
         Throwable cause = Exceptions.unwrap(throwable);
         if (cause instanceof TimeoutException || (cause.getCause() instanceof TimeoutException)) {
-            recordLLMExecution(executionId, request, null, "FAILED", "Timeout after 5 seconds");
+            long timeoutMs = getConfiguredTimeoutMs();
+            recordLLMExecution(executionId, request, null, "FAILED", "Timeout after " + timeoutMs + " ms");
             completeExecutionTrace(traceState, executionId, "FAILED");
             return new LLMException(
                     LLMException.ErrorCode.LLM_TIMEOUT,
-                    "LLM call exceeded the 5-second timeout",
+                    "LLM call exceeded the configured timeout of " + timeoutMs + " ms",
                     cause);
         }
 

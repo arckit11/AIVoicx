@@ -24,9 +24,6 @@ public class SessionEntity implements Persistable<UUID> {
     @Column("user_id")
     private UUID userId;
 
-    @Column("session_id")
-    private String sessionIdValue;
-
     @Column("started_at")
     private Instant startedAt;
 
@@ -73,13 +70,6 @@ public class SessionEntity implements Persistable<UUID> {
         this.userId = userId;
     }
 
-    public String getSessionIdValue() {
-        return sessionIdValue;
-    }
-
-    public void setSessionIdValue(String sessionIdValue) {
-        this.sessionIdValue = sessionIdValue;
-    }
 
     public Instant getStartedAt() {
         return startedAt;
