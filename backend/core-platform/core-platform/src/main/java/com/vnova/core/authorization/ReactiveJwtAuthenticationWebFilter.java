@@ -86,6 +86,7 @@ public class ReactiveJwtAuthenticationWebFilter implements WebFilter {
                     new UsernamePasswordAuthenticationToken(tenantId, null, authorities);
             RequestContext requestContext = new RequestContext(
                     userId, tenantId, roles, sessionId, correlationId);
+            authentication.setDetails(requestContext);
             SecurityContextImpl securityContext = new SecurityContextImpl(authentication);
 
             return Mono.defer(() -> {

@@ -7,6 +7,7 @@ import { commerceService } from './services/commerceService';
 import { authService } from './services/authService';
 import { sessionService } from './services/sessionService';
 import { searchProductsWithAssistant } from './services/shoppingAssistantService';
+import { searchProducts } from './services/productService';
 
 export default function VoiceAssistant() {
   const {
@@ -77,8 +78,8 @@ export default function VoiceAssistant() {
 
   const isProductDiscoveryRequest = (transcript: string) => {
     const normalized = transcript.trim().toLowerCase();
-    return /\b(list|show|find|search|browse|display|looking for|look for|recommend|suggest|need|want)\b/.test(normalized)
-      && /\b(product|products|headphone|headphones|earbuds|speaker|keyboard|mouse|charger|stand|cable|electronics|accessories)\b/.test(normalized);
+    return /\b(list|show|find|search|browse|display|looking for|look for|recommend|suggest|need|want|shop|buy)\b/.test(normalized)
+      && /\b(product|products|item|items|headphone|headphones|earbuds|speaker|keyboard|mouse|charger|stand|cable|electronics|accessories|shoe|shoes|sneaker|sneakers|shirt|shirts|watch|watches|sunglasses|glasses|fashion|apparel|clothing)\b/.test(normalized);
   };
 
   const getAuthNavigationTarget = (transcript: string): '/login' | '/login?mode=signup' | null => {
@@ -90,6 +91,36 @@ export default function VoiceAssistant() {
 
     if (/\b(log\s*in|login|sign\s*in|signin)\b/.test(normalized)) {
       return '/login';
+    }
+
+    return null;
+  };
+
+  const getDirectNavigationTarget = (transcript: string): string | null => {
+    const normalized = transcript.trim().toLowerCase();
+
+    if (/\b(cart|basket|bag)\b/.test(normalized)) {
+      return '/cart';
+    }
+
+    if (/\b(checkout|check out|payment|pay now)\b/.test(normalized)) {
+      return '/checkout';
+    }
+
+    if (/\b(track(?:ing)?|order status|where is my order)\b/.test(normalized)) {
+      return '/tracking';
+    }
+
+    if (/\b(home|home page|homepage|main page|landing page)\b/.test(normalized)) {
+      return '/';
+    }
+
+    const categoryTarget = Object.entries(categoryAliases).find(([, aliases]) =>
+      aliases.some((alias) => normalized.includes(alias))
+    )?.[0];
+
+    if (categoryTarget) {
+      return `/category/${categoryTarget}`;
     }
 
     return null;
@@ -590,6 +621,75 @@ export default function VoiceAssistant() {
     });
   };
 
+  const matchesParsedFilters = (product: any, parsedFilters: ReturnType<typeof parseFilters>) => {
+    const normalizedCategory = normalizeCategory(product.category);
+    const normalizedCategories = (product.categories || []).map(normalizeCategory);
+    const matchesCategory = !parsedFilters.category
+      || normalizedCategory === parsedFilters.category
+      || normalizedCategories.includes(parsedFilters.category);
+    const matchesMinPrice = parsedFilters.minPrice === undefined || product.price >= parsedFilters.minPrice;
+    const matchesMaxPrice = parsedFilters.maxPrice === undefined || product.price <= parsedFilters.maxPrice;
+    const matchesStock = !parsedFilters.stock
+      || (parsedFilters.stock === 'IN_STOCK' && product.stockState !== 'OUT_OF_STOCK')
+      || product.stockState === parsedFilters.stock;
+
+    return matchesCategory && matchesMinPrice && matchesMaxPrice && matchesStock;
+  };
+
+  const showProductDiscoveryResults = async (transcript: string, parsedFilters = parseFilters(transcript)) => {
+    try {
+      const assistantResult = await searchProductsWithAssistant(transcript, 4);
+      const filteredAssistantProducts = assistantResult.products.filter((product) => matchesParsedFilters(product, parsedFilters));
+
+      if (filteredAssistantProducts.length > 0) {
+        setAssistantShoppingResults(assistantResult.query, filteredAssistantProducts);
+        setAssistantResponse(assistantResult.assistantResponse);
+        setProducts(
+          [
+            ...filteredAssistantProducts,
+            ...useCartStore.getState().products,
+          ].filter((product, index, allProducts) => allProducts.findIndex((candidate) => candidate.id === product.id) === index),
+        );
+        speakAssistantText(assistantResult.assistantResponse);
+        navigate('/assistant-shopping');
+        return true;
+      }
+    } catch (error) {
+      console.warn('Assistant product discovery failed, falling back to catalog search:', error);
+    }
+
+    const fallbackQuery = parsedFilters.q || transcript;
+    const searchedProducts = await searchProducts({
+      query: fallbackQuery,
+      category: parsedFilters.category,
+      minPrice: parsedFilters.minPrice,
+      maxPrice: parsedFilters.maxPrice,
+      stock: parsedFilters.stock,
+    });
+    const filteredProducts = searchedProducts.filter((product) => matchesParsedFilters(product, parsedFilters));
+
+    if (filteredProducts.length > 0) {
+      setAssistantShoppingResults(fallbackQuery, filteredProducts);
+      setProducts(
+        [
+          ...filteredProducts,
+          ...useCartStore.getState().products,
+        ].filter((product, index, allProducts) => allProducts.findIndex((candidate) => candidate.id === product.id) === index),
+      );
+      setAssistantResponse(`I found ${filteredProducts.length} matching product${filteredProducts.length === 1 ? '' : 's'} for you.`);
+      navigate('/assistant-shopping');
+      return true;
+    }
+
+    if (parsedFilters.category) {
+      navigateToFilteredResults([], parsedFilters, parsedFilters.category);
+      setAssistantResponse(`Showing ${parsedFilters.category} products.`);
+      return true;
+    }
+
+    return false;
+  };
+
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -748,19 +848,30 @@ export default function VoiceAssistant() {
         return;
       }
 
+      const directNavigationTarget = getDirectNavigationTarget(transcript);
+      if (directNavigationTarget) {
+        if (directNavigationTarget === '/cart') {
+          setAssistantResponse('Opening your cart.');
+        } else if (directNavigationTarget === '/checkout') {
+          setAssistantResponse('Taking you to checkout.');
+        } else if (directNavigationTarget === '/tracking') {
+          setAssistantResponse('Opening order tracking.');
+        } else if (directNavigationTarget === '/') {
+          setAssistantResponse('Taking you home.');
+        } else {
+          const pageName = directNavigationTarget.split('/').pop()?.replace(/-/g, ' ') || 'that section';
+          setAssistantResponse(`Opening ${pageName}.`);
+        }
+        navigate(directNavigationTarget);
+        return;
+      }
+
       if (isProductDiscoveryRequest(transcript)) {
         setAssistantResponse('Finding the best matches for you...');
-        const assistantResult = await searchProductsWithAssistant(transcript, 4);
-        setAssistantShoppingResults(assistantResult.query, assistantResult.products);
-        setAssistantResponse(assistantResult.assistantResponse);
-        setProducts(
-          [
-            ...assistantResult.products,
-            ...products,
-          ].filter((product, index, allProducts) => allProducts.findIndex((candidate) => candidate.id === product.id) === index),
-        );
-        speakAssistantText(assistantResult.assistantResponse);
-        navigate('/assistant-shopping');
+        const handled = await showProductDiscoveryResults(transcript);
+        if (!handled) {
+          setAssistantResponse(`I couldn't find a product match for "${transcript}". Please try another product name.`);
+        }
         return;
       }
 
@@ -775,10 +886,10 @@ export default function VoiceAssistant() {
       setCurrentTurnId(turnId);
 
       if (completionEvent.event === 'completed') {
-        await playAudioResponse(turnId).catch(() => undefined);
+        playAudioResponse(turnId).catch(() => undefined);
         executeIntent({
           intent: completionEvent.completionData?.intent,
-          target: completionEvent.completionData?.action,
+          action: completionEvent.completionData?.action,
           feedback: completionEvent.streamEvent.message,
         }, transcript);
       } else {
@@ -850,44 +961,33 @@ export default function VoiceAssistant() {
     navigate(`/category/${categoryTarget}${params.toString() ? `?${params.toString()}` : ''}`);
   };
 
-  const executeIntent = (result: any, originalTranscript: string) => {
-    const { intent, target, feedback } = result;
+  const executeIntent = async (result: any, originalTranscript: string) => {
+    const { intent, action, feedback } = result;
     const parsedFilters = parseFilters(originalTranscript);
-    const matchingProducts = findMatchingProducts(originalTranscript).filter((product: any) => {
-      const normalizedCategory = normalizeCategory(product.category);
-      const normalizedCategories = (product.categories || []).map(normalizeCategory);
-      const matchesCategory = !parsedFilters.category
-        || normalizedCategory === parsedFilters.category
-        || normalizedCategories.includes(parsedFilters.category);
-      const matchesMinPrice = parsedFilters.minPrice === undefined || product.price >= parsedFilters.minPrice;
-      const matchesMaxPrice = parsedFilters.maxPrice === undefined || product.price <= parsedFilters.maxPrice;
-      const matchesStock = !parsedFilters.stock
-        || (parsedFilters.stock === 'IN_STOCK' && product.stockState !== 'OUT_OF_STOCK')
-        || product.stockState === parsedFilters.stock;
-
-      return matchesCategory && matchesMinPrice && matchesMaxPrice && matchesStock;
-    });
+    const matchingProducts = findMatchingProducts(originalTranscript).filter((product: any) => matchesParsedFilters(product, parsedFilters));
     const isFilterRequest = /show|find|search|looking|browse|list|display|under|below|above|over|between|available|stock/i.test(originalTranscript);
     const normalizedIntent = typeof intent === 'string' ? intent.trim().toUpperCase() : '';
-    const normalizedTarget = typeof target === 'string' ? target.trim().toLowerCase() : '';
+    const normalizedAction = typeof action === 'string' ? action.trim().toUpperCase() : '';
+    const normalizedActionTarget = typeof action === 'string' ? action.trim().toLowerCase() : '';
+    const routeKey = normalizedAction || normalizedIntent;
 
-    switch (normalizedIntent) {
+    switch (routeKey) {
       case 'NAVIGATE':
         if (isFilterRequest) {
-          navigateToFilteredResults(matchingProducts, parsedFilters, target);
+          navigateToFilteredResults(matchingProducts, parsedFilters, action);
           break;
         }
 
-        if (['home', 'main', 'homepage', 'landing'].includes(normalizedTarget)) {
+        if (['home', 'main', 'homepage', 'landing'].includes(normalizedActionTarget)) {
           navigate('/');
-        } else if (['cart', 'cart_view', 'view_cart', 'cartview'].includes(normalizedTarget)) {
+        } else if (['cart', 'cart_view', 'view_cart', 'cartview'].includes(normalizedActionTarget)) {
           navigate('/cart');
-        } else if (['checkout', 'payment'].includes(normalizedTarget)) {
+        } else if (['checkout', 'payment'].includes(normalizedActionTarget)) {
           navigate('/checkout');
-        } else if (['tracking', 'order_tracking', 'track_order'].includes(normalizedTarget)) {
+        } else if (['tracking', 'order_tracking', 'track_order'].includes(normalizedActionTarget)) {
           navigate('/tracking');
-        } else if (target) {
-          navigate(`/category/${target}`);
+        } else if (action) {
+          navigate(`/category/${action}`);
         }
         break;
 
@@ -896,8 +996,21 @@ export default function VoiceAssistant() {
         navigate('/cart');
         break;
 
+      case 'CHECKOUT':
+      case 'INITIATE_CHECKOUT':
+        navigate('/checkout');
+        break;
+
+      case 'CATALOG_SEARCH':
+      case 'SEARCH':
+      case 'PRODUCT_SEARCH':
+        if (!(await showProductDiscoveryResults(originalTranscript, parsedFilters)) && (matchingProducts.length > 0 || parsedFilters.category)) {
+          navigateToFilteredResults(matchingProducts, parsedFilters, action);
+        }
+        break;
+
       case 'ADD_TO_CART': {
-        const product = products.find((p: any) => p.name.toLowerCase().includes(String(target || '').toLowerCase()));
+        const product = products.find((p: any) => p.name.toLowerCase().includes(String(action || '').toLowerCase()));
         if (product) {
           addItem(product, (product as any).sizes?.[0]);
           commerceService.addToCart(product.id, 1).catch(() => undefined);
@@ -905,11 +1018,34 @@ export default function VoiceAssistant() {
         break;
       }
 
+      case 'CART_ADD': {
+        const product = matchingProducts[0]
+          || products.find((p: any) => p.name.toLowerCase().includes(originalTranscript.toLowerCase()));
+        if (product) {
+          addItem(product, (product as any).sizes?.[0]);
+          commerceService.addToCart(product.id, 1).catch(() => undefined);
+          setAssistantResponse(feedback || `Added ${product.name} to your cart.`);
+          return;
+        }
+        break;
+      }
+
       case 'REMOVE_FROM_CART': {
-        const cartItem = items.find((item: any) => item.product.name.toLowerCase().includes(String(target || '').toLowerCase()));
+        const cartItem = items.find((item: any) => item.product.name.toLowerCase().includes(String(action || '').toLowerCase()));
         if (cartItem) {
           removeItem(cartItem.product.id, cartItem.selectedSize);
           commerceService.removeFromCart(cartItem.product.id).catch(() => undefined);
+        }
+        break;
+      }
+
+      case 'CART_REMOVE': {
+        const cartItem = items.find((item: any) => item.product.name.toLowerCase().includes(originalTranscript.toLowerCase()));
+        if (cartItem) {
+          removeItem(cartItem.product.id, cartItem.selectedSize);
+          commerceService.removeFromCart(cartItem.product.id).catch(() => undefined);
+          setAssistantResponse(feedback || `Removed ${cartItem.product.name} from your cart.`);
+          return;
         }
         break;
       }
@@ -921,8 +1057,8 @@ export default function VoiceAssistant() {
         break;
 
       default:
-        if ((normalizedTarget === 'catalog_search' || normalizedIntent === 'PRODUCT_SEARCH' || normalizedIntent === 'UNSUPPORTED') && (matchingProducts.length > 0 || parsedFilters.category)) {
-          navigateToFilteredResults(matchingProducts, parsedFilters, target);
+        if ((normalizedActionTarget === 'catalog_search' || normalizedIntent === 'PRODUCT_SEARCH' || normalizedIntent === 'UNSUPPORTED') && (matchingProducts.length > 0 || parsedFilters.category)) {
+          navigateToFilteredResults(matchingProducts, parsedFilters, action);
         }
         break;
     }
@@ -934,7 +1070,7 @@ export default function VoiceAssistant() {
       return;
     }
 
-    if (normalizedTarget === 'catalog_search' && parsedFilters.category) {
+    if (normalizedActionTarget === 'catalog_search' && parsedFilters.category) {
       setAssistantResponse(feedback || `Showing ${parsedFilters.category} products.`);
       return;
     }

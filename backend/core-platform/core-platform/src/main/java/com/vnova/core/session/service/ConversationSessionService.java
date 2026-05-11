@@ -22,6 +22,8 @@ import com.vnova.core.session.repository.ConversationSessionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import io.r2dbc.postgresql.codec.Json;
@@ -77,11 +79,7 @@ public class ConversationSessionService {
      * @throws CoreException if tenant isolation is violated or persistence fails
      */
     public Mono<CreateSessionResponse> createSession(CreateSessionRequest request) {
-        return ReactiveRequestContext.get()
-                .switchIfEmpty(Mono.error(new CoreException(
-                        ErrorCodes.UNAUTHORIZED,
-                        "Authentication context is missing. A valid JWT is required.",
-                        HttpStatus.UNAUTHORIZED)))
+        return resolveRequestContext()
                 .flatMap(ctx -> {
                     // ── Tenant isolation enforcement ────────────────────
                     validateTenantIsolation(ctx, request.tenantId());
@@ -107,6 +105,7 @@ public class ConversationSessionService {
                             sessionId, request.tenantId(), correlationId);
 
                     return repository.save(entity)
+                            .contextWrite(ReactiveRequestContext.set(ctx))
                             .flatMap(this::ensureLegacySessionExists)
                             .map(saved -> new CreateSessionResponse(
                                     saved.getSessionId(),
@@ -144,11 +143,7 @@ public class ConversationSessionService {
      * @throws CoreException if session is not found, UUID is invalid, or tenant mismatch
      */
     public Mono<GetSessionResponse> getSession(String sessionIdString) {
-        return ReactiveRequestContext.get()
-                .switchIfEmpty(Mono.error(new CoreException(
-                        ErrorCodes.UNAUTHORIZED,
-                        "Authentication context is missing. A valid JWT is required.",
-                        HttpStatus.UNAUTHORIZED)))
+        return resolveRequestContext()
                 .flatMap(ctx -> {
                     UUID sessionId;
                     try {
@@ -161,6 +156,7 @@ public class ConversationSessionService {
                     }
 
                     return repository.findById(sessionId)
+                            .contextWrite(ReactiveRequestContext.set(ctx))
                             .switchIfEmpty(Mono.defer(() -> {
                                 log.warn("[session_id={}] Session not found", sessionId);
                                 return Mono.error(new CoreException(
@@ -214,11 +210,7 @@ public class ConversationSessionService {
      * @throws CoreException if not found, unauthorized, or already closed
      */
     public Mono<CloseSessionResponse> closeSession(String sessionIdString, CloseSessionRequest request) {
-        return ReactiveRequestContext.get()
-                .switchIfEmpty(Mono.error(new CoreException(
-                        ErrorCodes.UNAUTHORIZED,
-                        "Authentication context is missing. A valid JWT is required.",
-                        HttpStatus.UNAUTHORIZED)))
+        return resolveRequestContext()
                 .flatMap(ctx -> {
                     UUID sessionId;
                     try {
@@ -231,6 +223,7 @@ public class ConversationSessionService {
                     }
 
                     return repository.findById(sessionId)
+                            .contextWrite(ReactiveRequestContext.set(ctx))
                             .switchIfEmpty(Mono.defer(() -> {
                                 log.warn("[session_id={}] Session not found for closing", sessionId);
                                 return Mono.error(new CoreException(
@@ -269,6 +262,7 @@ public class ConversationSessionService {
                                         sessionId, entity.getTenantId(), entity.getCorrelationId(), reason);
 
                                 return repository.save(entity)
+                                        .contextWrite(ReactiveRequestContext.set(ctx))
                                         .map(saved -> new CloseSessionResponse(
                                                 saved.getSessionId(),
                                                 saved.getStatus(),
@@ -382,5 +376,47 @@ public class ConversationSessionService {
                     userId, fallbackUserId);
             return fallbackUserId;
         }
+    }
+
+    private Mono<RequestContext> resolveRequestContext() {
+        return ReactiveRequestContext.get()
+                .switchIfEmpty(
+                        ReactiveSecurityContextHolder.getContext()
+                                .flatMap(securityContext -> {
+                                    if (securityContext.getAuthentication() == null) {
+                                        return Mono.empty();
+                                    }
+
+                                    Object details = securityContext.getAuthentication().getDetails();
+                                    if (details instanceof RequestContext requestContext) {
+                                        return Mono.just(requestContext);
+                                    }
+
+                                    String tenantId = securityContext.getAuthentication().getName();
+                                    if (tenantId == null || tenantId.isBlank()) {
+                                        return Mono.empty();
+                                    }
+
+                                    String userId = null;
+                                    Object principal = securityContext.getAuthentication().getPrincipal();
+                                    if (principal instanceof UserDetails userDetails) {
+                                        userId = userDetails.getUsername();
+                                    } else if (principal instanceof String principalText && !principalText.isBlank()) {
+                                        userId = principalText;
+                                    }
+
+                                    return Mono.just(new RequestContext(
+                                            userId,
+                                            tenantId,
+                                            securityContext.getAuthentication().getAuthorities().stream()
+                                                    .map(authority -> authority.getAuthority().replaceFirst("^ROLE_", ""))
+                                                    .toList(),
+                                            "session-" + UUID.randomUUID().toString().substring(0, 8),
+                                            UUID.randomUUID().toString()));
+                                }))
+                .switchIfEmpty(Mono.error(new CoreException(
+                        ErrorCodes.UNAUTHORIZED,
+                        "Authentication context is missing. A valid JWT is required.",
+                        HttpStatus.UNAUTHORIZED)));
     }
 }

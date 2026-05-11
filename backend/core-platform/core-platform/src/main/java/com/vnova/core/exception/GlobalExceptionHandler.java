@@ -83,6 +83,16 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.build("TURN_NOT_FOUND", ex.getMessage(), correlationId));
     }
 
+    @ExceptionHandler(CoreException.class)
+    public ResponseEntity<ErrorResponse> handleCoreException(CoreException ex) {
+        String correlationId = resolveCorrelationId();
+        log.warn("[API_ERROR] Core exception [correlationId={}] code={} status={} message={}",
+                correlationId, ex.getErrorCode(), ex.getStatus(), ex.getMessage());
+        return ResponseEntity
+                .status(ex.getStatus())
+                .body(ErrorResponse.build(ex.getErrorCode(), ex.getMessage(), correlationId));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
         String correlationId = resolveCorrelationId();

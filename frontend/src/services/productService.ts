@@ -58,6 +58,14 @@ export interface Product {
   stockQuantity?: number;
 }
 
+export interface ProductSearchFilters {
+  query?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  stock?: string;
+}
+
 function mapFallbackProduct(product: any): Product {
   return {
     id: product.id,
@@ -106,9 +114,72 @@ function extractProducts(data: unknown): BackendProduct[] {
   return [];
 }
 
-export async function fetchProducts(): Promise<Product[]> {
+function appendFilterParams(params: URLSearchParams, filters?: ProductSearchFilters): URLSearchParams {
+  if (!filters) {
+    return params;
+  }
+
+  const query = filters.query?.trim();
+  const category = filters.category?.trim();
+  const stock = filters.stock?.trim();
+
+  if (query) {
+    params.set('q', query);
+  }
+  if (category && category.toLowerCase() !== 'all') {
+    params.set('category', category);
+  }
+  if (filters.minPrice !== undefined && !Number.isNaN(filters.minPrice)) {
+    params.set('minPrice', String(filters.minPrice));
+  }
+  if (filters.maxPrice !== undefined && !Number.isNaN(filters.maxPrice)) {
+    params.set('maxPrice', String(filters.maxPrice));
+  }
+  if (stock) {
+    params.set('stock', stock);
+  }
+
+  return params;
+}
+
+function buildQuerySuffix(filters?: ProductSearchFilters): string {
+  const params = appendFilterParams(new URLSearchParams(), filters);
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : '';
+}
+
+function matchesFallbackFilters(product: Product, filters?: ProductSearchFilters): boolean {
+  if (!filters) {
+    return true;
+  }
+
+  const normalizedCategory = filters.category?.trim().toLowerCase();
+  const normalizedQuery = filters.query?.trim().toLowerCase();
+  const normalizedStock = filters.stock?.trim().toUpperCase();
+  const haystack = [
+    product.name,
+    product.description,
+    product.category,
+    ...(product.categories || []),
+  ].join(' ').toLowerCase();
+
+  const matchesCategory = !normalizedCategory
+    || normalizedCategory === 'all'
+    || product.category.toLowerCase() === normalizedCategory
+    || (product.categories || []).map((category) => category.toLowerCase()).includes(normalizedCategory);
+  const matchesQuery = !normalizedQuery || haystack.includes(normalizedQuery);
+  const matchesMinPrice = filters.minPrice === undefined || product.price >= filters.minPrice;
+  const matchesMaxPrice = filters.maxPrice === undefined || product.price <= filters.maxPrice;
+  const matchesStock = !normalizedStock
+    || (normalizedStock === 'IN_STOCK' && product.stockState !== 'OUT_OF_STOCK')
+    || product.stockState === normalizedStock;
+
+  return matchesCategory && matchesQuery && matchesMinPrice && matchesMaxPrice && matchesStock;
+}
+
+export async function fetchProducts(filters?: ProductSearchFilters): Promise<Product[]> {
   try {
-    const response = await fetch(PRODUCTS_BASE_URL, {
+    const response = await fetch(`${PRODUCTS_BASE_URL}${buildQuerySuffix(filters)}`, {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
@@ -125,7 +196,7 @@ export async function fetchProducts(): Promise<Product[]> {
     return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product));
   } catch (error) {
     console.error('Error fetching products:', error);
-    throw error;
+    return PRODUCTS.map(mapFallbackProduct).filter((product) => matchesFallbackFilters(product, filters));
   }
 }
 
@@ -149,11 +220,17 @@ export async function fetchProductById(id: string): Promise<Product | null> {
   }
 }
 
-export async function fetchProductsByCategory(category: string): Promise<Product[]> {
+export async function fetchProductsByCategory(
+  category: string,
+  filters?: Omit<ProductSearchFilters, 'category'>,
+): Promise<Product[]> {
   try {
-    const response = await fetch(`${PRODUCTS_BASE_URL}/category/${category}`, {
+    const response = await fetch(
+      `${PRODUCTS_BASE_URL}/category/${encodeURIComponent(category)}${buildQuerySuffix(filters)}`,
+      {
       headers: buildAuthHeaders(),
-    });
+      },
+    );
     if (!response.ok) {
       throw new Error(
         `Failed to fetch category products from ${PRODUCTS_BASE_URL}/category/${category}: ${response.status} ${response.statusText}`,
@@ -165,7 +242,8 @@ export async function fetchProductsByCategory(category: string): Promise<Product
     console.error('Error fetching category products:', error);
     return PRODUCTS
       .filter((product) => product.category.toLowerCase() === category.toLowerCase())
-      .map(mapFallbackProduct);
+      .map(mapFallbackProduct)
+      .filter((product) => matchesFallbackFilters(product, { ...filters, category }));
   }
 }
 
@@ -175,16 +253,23 @@ export async function fetchProductsByCategory(category: string): Promise<Product
  * 
  * Migration from fake ecommerce: Now calls Core API instead of execution layer
  * 
- * @param query - Search query string
+ * @param filters - Search query and optional catalog filters
  * @returns Promise of matching Product array
  */
-export async function searchProducts(query: string): Promise<Product[]> {
-  if (!query || query.trim().length === 0) {
+export async function searchProducts(filters: string | ProductSearchFilters): Promise<Product[]> {
+  const normalizedFilters = typeof filters === 'string' ? { query: filters } : filters;
+  const hasQuery = !!normalizedFilters.query?.trim();
+  const hasCategory = !!normalizedFilters.category?.trim();
+  const hasStock = !!normalizedFilters.stock?.trim();
+  const hasMinPrice = normalizedFilters.minPrice !== undefined && !Number.isNaN(normalizedFilters.minPrice);
+  const hasMaxPrice = normalizedFilters.maxPrice !== undefined && !Number.isNaN(normalizedFilters.maxPrice);
+
+  if (!hasQuery && !hasCategory && !hasStock && !hasMinPrice && !hasMaxPrice) {
     return [];
   }
 
   try {
-    const response = await fetch(`${PRODUCTS_BASE_URL}/search?q=${encodeURIComponent(query)}`, {
+    const response = await fetch(`${PRODUCTS_BASE_URL}/search${buildQuerySuffix(normalizedFilters)}`, {
       headers: buildAuthHeaders(),
     });
     if (!response.ok) {
@@ -196,13 +281,8 @@ export async function searchProducts(query: string): Promise<Product[]> {
     return extractProducts(data).map((product: BackendProduct) => mapBackendProduct(product));
   } catch (error) {
     console.error('Error searching products:', error);
-    // Fallback: search in local PRODUCTS data
-    const lowerQuery = query.toLowerCase();
     return PRODUCTS
-      .filter((product) => 
-        product.name.toLowerCase().includes(lowerQuery) ||
-        product.description?.toLowerCase().includes(lowerQuery)
-      )
-      .map(mapFallbackProduct);
+      .map(mapFallbackProduct)
+      .filter((product) => matchesFallbackFilters(product, normalizedFilters));
   }
 }

@@ -13,6 +13,7 @@ import com.vnova.core.commerce.service.ProductService;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
@@ -49,8 +50,13 @@ public class ProductController {
      * @return Flux of ProductResponse objects
      */
     @GetMapping
-    public Flux<ProductResponse> getAllProducts() {
-        return productService.getAllProducts();
+    public Flux<ProductResponse> getAllProducts(
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+            @RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(value = "stock", required = false) String stock) {
+        return productService.searchProducts(q, category, minPrice, maxPrice, stock);
     }
     
     /**
@@ -84,8 +90,13 @@ public class ProductController {
      * @return Flux of matching ProductResponse objects
      */
     @GetMapping("/search")
-    public Flux<ProductResponse> searchProducts(@RequestParam(value = "q", required = true) String q) {
-        return productService.searchProducts(q);
+    public Flux<ProductResponse> searchProducts(
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+            @RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(value = "stock", required = false) String stock) {
+        return productService.searchProducts(q, category, minPrice, maxPrice, stock);
     }
     
     /**
@@ -98,7 +109,12 @@ public class ProductController {
      * @return Flux of ProductResponse objects in the category
      */
     @GetMapping("/category/{category}")
-    public Flux<ProductResponse> getProductsByCategory(@PathVariable String category) {
-        return productService.getProductsByCategory(category);
+    public Flux<ProductResponse> getProductsByCategory(
+            @PathVariable String category,
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+            @RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
+            @RequestParam(value = "stock", required = false) String stock) {
+        return productService.getProductsByCategory(category, q, minPrice, maxPrice, stock);
     }
 }

@@ -48,9 +48,7 @@ public class ProductService {
      * @return Flux of ProductResponse objects containing product and stock info
      */
     public Flux<ProductResponse> getAllProducts() {
-        return tenantIdMono()
-            .flatMapMany(tenantId -> productRepository.findAllOrdered(tenantId)
-                .flatMap(product -> enrichWithStock(tenantId, product)));
+        return findProducts(null, null, null, null, null);
     }
 
     /**
@@ -75,11 +73,42 @@ public class ProductService {
         if (query == null || query.trim().isEmpty()) {
             return Flux.empty();
         }
-        
+
+        return findProducts(query, null, null, null, null);
+    }
+
+    public Flux<ProductResponse> searchProducts(
+            String query,
+            String category,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String stockState) {
+        return findProducts(query, category, minPrice, maxPrice, stockState);
+    }
+
+    private Flux<ProductResponse> findProducts(
+            String query,
+            String category,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String stockState) {
+        String normalizedQuery = normalize(query);
+        String normalizedCategory = normalizeCategory(category);
+        String normalizedStockState = normalizeStockState(stockState);
+
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            return Flux.empty();
+        }
+
         return tenantIdMono()
-            .flatMapMany(tenantId -> productRepository
-                .searchByTenantIdAndNameOrDescription(tenantId, query.trim())
-                .flatMap(product -> enrichWithStock(tenantId, product)));
+            .flatMapMany(tenantId -> queryProducts(
+                tenantId,
+                normalizedQuery,
+                normalizedCategory,
+                minPrice,
+                maxPrice,
+                normalizedStockState
+            ));
     }
 
     /**
@@ -92,10 +121,21 @@ public class ProductService {
         if (category == null || category.trim().isEmpty()) {
             return Flux.empty();
         }
-        
-        return tenantIdMono()
-            .flatMapMany(tenantId -> productRepository.findByTenantIdAndCategory(tenantId, category)
-                .flatMap(product -> enrichWithStock(tenantId, product)));
+
+        return findProducts(null, category, null, null, null);
+    }
+
+    public Flux<ProductResponse> getProductsByCategory(
+            String category,
+            String query,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String stockState) {
+        if (category == null || category.trim().isEmpty()) {
+            return Flux.empty();
+        }
+
+        return findProducts(query, category, minPrice, maxPrice, stockState);
     }
 
     /**
@@ -142,6 +182,101 @@ public class ProductService {
                 .bind("productId", productId)
                 .map((row, metadata) -> row.get("stock", Integer.class))
                 .first();
+    }
+
+    private Flux<ProductResponse> queryProducts(
+            UUID tenantId,
+            String query,
+            String category,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String stockState) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT p.product_id,
+                       p.name,
+                       p.description,
+                       p.price,
+                       p.category,
+                       COALESCE(i.stock, 0) AS stock_quantity
+                FROM commerce_schema.product p
+                LEFT JOIN commerce_schema.inventory i
+                  ON i.tenant_id = p.tenant_id
+                 AND i.product_id = p.product_id
+                WHERE p.tenant_id = :tenantId
+                """);
+
+        if (query != null) {
+            sql.append("""
+                    AND (
+                           p.name ILIKE :queryPattern
+                        OR p.description ILIKE :queryPattern
+                    )
+                    """);
+        }
+        if (category != null) {
+            sql.append("AND LOWER(p.category) = LOWER(:category)\n");
+        }
+        if (minPrice != null) {
+            sql.append("AND p.price >= :minPrice\n");
+        }
+        if (maxPrice != null) {
+            sql.append("AND p.price <= :maxPrice\n");
+        }
+        if ("OUT_OF_STOCK".equals(stockState)) {
+            sql.append("AND COALESCE(i.stock, 0) = 0\n");
+        } else if ("LOW_STOCK".equals(stockState)) {
+            sql.append("AND COALESCE(i.stock, 0) > 0 AND COALESCE(i.stock, 0) <= 10\n");
+        } else if ("IN_STOCK".equals(stockState)) {
+            sql.append("AND COALESCE(i.stock, 0) > 10\n");
+        }
+
+        sql.append("ORDER BY p.name");
+
+        var spec = databaseClient.sql(sql.toString())
+                .bind("tenantId", tenantId);
+
+        if (query != null) {
+            spec = spec.bind("queryPattern", "%" + query + "%");
+        }
+        if (category != null) {
+            spec = spec.bind("category", category);
+        }
+        if (minPrice != null) {
+            spec = spec.bind("minPrice", minPrice);
+        }
+        if (maxPrice != null) {
+            spec = spec.bind("maxPrice", maxPrice);
+        }
+
+        return spec.map((row, metadata) -> new ProductResponse(
+                row.get("product_id", UUID.class),
+                row.get("name", String.class),
+                row.get("description", String.class),
+                row.get("price", BigDecimal.class),
+                row.get("category", String.class),
+                row.get("stock_quantity", Integer.class)
+        )).all();
+    }
+
+    private String normalize(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeCategory(String category) {
+        String normalized = normalize(category);
+        if (normalized == null || "all".equalsIgnoreCase(normalized)) {
+            return null;
+        }
+        return normalized;
+    }
+
+    private String normalizeStockState(String stockState) {
+        String normalized = normalize(stockState);
+        return normalized == null ? null : normalized.toUpperCase();
     }
 
     private Mono<UUID> tenantIdMono() {
