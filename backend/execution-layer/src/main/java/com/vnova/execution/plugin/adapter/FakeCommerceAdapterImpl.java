@@ -205,6 +205,8 @@ private final OrderPluginManager orderPluginManager;
         SearchProductsRequest request = new SearchProductsRequest();
         request.setQuery(getOptionalString(payload, "query"));
         request.setCategory(getOptionalString(payload, "category"));
+        request.setMinPrice(getOptionalBigDecimal(payload, "minPrice"));
+        request.setMaxPrice(getOptionalBigDecimal(payload, "maxPrice"));
         request.setLimit(getOptionalInteger(payload, "limit"));
         request.setSessionId(sessionId);
         return request;
@@ -260,6 +262,17 @@ private final OrderPluginManager orderPluginManager;
         return toInteger(value, fieldName);
     }
 
+    private BigDecimal getOptionalBigDecimal(Map<String, Object> payload, String fieldName) {
+        if (payload == null) {
+            return null;
+        }
+        Object value = payload.get(fieldName);
+        if (value == null) {
+            return null;
+        }
+        return toBigDecimal(value, fieldName);
+    }
+
     private Integer toInteger(Object value, String fieldName) {
         if (value instanceof Number number) {
             return number.intValue();
@@ -272,5 +285,22 @@ private final OrderPluginManager orderPluginManager;
             }
         }
         throw new IllegalArgumentException(fieldName + " must be a number");
+    }
+
+    private BigDecimal toBigDecimal(Object value, String fieldName) {
+        if (value instanceof BigDecimal bigDecimal) {
+            return bigDecimal;
+        }
+        if (value instanceof Number number) {
+            return BigDecimal.valueOf(number.doubleValue());
+        }
+        if (value instanceof String text) {
+            try {
+                return new BigDecimal(text);
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException(fieldName + " must be a decimal number", ex);
+            }
+        }
+        throw new IllegalArgumentException(fieldName + " must be a decimal number");
     }
 }

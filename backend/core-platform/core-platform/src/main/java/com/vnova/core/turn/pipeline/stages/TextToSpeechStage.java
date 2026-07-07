@@ -101,90 +101,32 @@ public class TextToSpeechStage implements VoicePipelineStage {
 
     @Override
     public Mono<VoiceProcessingRequest> execute(VoiceProcessingRequest request) {
-        // Skip TTS if no transcript generated (e.g., STT failed)
-        if (request.getTranscript() == null || request.getTranscript().transcriptText().isEmpty()) {
-            log.debug("Skipping TTS stage | session={} | turn={} | reason=no_transcription", 
+        // Get response text from metadata (set by TurnCreationStage)
+        Object responseTextObj = request.getMetadata().get("responseText");
+        if (responseTextObj == null || responseTextObj.toString().isEmpty()) {
+            log.debug("Skipping TTS stage | session={} | turn={} | reason=no_response_text", 
                     request.getSessionId(), request.getTurnId());
             return Mono.just(request);
         }
 
+        String responseText = responseTextObj.toString();
         long startNs = System.nanoTime();
         
         // Get user ID from request metadata
         Object userIdObj = request.getMetadata().get("userId");
         java.util.UUID userId = userIdObj instanceof java.util.UUID ? (java.util.UUID) userIdObj : java.util.UUID.randomUUID();
 
-        return Mono.zip(
-                // Step 1: Analyze context for this conversation
-                contextAnalyzer.analyzeContext(request.getSessionId(), request, 1)
-                        .onErrorReturn(new ConversationContext.Builder().turnNumber(1).build()),
-                // Step 2: Determine conversation scenario
-                scenarioRouter.determineScenario(request, null)
-                        .flatMap(scenarioRouter::getHandler)
-        )
-        .flatMap(tuple -> {
-            ConversationContext context = tuple.getT1();
-            ScenarioHandler handler = tuple.getT2();
-            
-            // Step 3: Make intelligent speech output decision
-            return outputDecisionService.analyzeSpeechOutput(request, userId)
-                    .flatMap(analysis -> {
-                        SpeechOutputDecision decision = analysis.getDecision();
-                        
-                        // Log decision
-                        observability.recordDecision(request.getTurnId(), decision.toString(), 
-                                String.join(",", analysis.getReasons()), analysis.getAnalysisTimeMs());
-                        
-                        // If no synthesis needed, return early
-                        if (!decision.requiresSynthesis()) {
-                            log.info("No TTS needed | turn={} | decision={}", 
-                                    request.getTurnId(), decision);
-                            return Mono.just(request);
-                        }
-                        
-                        // Step 4: Check if confirmation needed
-                        Object actionType = request.getMetadata().get("actionType");
-                        if (actionType != null) {
-                            return confirmationService.requiresConfirmation(
-                                    actionType.toString(), userId, request.getMetadata())
-                                    .flatMap(requiresConfirm -> {
-                                        if (requiresConfirm) {
-                                            log.info("Confirmation needed | turn={} | action={}", 
-                                                    request.getTurnId(), actionType);
-                                            return handleActionConfirmation(request, actionType.toString());
-                                        }
-                                        return Mono.just(request);
-                                    });
-                        }
-                        
-                        // Step 5: Check for clarification needed
-                        return clarificationGenerator.isAmbiguous(request)
-                                .flatMap(isAmbiguous -> {
-                                    if (isAmbiguous) {
-                                        log.info("Ambiguity detected | turn={}", request.getTurnId());
-                                        return handleClarification(request, userId);
-                                    }
-                                    return Mono.just(request);
-                                })
-                                // Step 6: Apply naturalness enhancements
-                                .flatMap(req -> naturalnessService.applyNaturalnessFilters(req, userId)
-                                        .map(enhanced -> {
-                                            request.getTranscript().transcriptText();  // Update transcript
-                                            return req;
-                                        }))
-                                // Step 7: Synthesize with retries and error recovery
-                                .flatMap(req -> synthesizeWithRecovery(req, userId, startNs));
-                    });
-        })
-        .doOnSuccess(result -> {
-            long elapsedMs = (System.nanoTime() - startNs) / 1_000_000;
-            observability.recordLatency("end_to_end", elapsedMs);
-        })
-        .onErrorResume(error -> {
-            log.error("Text-to-speech stage error | turn={} | error={}", 
-                    request.getTurnId(), error.getMessage());
-            return Mono.just(request);
-        });
+        // Directly synthesize response text with recovery
+        return synthesizeWithRecovery(request, responseText, userId, startNs)
+                .doOnSuccess(result -> {
+                    long elapsedMs = (System.nanoTime() - startNs) / 1_000_000;
+                    observability.recordLatency("end_to_end", elapsedMs);
+                })
+                .onErrorResume(error -> {
+                    log.error("Text-to-speech stage error | turn={} | error={}", 
+                            request.getTurnId(), error.getMessage());
+                    return Mono.just(request);
+                });
     }
 
     /**
@@ -249,10 +191,10 @@ public class TextToSpeechStage implements VoicePipelineStage {
      */
     private Mono<VoiceProcessingRequest> synthesizeWithRecovery(
             VoiceProcessingRequest request,
+            String textToSynthesize,
             java.util.UUID userId,
             long startNs
     ) {
-        String textToSynthesize = request.getTranscript().transcriptText();
         long synthesisStartNs = System.nanoTime();
 
         String sessionId = request.getSessionId().toString();

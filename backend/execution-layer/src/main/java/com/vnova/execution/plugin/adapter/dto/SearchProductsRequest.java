@@ -1,9 +1,13 @@
 package com.vnova.execution.plugin.adapter.dto;
 
+import java.math.BigDecimal;
+
 public class SearchProductsRequest {
 
     private String query;
     private String category;
+    private BigDecimal minPrice;
+    private BigDecimal maxPrice;
     private Integer limit;
     private String sessionId;
 
@@ -21,6 +25,22 @@ public class SearchProductsRequest {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public BigDecimal getMinPrice() {
+        return minPrice;
+    }
+
+    public void setMinPrice(BigDecimal minPrice) {
+        this.minPrice = minPrice;
+    }
+
+    public BigDecimal getMaxPrice() {
+        return maxPrice;
+    }
+
+    public void setMaxPrice(BigDecimal maxPrice) {
+        this.maxPrice = maxPrice;
     }
 
     public Integer getLimit() {

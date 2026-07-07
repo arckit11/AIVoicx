@@ -31,11 +31,15 @@ public class VoiceOrchestratorService {
             TurnCreationStage turnCreationStage
     ) {
         // Enforce deterministic stage ordering explicitly rather than relying on unordered Spring autowiring
+        // IMPORTANT: TextToSpeechStage MUST run AFTER TurnCreationStage because:
+        // - TurnCreationStage generates the AI response text
+        // - TextToSpeechStage needs the response text to synthesize audio
+        // - Running TTS before TurnCreation means trying to synthesize non-existent text
         this.pipeline = new VoiceProcessingPipeline(List.of(
                 audioValidationStage,
                 speechToTextStage,
-                textToSpeechStage,
-                turnCreationStage
+                turnCreationStage,
+                textToSpeechStage
         ));
     }
 

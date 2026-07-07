@@ -107,6 +107,12 @@ public class GeminiProductAssistantClientImpl implements GeminiProductAssistantC
                         "category", Map.of(
                                 "type", "string",
                                 "description", "Optional product category filter"),
+                        "minPrice", Map.of(
+                                "type", "number",
+                                "description", "Optional minimum price to filter product results"),
+                        "maxPrice", Map.of(
+                                "type", "number",
+                                "description", "Optional maximum price to filter product results"),
                         "limit", Map.of(
                                 "type", "integer",
                                 "description", "Number of products to return, from 1 to 5")),
@@ -267,6 +273,12 @@ public class GeminiProductAssistantClientImpl implements GeminiProductAssistantC
                                 "category", Map.of(
                                         "type", "string",
                                         "description", "Optional product category filter"),
+                                "minPrice", Map.of(
+                                        "type", "number",
+                                        "description", "Optional minimum price to filter product results"),
+                                "maxPrice", Map.of(
+                                        "type", "number",
+                                        "description", "Optional maximum price to filter product results"),
                                 "limit", Map.of(
                                         "type", "integer",
                                         "description", "Number of products to return, from 1 to 5")),

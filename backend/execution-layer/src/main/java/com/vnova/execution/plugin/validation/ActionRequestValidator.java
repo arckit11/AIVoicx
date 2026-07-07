@@ -110,6 +110,20 @@ public class ActionRequestValidator {
                 throw new IllegalArgumentException("Field 'limit' must be between 1 and 100");
             }
         }
+
+        // Validate optional price filters
+        if (payload.containsKey("minPrice")) {
+            Object minPriceObj = payload.get("minPrice");
+            if (!(minPriceObj instanceof Number) && !(minPriceObj instanceof String)) {
+                throw new IllegalArgumentException("Field 'minPrice' must be a number");
+            }
+        }
+        if (payload.containsKey("maxPrice")) {
+            Object maxPriceObj = payload.get("maxPrice");
+            if (!(maxPriceObj instanceof Number) && !(maxPriceObj instanceof String)) {
+                throw new IllegalArgumentException("Field 'maxPrice' must be a number");
+            }
+        }
     }
 
     /**

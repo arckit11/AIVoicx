@@ -1,5 +1,6 @@
 package com.vnova.execution.commerce.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -30,6 +31,8 @@ public class ProductSearchService {
     public Mono<ProductSearchResponse> search(ProductSearchRequest request) {
         String query = deriveSearchQuery(request);
         String category = normalize(request.getCategory());
+        BigDecimal minPrice = request.getMinPrice();
+        BigDecimal maxPrice = request.getMaxPrice();
         int limit = request.getLimit() == null ? DEFAULT_LIMIT : request.getLimit();
 
         Flux<Product> productFlux = query == null
@@ -38,6 +41,18 @@ public class ProductSearchService {
 
         if (category != null) {
             productFlux = productFlux.filter(product -> category.equalsIgnoreCase(product.getCategory()));
+        }
+
+        if (minPrice != null) {
+            productFlux = productFlux.filter(product -> product.getPrice() != null && product.getPrice().compareTo(minPrice) >= 0);
+        }
+
+        if (maxPrice != null) {
+            productFlux = productFlux.filter(product -> product.getPrice() != null && product.getPrice().compareTo(maxPrice) <= 0);
+        }
+
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            return Mono.just(buildResponse(request, query, category, limit, List.of()));
         }
 
         return productFlux

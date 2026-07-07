@@ -1,5 +1,7 @@
 package com.vnova.execution.commerce.dto;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
@@ -8,6 +10,8 @@ public class ProductSearchRequest {
     private String transcript;
     private String query;
     private String category;
+    private BigDecimal minPrice;
+    private BigDecimal maxPrice;
 
     @Min(1)
     @Max(5)
@@ -43,5 +47,21 @@ public class ProductSearchRequest {
 
     public void setLimit(Integer limit) {
         this.limit = limit;
+    }
+
+    public BigDecimal getMinPrice() {
+        return minPrice;
+    }
+
+    public void setMinPrice(BigDecimal minPrice) {
+        this.minPrice = minPrice;
+    }
+
+    public BigDecimal getMaxPrice() {
+        return maxPrice;
+    }
+
+    public void setMaxPrice(BigDecimal maxPrice) {
+        this.maxPrice = maxPrice;
     }
 }

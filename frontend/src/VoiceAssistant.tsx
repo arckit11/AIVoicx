@@ -720,10 +720,22 @@ export default function VoiceAssistant() {
     };
 
     recognitionRef.current.onerror = (event: any) => {
+      console.error('Speech Recognition Error:', event.error);
       setAssistantResponse(`Microphone Error: ${getErrorMessage(event.error)}`);
       setListening(false);
     };
-  }, [isPlayingAudio]);
+
+    // Cleanup on unmount
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch (e) {
+          // Ignore errors on cleanup
+        }
+      }
+    };
+  }, []);
 
   React.useEffect(() => {
     if (audioRef.current) {
@@ -738,22 +750,31 @@ export default function VoiceAssistant() {
       'no-speech': 'No speech detected. Please try again.',
       'audio-capture': 'Microphone not found or not working. Check your microphone connection.',
       'not-allowed': 'Microphone permission denied. Please enable microphone access in browser settings.',
-      network: 'Network error occurred. Please check your connection.',
-      aborted: 'Microphone access was interrupted.',
+      'network': 'Network error occurred. Please check your connection.',
+      'aborted': 'Microphone access was interrupted.',
+      'service-not-allowed': 'Speech Recognition service is not allowed. Check your browser permissions.',
+      'bad-grammar': 'Speech recognition grammar error. Please try again.',
+      'network-error': 'Network error. Check your internet connection.',
     };
-    return errorMap[error] || `Error: ${error}`;
+    return errorMap[error] || `Microphone Error: ${error}`;
   };
 
   const requestMicrophonePermission = async (): Promise<boolean> => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Store the stream reference for later use if needed
       stream.getTracks().forEach((track) => track.stop());
       return true;
     } catch (error: any) {
+      console.error('Microphone Permission Error:', error);
       if (error.name === 'NotAllowedError') {
-        setAssistantResponse('Microphone permission denied. Please enable it in browser settings.');
+        setAssistantResponse('Microphone permission denied. Please enable it in browser settings and reload the page.');
       } else if (error.name === 'NotFoundError') {
-        setAssistantResponse('No microphone found. Please check your device.');
+        setAssistantResponse('No microphone found on your device. Please connect a microphone and try again.');
+      } else if (error.name === 'SecurityError') {
+        setAssistantResponse('Microphone access requires a secure context (HTTPS). Please use a secure connection.');
+      } else if (error.name === 'TypeError') {
+        setAssistantResponse('Microphone API not available. Please use a supported browser (Chrome, Edge, Firefox, Safari).');
       } else {
         setAssistantResponse(`Unable to access microphone: ${error.message}`);
       }

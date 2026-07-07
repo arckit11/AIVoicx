@@ -1,5 +1,6 @@
 package com.vnova.execution.commerce.controller;
 
+import java.math.BigDecimal;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -65,18 +66,34 @@ public class ExecutionProductController {
     }
 
     @GetMapping("/category/{category}")
-    public Flux<Product> getProductsByCategory(@PathVariable String category) {
-        return pluginManager.getDefaultPlugin().getProductsByCategory(category);
+    public Flux<Product> getProductsByCategory(
+            @PathVariable String category,
+            @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+            @RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice) {
+        Flux<Product> products = pluginManager.getDefaultPlugin().getProductsByCategory(category);
+
+        if (minPrice != null) {
+            products = products.filter(product -> product.getPrice() != null && product.getPrice().compareTo(minPrice) >= 0);
+        }
+        if (maxPrice != null) {
+            products = products.filter(product -> product.getPrice() != null && product.getPrice().compareTo(maxPrice) <= 0);
+        }
+
+        return products;
     }
 
     @GetMapping("/search")
     public Mono<ResponseEntity<ProductSearchResponse>> searchProducts(
             @RequestParam(value = "q", required = false, defaultValue = "") String keyword,
             @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+            @RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
             @RequestParam(value = "limit", required = false, defaultValue = "5") int limit) {
         ProductSearchRequest request = new ProductSearchRequest();
         request.setQuery(keyword);
         request.setCategory(category);
+        request.setMinPrice(minPrice);
+        request.setMaxPrice(maxPrice);
         request.setLimit(Math.max(1, Math.min(limit, 5)));
         return productSearchService.search(request).map(ResponseEntity::ok);
     }

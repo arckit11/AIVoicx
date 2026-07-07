@@ -70,6 +70,28 @@ class ProductSearchServiceTest {
     }
 
     @Test
+    void search_filtersByCategoryAndPriceRange() {
+        when(productExecutionGateway.searchProducts("electronics")).thenReturn(Flux.just(
+                productWithPrice("1", "Budget Earbuds", "Electronics", BigDecimal.valueOf(999), StockState.IN_STOCK),
+                productWithPrice("2", "Premium Headphones", "Electronics", BigDecimal.valueOf(24999), StockState.IN_STOCK),
+                productWithPrice("3", "Smart Speaker", "Electronics", BigDecimal.valueOf(4999), StockState.IN_STOCK)));
+
+        ProductSearchRequest request = new ProductSearchRequest();
+        request.setQuery("electronics");
+        request.setCategory("Electronics");
+        request.setMinPrice(BigDecimal.valueOf(1000));
+        request.setMaxPrice(BigDecimal.valueOf(25000));
+        request.setLimit(5);
+
+        ProductSearchResponse response = productSearchService.search(request).block();
+
+        assertNotNull(response);
+        assertEquals(2, response.getProducts().size());
+        assertEquals("Premium Headphones", response.getProducts().get(0).getName());
+        assertEquals("Smart Speaker", response.getProducts().get(1).getName());
+    }
+
+    @Test
     void search_withoutQueryFallsBackToAllProducts() {
         when(productExecutionGateway.getAllProducts()).thenReturn(Flux.just(
                 product("1", "Coffee Mug", "Home", StockState.IN_STOCK),
@@ -95,6 +117,12 @@ class ProductSearchServiceTest {
         product.setDescription(name + " description");
         product.setStockQuantity(stockState == StockState.OUT_OF_STOCK ? 0 : 10);
         product.setStockState(stockState);
+        return product;
+    }
+
+    private Product productWithPrice(String id, String name, String category, BigDecimal price, StockState stockState) {
+        Product product = product(id, name, category, stockState);
+        product.setPrice(price);
         return product;
     }
 }

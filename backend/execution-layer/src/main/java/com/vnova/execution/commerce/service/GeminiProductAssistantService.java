@@ -1,5 +1,6 @@
 package com.vnova.execution.commerce.service;
 
+import java.math.BigDecimal;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
@@ -60,6 +61,12 @@ public class GeminiProductAssistantService {
         searchRequest.setCategory(firstNonBlank(
                 readString(functionCall.arguments(), "category"),
                 request.getCategory()));
+        searchRequest.setMinPrice(firstNonNullBigDecimal(
+                readBigDecimal(functionCall.arguments(), "minPrice"),
+                request.getMinPrice()));
+        searchRequest.setMaxPrice(firstNonNullBigDecimal(
+                readBigDecimal(functionCall.arguments(), "maxPrice"),
+                request.getMaxPrice()));
         searchRequest.setLimit(clampLimit(readInteger(functionCall.arguments(), "limit"), request.getLimit()));
         return productSearchService.search(searchRequest);
     }
@@ -86,6 +93,12 @@ public class GeminiProductAssistantService {
         argumentsPayload.put("limit", clampLimit(null, request.getLimit()));
         if (request.getCategory() != null && !request.getCategory().isBlank()) {
             argumentsPayload.put("category", request.getCategory().trim());
+        }
+        if (request.getMinPrice() != null) {
+            argumentsPayload.put("minPrice", request.getMinPrice());
+        }
+        if (request.getMaxPrice() != null) {
+            argumentsPayload.put("maxPrice", request.getMaxPrice());
         }
         JsonNode arguments = objectMapper.valueToTree(argumentsPayload);
         return new GeminiFunctionCallResult(
@@ -152,6 +165,25 @@ public class GeminiProductAssistantService {
             return null;
         }
         return value.isInt() ? value.intValue() : value.asInt();
+    }
+
+    private BigDecimal readBigDecimal(JsonNode node, String fieldName) {
+        if (node == null) {
+            return null;
+        }
+        JsonNode value = node.path(fieldName);
+        if (value.isMissingNode() || value.isNull()) {
+            return null;
+        }
+        if (value.isNumber()) {
+            return value.decimalValue();
+        }
+        String text = value.asText().trim();
+        return text.isEmpty() ? null : new BigDecimal(text);
+    }
+
+    private BigDecimal firstNonNullBigDecimal(BigDecimal first, BigDecimal second) {
+        return first != null ? first : second;
     }
 
     private Integer clampLimit(Integer toolLimit, Integer requestLimit) {
